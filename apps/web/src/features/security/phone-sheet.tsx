@@ -7,11 +7,13 @@
  * every transaction is prepared here and signed with key two on the phone. Move back: the phone approves and returns
  * key two here.
  */
+import { useQuery } from '@tanstack/react-query'
 import { Check, Smartphone } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Qr } from '@/components/wallet/qr'
 import { Notice, PrimaryButton } from '@/features/start/ui'
+import { keyTwoStatus } from '@/lib/chain/reads'
 import { formatWhen } from '@/lib/format'
 import { lockChangeUnfinished } from '@/lib/keys/rotate'
 import { openLock, reseal } from '@/lib/keys/session'
@@ -23,7 +25,7 @@ import { useWallet } from '@/lib/wallet/wallet-context'
 type Step = 'intro' | 'qr' | 'sending' | 'done' | 'paired' | 'returning'
 
 export function PhoneSheet({ onClose }: { onClose: () => void }) {
-  const { wallet, network, setWallet } = useWallet()
+  const { wallet, network, net, setWallet } = useWallet()
   const withLock = useWithLock()
   const [step, setStep] = useState<Step>(wallet?.phone ? 'paired' : 'intro')
   const [pairing, setPairing] = useState<Pairing | null>(null)
@@ -45,6 +47,21 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
       if (m.t === 'returned') resolver.current?.(`returned:${m.backupCode}`)
     })
   }, [pairing])
+
+  // Every account must already hold its own key two on chain: registration needs key two itself, so it can't happen
+  // from this device once the key is on the phone (Codex S15 review).
+  const unprotected = useQuery({
+    queryKey: ['pair-ready', net.id, wallet?.accounts.map((a) => a.qor1).join(',')],
+    queryFn: async () => {
+      const out: string[] = []
+      for (const a of wallet?.accounts ?? []) {
+        const s = await keyTwoStatus(net, a.qor1)
+        if (!s.registered || !s.possessionProven || s.publicKeyHex !== a.pqPublicKeyHex) out.push(a.name)
+      }
+      return out
+    },
+    enabled: Boolean(wallet) && !wallet?.phone,
+  })
 
   if (!wallet) return null
   const until = (what: string) =>
@@ -102,6 +119,8 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
       }
       await saveWallet(next)
       setWallet(next)
+      // Sealed here: tell the phone it may forget its copy now.
+      await ch.send({ t: 'return-saved' }).catch(() => undefined)
       setStep('intro')
     } catch (e) {
       setStep('paired')
@@ -109,7 +128,11 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const blocked = lockChangeUnfinished(wallet)
+  const blocked =
+    lockChangeUnfinished(wallet) ||
+    !wallet.backupSavedAt ||
+    unprotected.isPending ||
+    (unprotected.data?.length ?? 0) > 0
 
   return (
     <>
@@ -131,10 +154,18 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
             </ul>
             {!wallet.backupSavedAt && (
               <Notice tone="warning">
-                Save your backup code first: after this, it’s the way back if the phone is lost.
+                Save your backup code first (Security → Save your backup): after this, it’s the way back if
+                the phone is lost.
               </Notice>
             )}
-            {blocked && <Notice tone="warning">Finish the lock change first (Security tab).</Notice>}
+            {(unprotected.data?.length ?? 0) > 0 && (
+              <Notice tone="warning">
+                Protect {unprotected.data?.join(', ')} first: key two has to be registered from this device.
+              </Notice>
+            )}
+            {lockChangeUnfinished(wallet) && (
+              <Notice tone="warning">Finish the lock change first (Security tab).</Notice>
+            )}
           </>
         )}
 

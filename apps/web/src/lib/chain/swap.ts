@@ -173,7 +173,9 @@ export const withSlippage = (amount: bigint, bps: number) => (amount * BigInt(10
 
 /**
  * The messages for one swap: (move from the EVM side) → hop 1 → (hop 2). Hop 2 spends exactly hop 1's guaranteed
- * minimum, so it can't fail for lack of input; anything above the minimum stays in the wallet.
+ * minimum, so it can't fail for lack of input; anything above the minimum stays in the wallet. The slippage is split
+ * across the hops and the last hop's minimum is never below the one the review shows ("You get at least"), so the
+ * chain refuses the whole swap rather than fill below it (Codex S15 review).
  */
 export async function swapMsgs(
   net: Network,
@@ -191,7 +193,10 @@ export async function swapMsgs(
   }
   let amount = quote.amountIn
   let minOut = 0n
-  for (let i = 0; i < quote.route.length; i++) {
+  const hops = quote.route.length
+  const perHop = hops > 1 ? Math.floor(slippageBps / hops) : slippageBps
+  const shown = withSlippage(quote.amountOut, slippageBps)
+  for (let i = 0; i < hops; i++) {
     const pool = quote.route[i]
     const denomIn = quote.path[i] ?? ''
     const denomOut = quote.path[i + 1] ?? ''
@@ -203,7 +208,8 @@ export async function swapMsgs(
           ? quote.amountOut
           : (await quoteHop(net, pool.id, denomIn, amount)).amountOut
         : (await quoteHop(net, pool.id, denomIn, amount)).amountOut
-    minOut = withSlippage(expected, slippageBps)
+    minOut = withSlippage(expected, perHop)
+    if (i === hops - 1 && minOut < shown) minOut = shown
     msgs.push(
       ammSwapExactIn(
         account.cosmos,

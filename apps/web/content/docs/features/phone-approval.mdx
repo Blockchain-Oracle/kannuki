@@ -4,7 +4,8 @@ description: Keep the second key on your phone. Your laptop prepares; your phone
 icon: Smartphone
 ---
 
-**Security → Phone approval → Pair a phone.** The laptop shows a QR and four words. The QR opens `kannuki.xyz/approve`
+**Security → Phone approval → Pair a phone.** Pairing opens once your backup is saved and every account is protected
+(key two has to be registered from the device that holds it). The laptop shows a QR and four words. The QR opens `kannuki.xyz/approve`
 on your phone with a channel id and an AES-256 key in the link's `#fragment` (never sent to a server). Both screens show
 the same four words. On **They match**, the backup code goes to the phone over that encrypted line, the phone seals it
 with **its own** Face ID, and only then does the laptop drop its copy.
@@ -15,10 +16,12 @@ QoreChain's hybrid contract makes the split clean:
 
 1. The laptop (12 words, key one) builds the transaction body **without** the post-quantum extension (`B0`) and its
    `authInfo`, with the SDK's own encoder.
-2. The phone decodes `B0` itself and shows what it does ("Send 5 QOR to qor1…"), never trusting a summary from the laptop.
+2. The phone decodes `B0` itself and shows what it does ("Send 5 QOR to qor1…", or an EVM window's exact scope),
+   never trusting a summary from the laptop. A request it can't read, or for an account it doesn't hold, can't be approved.
    On Approve, it signs `hybridSignBytes(version, chainId, B0, authInfo)` with key two and returns only the signature.
 3. The laptop attaches it as the `PQCHybridSignature` extension and signs the final body classically.
 
-Verified against the chain's simulate before shipping. Vault authorisations are signed on the phone the same way.
-**Move key two back** reverses the pairing. With phone approval on, someone with your laptop and your 12 words still can't
+Verified against the chain's simulate before shipping. Vault authorisations are decoded on the phone too (amount,
+recipient, vault, deadline) before it signs. **Move key two back** reverses the pairing; the phone forgets key two only
+after the laptop confirms it sealed it. Changing the lock needs key two back on the laptop first. With phone approval on, someone with your laptop and your 12 words still can't
 move a coin.

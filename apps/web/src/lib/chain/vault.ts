@@ -20,6 +20,7 @@ import { privateKeyToAccount } from 'viem/accounts'
 import { evmToQor1 } from '../recipients'
 import { bankSend, evmCall, openScopedWindow } from './msgs'
 import { GAS, type Network, VAULT_FACTORY, VAULT_WINDOW } from './network'
+import { vaultOf } from './reads'
 import { evmRpc } from './rest'
 import { signAndSend, type TxOutcome } from './tx'
 
@@ -34,6 +35,10 @@ export const VAULT_ABI = parseAbi([
   'function nextPendingId() view returns (uint256)',
   'function pending(uint256 id) view returns (address to, bool open, uint256 releaseAt, uint256 amount)',
   'function available() view returns (uint256)',
+  'function currentDailyLimit() view returns (uint256)',
+  'function pendingDailyLimit() view returns (uint256)',
+  'function pendingDailyLimitAt() view returns (uint256)',
+  'function setDailyLimit(uint256 newLimit, uint256 deadline, bytes signature)',
 ])
 const FACTORY_ABI = parseAbi(['function createVault(uint256 dailyLimit) payable returns (address)'])
 
@@ -63,15 +68,19 @@ export interface VaultState {
   dailyLimitWei: bigint
   instantLeftWei: bigint
   pending: PendingWithdrawal[]
+  /** A raise waiting out its 24 hours: the new limit and when it applies (unix seconds). */
+  raise: { limitWei: bigint; at: number } | null
 }
 
 export async function vaultState(net: Network, address: string): Promise<VaultState> {
-  const [bal, available, limit, left, next] = await Promise.all([
+  const [bal, available, limit, left, next, raiseLimit, raiseAt] = await Promise.all([
     evmRpc<string>(net, 'eth_getBalance', [address, 'latest']).then(BigInt),
     read<bigint>(net, address, 'available'),
-    read<bigint>(net, address, 'dailyLimit'),
+    read<bigint>(net, address, 'currentDailyLimit'),
     read<bigint>(net, address, 'instantLeftToday'),
     read<bigint>(net, address, 'nextPendingId'),
+    read<bigint>(net, address, 'pendingDailyLimit'),
+    read<bigint>(net, address, 'pendingDailyLimitAt'),
   ])
   const ids = Array.from({ length: Number(next) }, (_, i) => BigInt(i))
   const rows = await Promise.all(
@@ -93,7 +102,25 @@ export async function vaultState(net: Network, address: string): Promise<VaultSt
     dailyLimitWei: limit,
     instantLeftWei: left,
     pending,
+    raise:
+      raiseAt > 0n && Number(raiseAt) > Date.now() / 1000
+        ? { limitWei: raiseLimit, at: Number(raiseAt) }
+        : null,
   }
+}
+
+export type CreateResult = 'created' | 'reverted' | 'unknown'
+
+/** Wait for the EVM receipt of the vault creation (about 2 s blocks; up to a minute). */
+async function receipt(net: Network, hash: string): Promise<CreateResult> {
+  for (let i = 0; i < 40; i++) {
+    const r = await evmRpc<{ status?: string } | null>(net, 'eth_getTransactionReceipt', [hash]).catch(
+      () => null,
+    )
+    if (r?.status) return r.status === '0x1' ? 'created' : 'reverted'
+    await new Promise((ok) => setTimeout(ok, 1500))
+  }
+  return 'unknown'
 }
 
 /** Start saving: scoped window (factory only, 1 tx, 60 blocks) + createVault{value}. Both under one Face ID. */
@@ -103,7 +130,13 @@ export async function startSaving(
   depositUqor: bigint,
   dailyLimitUqor: bigint,
   onPhase?: (p: string) => void,
-): Promise<{ window: TxOutcome; createHash?: string }> {
+): Promise<{
+  window: TxOutcome
+  createHash?: string
+  created?: CreateResult
+  /** The vault the factory holds for this owner afterwards, and the limit it really has. */
+  vault?: { address: string; dailyLimitWei: bigint } | null
+}> {
   const gas = 2_500_000n
   const maxFeePerGas = 250_000_000_000n
   const maxValue = depositUqor + (gas * maxFeePerGas) / WEI_PER_UQOR
@@ -141,7 +174,15 @@ export async function startSaving(
     maxFeePerGas,
     maxPriorityFeePerGas: 12_500_000_000n,
   })
-  return { window, createHash }
+  // "Ready" only once the chain says so, and with the limit the owner chose: a thief racing the window (with the 12
+  // words) could create the owner's vault first with another limit. Lowering it back is instant (Codex S15 review).
+  onPhase?.('Waiting for the vault…')
+  const created = await receipt(net, createHash)
+  const owned = await vaultOf(net, acct.evm).catch(() => null)
+  const vault = owned
+    ? { address: owned.address, dailyLimitWei: await read<bigint>(net, owned.address, 'currentDailyLimit') }
+    : null
+  return { window, createHash, created, vault }
 }
 
 export function deposit(
@@ -166,14 +207,19 @@ async function signedAction(
   net: Network,
   acct: UnifiedAccount,
   vault: string,
-  action: 0 | 1,
+  action: 0 | 1 | 2,
   a: bigint,
   b: bigint,
 ) {
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 600)
   const nonce = await read<bigint>(net, vault, 'nonce')
   const msg = await read<`0x${string}`>(net, vault, 'message', [action, a, b, nonce, deadline])
-  const what = action === 0 ? 'a vault withdrawal' : 'cancelling a vault withdrawal'
+  const what =
+    action === 0
+      ? 'a vault withdrawal'
+      : action === 1
+        ? 'cancelling a vault withdrawal'
+        : 'changing the vault’s daily limit'
   // Key two signs the vault's own message: here, or on the paired phone when key two lives there.
   const remote = (acct as { remoteRaw?: (bytes: Uint8Array, what: string) => Promise<Uint8Array> }).remoteRaw
   const sig = remote ? await remote(hexToBytes(msg), what) : pqcSign(acct.pqc.secretKey, hexToBytes(msg))
@@ -204,6 +250,18 @@ export async function withdraw(
 export async function cancel(net: Network, acct: UnifiedAccount, vault: string, id: bigint) {
   const { deadline, sig } = await signedAction(net, acct, vault, 1, id, 0n)
   const data = encodeFunctionData({ abi: VAULT_ABI, functionName: 'cancel', args: [id, deadline, sig] })
+  return signAndSend(net, acct, [evmCall(acct.cosmos, vault, hexToBytes(data))], { gas: 1_200_000 })
+}
+
+/** Change the instant daily limit (key two signs; lowering applies at once, raising after 24 hours). */
+export async function setDailyLimit(net: Network, acct: UnifiedAccount, vault: string, uqor: bigint) {
+  const wei = uqor * WEI_PER_UQOR
+  const { deadline, sig } = await signedAction(net, acct, vault, 2, wei, 0n)
+  const data = encodeFunctionData({
+    abi: VAULT_ABI,
+    functionName: 'setDailyLimit',
+    args: [wei, deadline, sig],
+  })
   return signAndSend(net, acct, [evmCall(acct.cosmos, vault, hexToBytes(data))], { gas: 1_200_000 })
 }
 

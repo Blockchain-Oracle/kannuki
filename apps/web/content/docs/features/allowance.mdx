@@ -14,7 +14,10 @@ the fee. The relayer can't change it (the chain checks the key's signature over 
 over the limits (the chain checks the rule). If the chain takes the request but refuses the transfer, Kannuki reports it as
 refused, never as paid.
 
-**Spent today** is read from the chain's own records since UTC midnight. **Freeze** revokes the key on chain
-(`MsgRevokeAuthenticator`) and stops this browser using it at once. Renew in the last five days.
+**Spent today** is read from the chain's own records since UTC midnight. **Freeze** stops this browser using the key at
+once and revokes every live allowance key on chain (`MsgRevokeAuthenticator`); until that lands the page says so and offers
+**Freeze again**, so "off" only shows once the chain agrees. **Renew** (in the last five days) links a fresh key and revokes
+the old one in the same transaction, so only one key is ever live. The relayer checks the key is linked and the nonce is
+the next one, and never relays the same signed payment twice.
 
 Testnet only: the module is switched off on mainnet.

@@ -64,6 +64,21 @@ async function openSeed(k: StoredKey): Promise<Uint8Array> {
   )
 }
 
+const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => Number.parseInt(x, 16))
+
+/** Every allowance key this wallet linked that the chain still accepts (renewals and old browsers included). */
+async function liveKeys(net: Network, qor1: string): Promise<string[]> {
+  const linked = await fetchAuthenticators({ rest: net.rest[0], address: qor1 })
+  const now = Date.now() / 1000
+  return linked
+    .filter((a) => a.label === LABEL && a.scheme === 'ed25519' && !a.revoked && Number(a.expiryUnix) > now)
+    .map((a) => a.pubkeyHex.toLowerCase())
+}
+
+function revokeAll(owner: string, pubHexes: string[]) {
+  return pubHexes.map((h) => revokeAuthenticatorMsg({ owner, scheme: 'ed25519', pubkey: unhex(h) }))
+}
+
 export interface AllowanceState {
   /** No key here, or the chain doesn't list it as active. */
   on: boolean
@@ -73,6 +88,8 @@ export interface AllowanceState {
   expiryUnix: number
   daysLeft: number
   pubHex: string | null
+  /** Freeze was pressed but the chain still lists the key: the browser won't use it, the chain would still accept it. */
+  revokePending: boolean
 }
 
 /** What this browser holds, checked against the chain's list of linked keys (a revoked or expired key is off). */
@@ -86,12 +103,14 @@ export async function allowanceState(net: Network, qor1: string): Promise<Allowa
     expiryUnix: 0,
     daysLeft: 0,
     pubHex: null,
+    revokePending: false,
   }
   if (!k) return off
   const linked = await fetchAuthenticators({ rest: net.rest[0], address: qor1 }).catch(() => null)
   const mine = linked?.find((a) => a.pubkeyHex.toLowerCase() === k.pubHex)
   const now = Date.now() / 1000
-  const active = Boolean(mine && !mine.revoked && Number(mine.expiryUnix) > now) && !k.frozen
+  const live = Boolean(mine && !mine.revoked && Number(mine.expiryUnix) > now)
+  const active = live && !k.frozen
   return {
     on: active,
     frozen: Boolean(k.frozen),
@@ -100,6 +119,7 @@ export async function allowanceState(net: Network, qor1: string): Promise<Allowa
     expiryUnix: k.expiryUnix,
     daysLeft: Math.max(0, Math.floor((k.expiryUnix - now) / 86_400)),
     pubHex: k.pubHex,
+    revokePending: Boolean(k.frozen) && live,
   }
 }
 
@@ -138,7 +158,12 @@ export async function linkAllowance(
         ],
       },
     })
-    const outcome = await signAndSend(net, owner, msgs, { gas: GAS.linkAuthenticator, onPhase })
+    // Renewing replaces the key: older ones are revoked in the same transaction, so only one key is ever live.
+    const older = await liveKeys(net, owner.cosmos)
+    const outcome = await signAndSend(net, owner, [...revokeAll(owner.cosmos, older), ...msgs], {
+      gas: GAS.linkAuthenticator + older.length * GAS.revokeAuthenticator,
+      onPhase,
+    })
     if (outcome.status === 'included') {
       const sealed = await sealSeed(seed)
       await set(
@@ -159,7 +184,10 @@ export async function linkAllowance(
   }
 }
 
-/** Freeze: stop using the key in this browser at once, then revoke it on chain (Face ID). */
+/**
+ * Freeze: this browser stops using the key at once, then every live allowance key is revoked on chain (Face ID). Until
+ * that lands the state says so (`revokePending`), with a retry: "off" is only shown once the chain agrees.
+ */
 export async function freezeAllowance(
   net: Network,
   owner: UnifiedAccount,
@@ -167,20 +195,16 @@ export async function freezeAllowance(
 ): Promise<TxOutcome | null> {
   const id = keyId(net, owner.cosmos)
   const k = await get<StoredKey>(id, store())
-  if (!k) return null
-  await set(id, { ...k, frozen: true }, store())
-  const outcome = await signAndSend(
-    net,
-    owner,
-    [
-      revokeAuthenticatorMsg({
-        owner: owner.cosmos,
-        scheme: 'ed25519',
-        pubkey: Uint8Array.from(k.pubHex.match(/../g) ?? [], (h) => Number.parseInt(h, 16)),
-      }),
-    ],
-    { gas: GAS.revokeAuthenticator, onPhase },
-  )
+  if (k) await set(id, { ...k, frozen: true }, store())
+  const live = await liveKeys(net, owner.cosmos)
+  if (live.length === 0) {
+    await del(id, store())
+    return null
+  }
+  const outcome = await signAndSend(net, owner, revokeAll(owner.cosmos, live), {
+    gas: GAS.revokeAuthenticator * live.length,
+    onPhase,
+  })
   if (outcome.status === 'included') await del(id, store())
   return outcome
 }

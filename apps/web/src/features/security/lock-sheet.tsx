@@ -48,7 +48,8 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
   const last = groups[groups.length - 1] ?? ''
 
   async function start() {
-    if (!wallet) return
+    // Changing the lock re-derives key two from a new code here, which can't happen while key two is on the phone.
+    if (!wallet || wallet.phone) return
     setBusy(true)
     setError(null)
     try {
@@ -245,8 +246,14 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
 
         <div className="mt-auto space-y-3 pt-8">
           {error && <Notice tone="error">{error}</Notice>}
+          {step === 'intro' && wallet.phone && (
+            <Notice tone="warning">
+              Key two is on your phone. Move it back to this device (Security → Phone approval) to change the
+              lock.
+            </Notice>
+          )}
           {step === 'intro' && (
-            <PrimaryButton busy={busy} onClick={start}>
+            <PrimaryButton busy={busy} disabled={Boolean(wallet.phone)} onClick={start}>
               {withLock(resuming ? 'Continue' : 'Start')}
             </PrimaryButton>
           )}

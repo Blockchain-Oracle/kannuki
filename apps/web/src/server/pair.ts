@@ -20,7 +20,26 @@ interface Mailbox {
 
 const TTL_MS = 15 * 60_000
 const MAX_EVENTS = 200
+/** Mailboxes alive at once; beyond this, new channels wait until idle ones are swept. */
+export const MAX_BOXES = 5_000
 const boxes = new Map<string, Mailbox>()
+
+/** Drop mailboxes nobody listens to and that hold nothing fresh (Codex S15 review: no unbounded growth). */
+function sweep() {
+  const cutoff = Date.now() - TTL_MS
+  for (const [k, b] of boxes) {
+    b.events = b.events.filter((e) => e.at >= cutoff)
+    if (b.listeners.size === 0 && b.events.length === 0) boxes.delete(k)
+  }
+}
+setInterval(sweep, 60_000).unref?.()
+
+/** Is there room for this channel (an existing one always has room)? */
+export function hasRoom(channel: string): boolean {
+  if (boxes.has(channel) || boxes.size < MAX_BOXES) return true
+  sweep()
+  return boxes.size < MAX_BOXES
+}
 
 function box(channel: string): Mailbox {
   let b = boxes.get(channel)
@@ -44,7 +63,7 @@ export function post(channel: string, from: PairEvent['from'], data: string): Pa
 }
 
 export function since(channel: string, after: number): PairEvent[] {
-  return box(channel).events.filter((e) => e.id > after)
+  return boxes.get(channel)?.events.filter((e) => e.id > after) ?? []
 }
 
 export function listen(channel: string, fn: (e: PairEvent) => void): () => void {

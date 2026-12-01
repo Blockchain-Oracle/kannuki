@@ -5,6 +5,8 @@
  * rule. A transfer the chain refuses after acceptance comes back as success=false with an
  * abstractaccount_execution_failed event: that is reported as refused, never as paid.
  */
+import { createHash } from 'node:crypto'
+import { fetchAuthNonce } from '@qorechain/sdk'
 import { GAS, NETWORKS } from '@/lib/chain/network'
 import { restGetOrNull } from '@/lib/chain/rest'
 import { signAndSend } from '@/lib/chain/tx'
@@ -28,6 +30,17 @@ interface ExecuteCosmos {
 const MIN_RELAYER_UQOR = 100_000n
 /** No allowance payment through Kannuki above this, whatever the rule says. */
 const MAX_UQOR = 100_000_000n
+
+/** Payloads already relayed (by signature), so a replay can't spend the relayer's fees: kept for a day. */
+const seen = new Map<string, number>()
+function firstTime(signature: Uint8Array): boolean {
+  const now = Date.now()
+  for (const [k, at] of seen) if (now - at > 86_400_000) seen.delete(k)
+  const id = createHash('sha256').update(signature).digest('hex')
+  if (seen.has(id)) return false
+  seen.set(id, now)
+  return true
+}
 
 function fromWire(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(fromWire)
@@ -83,6 +96,18 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ status: 'refused', condition: 'relayer-unavailable' })
 
   const net = NETWORKS.testnet
+  // Before paying a fee: the key must be linked and the message must carry the nonce the chain expects next, and this
+  // exact signed payload must not have been relayed before. (The chain checks all of it too; this saves the fee.)
+  const auth = await fetchAuthNonce({ rest: net.rest[0], address: v.account, pubkey: v.pubkey }).catch(
+    () => null,
+  )
+  if (!auth?.linked)
+    return Response.json({ status: 'refused', condition: 'allowance-expired' }, { status: 409 })
+  if (String(auth.nonce) !== String(v.nonce))
+    return Response.json({ status: 'refused', condition: 'allowance-replay' }, { status: 409 })
+  if (!firstTime(v.signature))
+    return Response.json({ status: 'refused', condition: 'allowance-replay' }, { status: 409 })
+
   const outcome = await relayQueued(() =>
     signAndSend(net, relayer, [{ typeUrl: TYPE_URL, value: v }], {
       gas: GAS.executeCosmos,

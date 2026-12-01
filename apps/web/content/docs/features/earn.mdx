@@ -20,5 +20,9 @@ cancelled. Every owner action (withdraw, cancel, change the limit) carries your 
 checks on chain with QoreChain's `pqcVerify` precompile against the key `pqcKeyStatus` says is registered and proven.
 
 **Start saving** is one approval: a one-time EVM window scoped to the vault factory only (one transaction, about 90
-seconds), then `createVault` with your first deposit. Deposits are plain bank sends to the vault's `qor1` form: no window.
+seconds), then `createVault` with your first deposit. "Ready" shows only once the chain has the vault, with the limit you
+chose (if someone with your 12 words raced the window and picked another limit, the page says so; only you can take money
+out, and **Limit** lowers it again at once). Deposits are plain bank sends to the vault's `qor1` form: no window.
+
+**Limit** changes the instant daily limit with your signature: lowering applies at once, raising waits 24 hours.
 Withdrawals are cross-VM calls (`MsgCrossVMCall`), hybrid-signed, with no window at all.

@@ -13,14 +13,23 @@ import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { vaultOf } from '@/lib/chain/reads'
 import type { TxOutcome } from '@/lib/chain/tx'
-import { cancel, deposit, release, startSaving, vaultState, WEI_PER_UQOR, withdraw } from '@/lib/chain/vault'
+import {
+  cancel,
+  deposit,
+  release,
+  setDailyLimit,
+  startSaving,
+  vaultState,
+  WEI_PER_UQOR,
+  withdraw,
+} from '@/lib/chain/vault'
 import { formatAmount, parseAmount } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { qk, useBalances } from '@/lib/queries'
 import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
-type Tab = 'deposit' | 'withdraw' | 'pending'
+type Tab = 'deposit' | 'withdraw' | 'pending' | 'limit'
 
 function Countdown({ at }: { at: number }) {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
@@ -166,8 +175,26 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
               onClick={() =>
                 run(async (acct) => {
                   const r = await startSaving(net, acct, base ?? 0n, limitBase ?? 0n, setPhase)
+                  const want = (limitBase ?? 0n) * WEI_PER_UQOR
                   if (r.window.status !== 'included') setNote(explain(r.window))
-                  else setNote({ tone: 'success', text: 'Your vault is ready.', hash: r.window.hash })
+                  else if (r.vault && r.vault.dailyLimitWei !== want)
+                    setNote({
+                      tone: 'warning',
+                      text: `Your vault exists, but its daily limit is ${formatAmount(r.vault.dailyLimitWei / WEI_PER_UQOR, 6)} QOR, not what you chose: someone with your 12 words got there first. Only you can take money out. Set the limit back under Limit (lowering applies at once).`,
+                    })
+                  else if (r.created === 'created' && r.vault)
+                    setNote({ tone: 'success', text: 'Your vault is ready.', hash: r.window.hash })
+                  else if (r.created === 'reverted')
+                    setNote({
+                      tone: 'error',
+                      text: 'The vault wasn’t created, so your QOR stayed in your account. Try again.',
+                    })
+                  else
+                    setNote({
+                      tone: 'warning',
+                      text: 'The vault is on its way; this page shows it as soon as the chain has it.',
+                      hash: r.window.hash,
+                    })
                 })
               }
             >
@@ -195,7 +222,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <div className="mt-5 inline-flex self-start rounded-full bg-surface p-1 text-sm font-semibold">
-          {(['deposit', 'withdraw', 'pending'] as Tab[]).map((t) => (
+          {(['deposit', 'withdraw', 'pending', 'limit'] as Tab[]).map((t) => (
             <button
               key={t}
               type="button"
@@ -208,7 +235,32 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        {tab !== 'pending' && (
+        {tab === 'limit' && v && (
+          <div className="mt-5">
+            <label className="block">
+              <span className="text-sm font-medium">Instant each day, up to (QOR)</span>
+              <input
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                inputMode="decimal"
+                placeholder={formatAmount(v.dailyLimitWei / WEI_PER_UQOR, 6)}
+                className="mt-1 h-14 w-full rounded-xl bg-surface px-4 font-display text-[26px] outline-none focus:ring-2 focus:ring-ring"
+              />
+            </label>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Lowering it applies at once. Raising it waits 24 hours, so a stolen key two can’t lift the limit
+              and drain the vault the same day.
+            </p>
+            {v.raise && (
+              <p className="mt-2 flex items-center gap-2 text-sm text-warning">
+                <Clock className="size-4" /> Rises to {formatAmount(v.raise.limitWei / WEI_PER_UQOR, 6)} QOR
+                in <Countdown at={v.raise.at} />
+              </p>
+            )}
+          </div>
+        )}
+
+        {(tab === 'deposit' || tab === 'withdraw') && (
           <label className="mt-5 block">
             <span className="text-sm font-medium">
               {tab === 'deposit' ? 'Add to the vault (QOR)' : 'Take out (QOR)'}
@@ -316,6 +368,17 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
               }
             >
               {withLock('Withdraw')}
+            </PrimaryButton>
+          )}
+          {tab === 'limit' && v && (
+            <PrimaryButton
+              busy={busy}
+              disabled={base === null}
+              onClick={() =>
+                run(async (acct) => setNote(explain(await setDailyLimit(net, acct, v.address, base ?? 0n))))
+              }
+            >
+              {withLock('Set the limit')}
             </PrimaryButton>
           )}
         </div>

@@ -48,13 +48,21 @@ export function SelfTestSheet({ onClose }: { onClose: () => void }) {
             },
           )
           const code = res.tx_response?.code ?? -1
+          const space = res.tx_response?.codespace ?? ''
+          // Only the chain's second-key refusal (pqc 21) proves protection; any other refusal (no funds, a wrong
+          // sequence) says nothing about it, so it isn't shown as a pass (Codex S15 review).
+          const proved = space === 'pqc' && code === 21
           setRows((r) =>
             r.map((x) =>
               x.id === id
                 ? {
                     ...x,
-                    state: code === 0 ? 'accepted' : 'refused',
-                    detail: `${res.tx_response?.codespace ?? ''} ${code}`,
+                    state: code === 0 ? 'accepted' : proved ? 'refused' : 'error',
+                    detail: proved
+                      ? `${space} ${code}`
+                      : code === 0
+                        ? `${space} ${code}`
+                        : `${space} ${code}: refused for another reason, not the second-key check. Try again.`,
                   }
                 : x,
             ),

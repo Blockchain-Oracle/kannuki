@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { bankSend } from '@/lib/chain/msgs'
 import { FEST_TOKENS, GAS, NETWORKS } from '@/lib/chain/network'
-import { restGet } from '@/lib/chain/rest'
+import { restGet, restGetOrNull } from '@/lib/chain/rest'
 import { signAndSend } from '@/lib/chain/tx'
 import { db, hasDatabase } from '@/server/db/client'
 import { starterGrants } from '@/server/db/schema'
@@ -55,14 +55,40 @@ export async function POST(request: Request): Promise<Response> {
     )
 
   const database = await db()
-  const existing = await database
-    .select()
-    .from(starterGrants)
-    .where(and(eq(starterGrants.network, 'testnet'), eq(starterGrants.address, address)))
-    .limit(1)
-  if (existing[0]?.status === 'sent') return Response.json({ status: 'already', hash: existing[0].txHash })
+  const grantFor = async () =>
+    (
+      await database
+        .select()
+        .from(starterGrants)
+        .where(and(eq(starterGrants.network, 'testnet'), eq(starterGrants.address, address)))
+        .limit(1)
+    )[0]
+  const early = await grantFor()
+  if (early?.status === 'sent') return Response.json({ status: 'already', hash: early.txHash })
 
+  // One grant per address: the check and the claim happen inside the treasury's one-at-a-time queue, so two requests
+  // for the same address can't both send (Codex S15 review). Only a failed grant is retried.
   return queued(async () => {
+    const existing = await grantFor()
+    if (existing && existing.status !== 'failed') {
+      if (existing.status === 'pending' && existing.txHash) {
+        const tx = await restGetOrNull<{ tx_response?: { code?: number } }>(
+          NETWORKS.testnet,
+          `/cosmos/tx/v1beta1/txs/${existing.txHash}`,
+        )
+        if (tx?.tx_response?.code === 0) {
+          await database
+            .update(starterGrants)
+            .set({ status: 'sent' })
+            .where(eq(starterGrants.id, existing.id))
+          return Response.json({ status: 'already', hash: existing.txHash })
+        }
+      }
+      return Response.json({
+        status: existing.status === 'sent' ? 'already' : 'pending',
+        hash: existing.txHash,
+      })
+    }
     const { STARTER_QOR_UQOR, STARTER_FUSD } = serverEnv()
     const bal = await treasuryBalances(treasury.cosmos)
     if ((bal.get('uqor') ?? 0n) < STARTER_QOR_UQOR + FEE_RESERVE) {
@@ -70,10 +96,15 @@ export async function POST(request: Request): Promise<Response> {
     }
     const coins = [{ denom: 'uqor', amount: STARTER_QOR_UQOR.toString() }]
     if ((bal.get(FUSD) ?? 0n) >= STARTER_FUSD) coins.push({ denom: FUSD, amount: STARTER_FUSD.toString() })
-    await database
-      .insert(starterGrants)
-      .values({ network: 'testnet', address, ipHash: ip, status: 'sending' })
-      .onConflictDoNothing()
+    if (existing)
+      await database
+        .update(starterGrants)
+        .set({ status: 'sending', ipHash: ip, txHash: null })
+        .where(eq(starterGrants.id, existing.id))
+    else
+      await database
+        .insert(starterGrants)
+        .values({ network: 'testnet', address, ipHash: ip, status: 'sending' })
     const outcome = await signAndSend(
       NETWORKS.testnet,
       treasury,

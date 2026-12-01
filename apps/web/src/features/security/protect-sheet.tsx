@@ -18,7 +18,7 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
   const { net, account, withActive } = useWallet()
   const qc = useQueryClient()
   const [state, setState] = useState<
-    'idle' | 'busy' | 'done' | 'needs-funds' | 'other' | 'error' | 'cancelled'
+    'idle' | 'busy' | 'done' | 'needs-funds' | 'other' | 'on-phone' | 'error' | 'cancelled'
   >('idle')
   const [hash, setHash] = useState<string | null>(null)
 
@@ -31,6 +31,7 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
         setState('done')
       } else if (result.state === 'needs-funds') setState('needs-funds')
       else if (result.state === 'other-key') setState('other')
+      else if (result.state === 'on-phone') setState('on-phone')
       else setState('error')
     } catch (e) {
       setState(e instanceof PasskeyError && e.kind === 'cancelled' ? 'cancelled' : 'error')
@@ -81,6 +82,12 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
           {state === 'other' && (
             <Notice tone="error">
               This account already has a different second key on chain. Its lock came from somewhere else.
+            </Notice>
+          )}
+          {state === 'on-phone' && (
+            <Notice tone="warning">
+              Key two is on your phone. Move it back to this device (Security → Phone approval), protect this
+              account, then pair again.
             </Notice>
           )}
           {state === 'cancelled' && <Notice tone="warning">Face ID was closed. Nothing was sent.</Notice>}

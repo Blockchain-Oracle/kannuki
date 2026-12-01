@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { shortAddress } from '@/lib/chain/account'
-import { describeBody } from '@/lib/chain/describe'
+import { describeBody, describeVaultMessage } from '@/lib/chain/describe'
 import { pqcMessage } from '@/lib/chain/split-sign'
 import { assertLock, createLock, PasskeyError } from '@/lib/keys/passkey'
 import { kekFromPrf, newBrowserKek, newSalt, type SealedSecrets, seal, unseal } from '@/lib/keys/seal'
@@ -56,6 +56,7 @@ export function Approve() {
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<{ tone: 'success' | 'error' | 'warning'; text: string } | null>(null)
   const channelRef = useRef<PairChannel | null>(null)
+  const savedWaiter = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     get<PhoneRecord>(KEY, store()).then((r) => {
@@ -72,6 +73,7 @@ export function Approve() {
 
   const onMessage = useCallback((m: PairMessage) => {
     if (m.t === 'offer') setOffer(m)
+    if (m.t === 'return-saved') savedWaiter.current?.()
     if (m.t === 'sign' || m.t === 'sign-raw' || m.t === 'return-request')
       setRequests((rs) =>
         rs.some((r) => 'req' in r && 'req' in m && r.req === m.req) ? rs : [...rs, { ...m, at: Date.now() }],
@@ -140,6 +142,8 @@ export function Approve() {
     }
   }
 
+  const ownQor1 = record?.accounts.map((a) => a.qor1) ?? []
+
   async function openCode(): Promise<string> {
     if (record?.lock.kind === 'browser' && record.browserKey)
       return (await unseal(record.lock, record.browserKey)).backupCode
@@ -159,7 +163,23 @@ export function Approve() {
         if (r.t !== 'return-request') await ch.send({ t: 'declined', req: r.req })
       } else if (r.t === 'return-request') {
         const code = await openCode()
+        // Forget key two only once the laptop says it sealed it: a closed Face ID there must not lose the only copy.
+        const saved = new Promise<void>((resolve, reject) => {
+          savedWaiter.current = resolve
+          setTimeout(() => reject(new Error('no-ack')), 3 * 60_000)
+        })
         await ch.send({ t: 'returned', backupCode: code })
+        try {
+          await saved
+        } catch {
+          setNote({
+            tone: 'warning',
+            text: 'Your laptop didn’t confirm it saved key two, so this phone keeps it. Try again from the laptop.',
+          })
+          return
+        } finally {
+          savedWaiter.current = null
+        }
         await del(KEY, store())
         // The pairing is over: forget its line too, so nothing replays an old offer.
         setPairing(null)
@@ -167,6 +187,9 @@ export function Approve() {
         setRecord(null)
         setNote({ tone: 'success', text: 'Key two is back on your laptop. This phone no longer holds it.' })
       } else {
+        // Only accounts this phone was given, and only requests it can read for itself.
+        if (!record.accounts.some((a) => a.qor1 === r.qor1 && a.index === r.index)) throw new Error('unknown')
+        if (r.t === 'sign-raw' && !describeVaultMessage(unb64(r.bytes), ownQor1)) throw new Error('unknown')
         const code = await openCode()
         const sk = pqcKeyFromRecoveryCode(code, r.qor1).secretKey
         const bytes =
@@ -188,7 +211,9 @@ export function Approve() {
         text:
           e instanceof PasskeyError && e.kind === 'cancelled'
             ? 'Face ID was closed. Nothing was signed.'
-            : 'That didn’t work. Try again.',
+            : e instanceof Error && e.message === 'unknown'
+              ? 'This phone can’t read that request, so it won’t sign it. Decline it.'
+              : 'That didn’t work. Try again.',
       })
     } finally {
       setBusy(null)
@@ -282,12 +307,20 @@ export function Approve() {
             )}
             {fresh.map((r) => {
               const account = 'qor1' in r ? record.accounts.find((a) => a.qor1 === r.qor1) : undefined
-              const lines =
-                r.t === 'sign'
-                  ? describeBody(unb64(r.b0))
-                  : r.t === 'sign-raw'
-                    ? [`Authorise ${r.what}`]
-                    : ['Move key two back to your laptop']
+              const known =
+                !('qor1' in r) || record.accounts.some((a) => a.qor1 === r.qor1 && a.index === r.index)
+              let lines: string[] | null
+              try {
+                lines =
+                  r.t === 'sign'
+                    ? describeBody(unb64(r.b0))
+                    : r.t === 'sign-raw'
+                      ? describeVaultMessage(unb64(r.bytes), ownQor1)
+                      : ['Move key two back to your laptop']
+              } catch {
+                lines = null
+              }
+              const readable = known && lines !== null
               const id = 'req' in r ? r.req : 'return'
               return (
                 <li key={id} className="rounded-3xl bg-surface p-5">
@@ -300,7 +333,14 @@ export function Approve() {
                       : record.network}
                   </p>
                   <ul className="mt-2 space-y-1">
-                    {lines.map((l, i) => (
+                    {!readable && (
+                      <li className="text-[17px] font-semibold text-error">
+                        {known
+                          ? 'A request this phone can’t read'
+                          : 'A request for an account this phone doesn’t hold'}
+                      </li>
+                    )}
+                    {(lines ?? []).map((l, i) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: messages in their transaction order
                       <li key={i} className="text-[17px] font-semibold">
                         {l}
@@ -318,7 +358,7 @@ export function Approve() {
                     </button>
                     <button
                       type="button"
-                      disabled={busy !== null}
+                      disabled={busy !== null || !readable}
                       onClick={() => void answer(r, true)}
                       className="flex h-12 items-center justify-center gap-1.5 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-50"
                     >

@@ -6,12 +6,14 @@ import type { UnifiedAccount } from '@qorechain/sdk'
 import { registerKeyTwo } from './msgs'
 import { GAS, type Network } from './network'
 import { keyTwoStatus } from './reads'
+import { hasRemoteKey } from './split-sign'
 import { accountSequence, signAndSend, type TxOutcome } from './tx'
 
 export type ProtectResult =
   | { state: 'protected'; hash: string | null }
   | { state: 'needs-funds' }
   | { state: 'other-key' }
+  | { state: 'on-phone' }
   | { state: 'refused'; outcome: TxOutcome }
 
 function hex(bytes: Uint8Array): string {
@@ -32,6 +34,9 @@ export async function ensureProtected(
   /** Gas limit for the registration (297k used on testnet; the default keeps headroom). */
   gas: number = GAS.registerKey,
 ): Promise<ProtectResult> {
+  // With key two on a paired phone, this device only has the words: registering from here would register a key the
+  // words make (Codex S15 review). Registration needs key two itself, so it happens before pairing or after moving back.
+  if (hasRemoteKey(account)) return { state: 'on-phone' }
   const state = await lockState(net, account)
   if (state === 'ours') return { state: 'protected', hash: null }
   if (state === 'other') return { state: 'other-key' }

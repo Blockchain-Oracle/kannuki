@@ -32,6 +32,8 @@ export type PairMessage =
   | { t: 'declined'; req: string }
   | { t: 'return-request' }
   | { t: 'returned'; backupCode: string }
+  /** The laptop sealed the returned key: only now may the phone forget its copy. */
+  | { t: 'return-saved' }
 
 const WORDS = [
   'amber',

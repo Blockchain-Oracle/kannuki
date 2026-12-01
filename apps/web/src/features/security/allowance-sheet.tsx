@@ -68,8 +68,11 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
   const valid = Boolean(perTxBase && dailyBase && perTxBase <= dailyBase)
   const s = state.data
 
-  function explain(o: TxOutcome | null, okText: string) {
-    if (!o) return
+  function explain(o: TxOutcome | null, okText: string, nothingLeftIsOk = false) {
+    if (!o) {
+      if (nothingLeftIsOk) setNote({ tone: 'success', text: okText })
+      return
+    }
     if (o.status === 'included') setNote({ tone: 'success', text: okText, hash: o.hash })
     else if (o.status === 'unknown')
       setNote({ tone: 'warning', text: 'Sent; waiting for a block.', hash: o.hash })
@@ -185,9 +188,15 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
               )}
             </Notice>
           )}
-          {s?.on ? (
+          {s?.revokePending && !s.on && (
+            <Notice tone="warning">
+              Freeze hasn’t reached the chain yet. This browser won’t use the key, but the chain still accepts
+              it until the freeze lands.
+            </Notice>
+          )}
+          {s?.on || s?.revokePending ? (
             <>
-              {s.daysLeft <= RENEW_WITHIN_DAYS && (
+              {s.on && s.daysLeft <= RENEW_WITHIN_DAYS && (
                 <PrimaryButton
                   busy={busy}
                   onClick={() =>
@@ -210,13 +219,17 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
                 onClick={() =>
                   run(() =>
                     withActive(async (acct) =>
-                      explain(await freezeAllowance(net, acct), 'Frozen. Every payment needs Face ID again.'),
+                      explain(
+                        await freezeAllowance(net, acct),
+                        'Frozen on chain. Every payment needs Face ID again.',
+                        true,
+                      ),
                     ),
                   )
                 }
                 className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-error-muted text-[17px] font-semibold text-error disabled:opacity-60"
               >
-                <Snowflake className="size-5" /> {withLock('Freeze')}
+                <Snowflake className="size-5" /> {withLock(s.revokePending ? 'Freeze again' : 'Freeze')}
               </button>
             </>
           ) : (

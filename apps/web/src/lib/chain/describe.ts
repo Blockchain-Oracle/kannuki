@@ -3,8 +3,10 @@
  * takes the laptop's word for what a transaction does). Unknown messages show their type, never nothing.
  */
 import { TxBody } from 'cosmjs-types/cosmos/tx/v1beta1/tx'
+import { decodeAbiParameters, hexToString } from 'viem'
+import { evmToQor1 } from '../recipients'
 import { shortAddress } from './account'
-import { FEST_TOKENS, QOR } from './network'
+import { FEST_TOKENS, QOR, VAULT_FACTORY } from './network'
 import { registry } from './registry'
 
 type Coin = { denom: string; amount: string }
@@ -31,8 +33,10 @@ export function describeBody(b0: Uint8Array): string[] {
     }
     const t = any.typeUrl.split('.').pop() ?? any.typeUrl
     switch (t) {
-      case 'MsgSend':
-        return `Send ${amount((v.amount as Coin[])?.[0])} to ${shortAddress(String(v.toAddress))}`
+      case 'MsgSend': {
+        const coins = (v.amount as Coin[] | undefined) ?? []
+        return `Send ${coins.length ? coins.map(amount).join(' + ') : '?'} to ${shortAddress(String(v.toAddress))}`
+      }
       case 'MsgTransfer':
         return `Send ${amount(v.token as Coin)} to ${shortAddress(String(v.receiver))} on another chain`
       case 'MsgSwapExactIn':
@@ -56,8 +60,17 @@ export function describeBody(b0: Uint8Array): string[] {
       case 'MsgEthereumTx':
       case 'MsgCrossVMCall':
         return 'Call a contract'
-      case 'MsgOpenEVMWindow':
-        return 'Open a one-time EVM window (savings vault)'
+      case 'MsgOpenEVMWindow': {
+        // Say exactly what the window allows: which contracts, how many transactions, how much, how long.
+        const targets = ((v.allowedTargets as string[] | undefined) ?? []).map((t) => t.toLowerCase())
+        const scope =
+          targets.length === 0
+            ? 'any contract'
+            : targets.length === 1 && targets[0] === VAULT_FACTORY.toLowerCase()
+              ? 'the savings-vault factory only'
+              : targets.map((t) => shortAddress(t)).join(', ')
+        return `Open an EVM window: ${scope}, ${String(v.maxTxs ?? '?')} transaction(s), up to ${amount({ denom: QOR.denom, amount: String(v.maxValue ?? '0') })}, ${String(v.blocks ?? '?')} blocks`
+      }
       case 'MsgRegisterAuthenticator':
         return 'Link a daily-allowance key'
       case 'MsgUpdateSpendingRules':
@@ -70,4 +83,53 @@ export function describeBody(b0: Uint8Array): string[] {
         return `A ${t} message`
     }
   })
+}
+
+/**
+ * The savings vault's signed request (SavingsVault.message: abi.encode(DOMAIN, chainid, vault, action, a, b, nonce,
+ * deadline)), decoded on the phone so it never signs on the laptop's word. Anything else is refused.
+ */
+export function describeVaultMessage(bytes: Uint8Array, ownQor1: string[]): string[] | null {
+  try {
+    const [domain, chainId, vault, action, a, b, , deadline] = decodeAbiParameters(
+      [
+        { type: 'bytes32' },
+        { type: 'uint256' },
+        { type: 'address' },
+        { type: 'uint8' },
+        { type: 'uint256' },
+        { type: 'uint256' },
+        { type: 'uint256' },
+        { type: 'uint256' },
+      ],
+      `0x${[...bytes].map((x) => x.toString(16).padStart(2, '0')).join('')}`,
+    )
+    if (hexToString(domain, { size: 32 }) !== 'Kannuki:vault:v1') return null
+    const until = new Date(Number(deadline) * 1000).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    const where = `vault ${shortAddress(vault)} · chain ${chainId}`
+    if (action === 0) {
+      const to = `0x${a.toString(16).padStart(40, '0')}`
+      const own = ownQor1.includes(evmToQor1(to))
+      const qor = Number(b / 1_000_000_000_000n) / 1e6
+      return [
+        `Withdraw ${qor.toLocaleString('en-US', { maximumFractionDigits: 6 })} QOR from your savings vault`,
+        `To ${own ? 'your own account' : 'someone else'}: ${shortAddress(to)}`,
+        `${where} · valid until ${until}`,
+      ]
+    }
+    if (action === 1) return [`Cancel queued vault withdrawal #${a}`, `${where} · valid until ${until}`]
+    if (action === 2) {
+      const qor = Number(a / 1_000_000_000_000n) / 1e6
+      return [
+        `Set the vault’s instant daily limit to ${qor.toLocaleString('en-US', { maximumFractionDigits: 6 })} QOR`,
+        `${where} · valid until ${until}`,
+      ]
+    }
+    return null
+  } catch {
+    return null
+  }
 }

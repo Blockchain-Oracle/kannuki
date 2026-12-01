@@ -7,6 +7,7 @@ import { Notice, PrimaryButton } from '@/features/start/ui'
 import type { WalletSecrets } from '@/lib/chain/account'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { openSecrets } from '@/lib/keys/session'
+import { KEY_TWO_ON_PHONE } from '@/lib/keys/store'
 import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -38,7 +39,9 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
 
   const groups = secrets?.backupCode.split('-') ?? []
   const last = groups[groups.length - 1] ?? ''
-  const ok = Boolean(secrets) && check.trim().toUpperCase() === last
+  // With key two on the phone, this device holds only the words: the backup code is the one saved before pairing.
+  const onPhone = secrets?.backupCode === KEY_TWO_ON_PHONE
+  const ok = Boolean(secrets) && !onPhone && check.trim().toUpperCase() === last
 
   return (
     <>
@@ -71,20 +74,31 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 text-sm text-muted-foreground">Backup code</p>
-            <p className="mt-1 rounded-2xl bg-surface p-4 font-mono text-[15px] break-all">
-              {secrets.backupCode}
-            </p>
-            <label className="mt-4 block">
-              <span className="text-sm text-muted-foreground">Type the backup code’s last group</span>
-              <input
-                value={check}
-                onChange={(e) => setCheck(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                className="mt-1 h-12 w-full rounded-xl bg-surface px-4 font-mono text-[17px] outline-none focus:ring-2 focus:ring-ring"
-              />
-            </label>
+            {onPhone ? (
+              <div className="mt-4">
+                <Notice tone="warning">
+                  Key two is on your phone, so this device can’t show the backup code. Use the one you saved
+                  before pairing, or move key two back to see it here.
+                </Notice>
+              </div>
+            ) : (
+              <>
+                <p className="mt-4 text-sm text-muted-foreground">Backup code</p>
+                <p className="mt-1 rounded-2xl bg-surface p-4 font-mono text-[15px] break-all">
+                  {secrets.backupCode}
+                </p>
+                <label className="mt-4 block">
+                  <span className="text-sm text-muted-foreground">Type the backup code’s last group</span>
+                  <input
+                    value={check}
+                    onChange={(e) => setCheck(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="mt-1 h-12 w-full rounded-xl bg-surface px-4 font-mono text-[17px] outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </label>
+              </>
+            )}
           </>
         )}
         <div className="mt-auto space-y-3 pt-8">
@@ -92,6 +106,15 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
           {!secrets ? (
             <PrimaryButton busy={busy} onClick={reveal}>
               {withLock('Show')}
+            </PrimaryButton>
+          ) : onPhone ? (
+            <PrimaryButton
+              onClick={() => {
+                setSecrets(null)
+                onClose()
+              }}
+            >
+              Done
             </PrimaryButton>
           ) : (
             <PrimaryButton
