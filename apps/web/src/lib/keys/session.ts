@@ -2,11 +2,18 @@
  * Open the lock for one action. The secrets are unsealed in memory, the account is derived, the action runs, and the
  * references are dropped. (JavaScript can't zero a string; the bytes we control are zeroed in seal.ts and passkey.ts.)
  */
-import { newWalletSecrets, protectedAccount, type UnifiedAccount, type WalletSecrets } from '../chain/account'
+import {
+  newWalletSecrets,
+  protectedAccount,
+  seedOnlyAccount,
+  type UnifiedAccount,
+  type WalletSecrets,
+} from '../chain/account'
 import type { NetworkId } from '../chain/network'
+import { withPhoneKey } from '../pair/remote'
 import { assertLock, createLock } from './passkey'
 import { kekFromPrf, type LockMeta, newBrowserKek, newSalt, seal, unseal } from './seal'
-import { type StoredAccount, type StoredWallet, saveWallet } from './store'
+import { KEY_TWO_ON_PHONE, type StoredAccount, type StoredWallet, saveWallet } from './store'
 
 export function toHex(bytes: Uint8Array): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -55,6 +62,11 @@ export async function withAccount<T>(
   let secrets: WalletSecrets | null = await openSecrets(wallet)
   try {
     const stored = wallet.accounts.find((a) => a.index === index)
+    if (wallet.phone && secrets.backupCode === KEY_TWO_ON_PHONE) {
+      // Key one here, key two on the phone: every signature the action asks for goes through the phone.
+      const keyOne = await seedOnlyAccount(secrets.mnemonic, index)
+      return await fn(withPhoneKey(keyOne, wallet.phone, index))
+    }
     return await fn(await protectedAccount(secretsFor(secrets, stored), index))
   } finally {
     secrets = null

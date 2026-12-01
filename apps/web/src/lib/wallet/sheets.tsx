@@ -42,6 +42,7 @@ export type SheetName =
   | 'swap'
   | 'scan'
   | 'stake'
+  | 'phone'
 
 const NAMES = new Set<string>([
   'receive',
@@ -68,6 +69,7 @@ const NAMES = new Set<string>([
   'swap',
   'scan',
   'stake',
+  'phone',
 ])
 
 /** Quick choices open as a small modal over the page; every other flow opens as a page in the wallet's column. */

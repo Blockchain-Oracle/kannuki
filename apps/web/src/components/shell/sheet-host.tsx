@@ -16,6 +16,7 @@ import { ScanSheet } from '@/features/scan/scan-sheet'
 import { AllowanceSheet } from '@/features/security/allowance-sheet'
 import { BackupSheet } from '@/features/security/backup-sheet'
 import { LockSheet } from '@/features/security/lock-sheet'
+import { PhoneSheet } from '@/features/security/phone-sheet'
 import { ProtectSheet } from '@/features/security/protect-sheet'
 import { RevealSheet } from '@/features/security/reveal-sheet'
 import { SelfTestSheet } from '@/features/security/self-test-sheet'
@@ -50,6 +51,7 @@ const TITLES: Record<string, string> = {
   swap: 'Swap',
   scan: 'Scan to pay',
   stake: 'Stake',
+  phone: 'Phone approval',
 }
 
 function Content({
@@ -108,6 +110,8 @@ function Content({
       return <SwapSheet from={params.from} to={params.to} amount={params.amount} onClose={close} />
     case 'scan':
       return <ScanSheet onClose={close} />
+    case 'phone':
+      return <PhoneSheet onClose={close} />
     case 'stake':
       return (
         <StakeSheet

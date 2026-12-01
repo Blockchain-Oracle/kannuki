@@ -244,7 +244,9 @@ export function SendSheet({
       setError(
         e instanceof PasskeyError && e.kind === 'cancelled'
           ? 'Face ID was closed. Nothing was sent.'
-          : 'The lock didn’t open. Nothing was sent.',
+          : e instanceof Error && /phone/i.test(e.message)
+            ? e.message
+            : 'The lock didn’t open. Nothing was sent.',
       )
     }
   }

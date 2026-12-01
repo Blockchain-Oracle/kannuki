@@ -9,6 +9,7 @@ import {
   Laptop,
   RefreshCcw,
   ShieldQuestion,
+  Smartphone,
   Wallet,
 } from 'lucide-react'
 import { GateMark } from '@/components/brand/gate-mark'
@@ -98,9 +99,11 @@ export function Security() {
           <span className="flex-1">
             <span className="block font-semibold">Second key</span>
             <span className="block text-sm text-muted-foreground">
-              {wallet.lock.kind === 'passkey'
-                ? 'On this device, locked with Face ID or fingerprint'
-                : 'Locked to this browser'}
+              {wallet.phone
+                ? 'On your phone, locked with its Face ID'
+                : wallet.lock.kind === 'passkey'
+                  ? 'On this device, locked with Face ID or fingerprint'
+                  : 'Locked to this browser'}
             </span>
           </span>
         </div>
@@ -135,6 +138,20 @@ export function Security() {
                 : allowance.data?.on
                   ? `On · up to ${formatAmount(allowance.data.daily, 6)} QOR a day · ${allowance.data.daysLeft} days left`
                   : 'Off: every payment asks for Face ID'}
+            </span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </button>
+        <button
+          type="button"
+          onClick={() => sheets.open('phone')}
+          className="flex w-full items-center gap-3 p-4 text-left hover:bg-hover"
+        >
+          <Smartphone className="size-5" />
+          <span className="flex-1">
+            <span className="block font-semibold">Phone approval</span>
+            <span className="block text-sm text-muted-foreground">
+              {wallet.phone ? 'On: key two lives on your phone' : 'Off: approve on this device'}
             </span>
           </span>
           <ChevronRight className="size-4 text-muted-foreground" />

@@ -10,6 +10,7 @@ import { MODAL_SHEETS, SheetProvider, useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 import { AppHeader } from './app-header'
 import { BottomTabs } from './bottom-tabs'
+import { PhoneBanner } from './phone-banner'
 import { SheetModal, SheetPage } from './sheet-host'
 
 function Frame({ children }: { children: ReactNode }) {
@@ -93,6 +94,7 @@ function Frame({ children }: { children: ReactNode }) {
         </>
       )}
       <VoicePill />
+      <PhoneBanner />
       {!page && <BottomTabs />}
       <SheetModal />
     </div>

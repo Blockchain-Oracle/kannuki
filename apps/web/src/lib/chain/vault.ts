@@ -173,7 +173,10 @@ async function signedAction(
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 600)
   const nonce = await read<bigint>(net, vault, 'nonce')
   const msg = await read<`0x${string}`>(net, vault, 'message', [action, a, b, nonce, deadline])
-  const sig = pqcSign(acct.pqc.secretKey, hexToBytes(msg))
+  const what = action === 0 ? 'a vault withdrawal' : 'cancelling a vault withdrawal'
+  // Key two signs the vault's own message: here, or on the paired phone when key two lives there.
+  const remote = (acct as { remoteRaw?: (bytes: Uint8Array, what: string) => Promise<Uint8Array> }).remoteRaw
+  const sig = remote ? await remote(hexToBytes(msg), what) : pqcSign(acct.pqc.secretKey, hexToBytes(msg))
   return {
     deadline,
     sig: `0x${[...sig].map((x) => x.toString(16).padStart(2, '0')).join('')}` as `0x${string}`,

@@ -29,7 +29,12 @@ export interface StoredWallet {
   network: NetworkId
   /** Set once the 12 words and backup code were shown and checked (mainnet needs it). */
   backupSavedAt?: string
+  /** Key two lives on a paired phone: this device keeps the 12 words, the phone approves with Face ID. */
+  phone?: { channel: string; key: string; pairedAt: string }
 }
+
+/** Stands in for the backup code in this device's sealed secrets once key two has moved to the phone. */
+export const KEY_TWO_ON_PHONE = 'ON-PHONE'
 
 const store = () => createStore('kannuki', 'wallet')
 const KEY = 'wallet:v1'

@@ -21,6 +21,7 @@ import { type ChainRefusal, classifyRefusal, parseChainError, refusalFrom } from
 import { feeFor, type Network } from './network'
 import { registry } from './registry'
 import { ChainHttpError, restGetOrNull, restPost } from './rest'
+import { hasRemoteKey, signSplit } from './split-sign'
 
 export type TxPhase = 'signing' | 'broadcasting' | 'waiting'
 
@@ -93,6 +94,19 @@ export async function signTx(
 ): Promise<{ raw: Uint8Array; hash: string }> {
   const mode = opts.mode ?? 'hybrid'
   const version = mode === 'hybrid' ? await signBytesFor(net) : undefined
+  // Key two on the paired phone: build here, let the phone sign with key two, finish here.
+  if (mode === 'hybrid' && version && hasRemoteKey(account)) {
+    const raw = await signSplit(account, {
+      chainId: net.chainId,
+      version,
+      accountNumber: seq.accountNumber,
+      sequence: seq.sequence,
+      messages,
+      gas: opts.gas,
+      memo: opts.memo ?? '',
+    })
+    return { raw, hash: sha256Hex(raw).replace(/^0x/i, '').toUpperCase() }
+  }
   const signer = new EthNativeSigner(account, {
     signMode: mode,
     signBytesVersion: version,
