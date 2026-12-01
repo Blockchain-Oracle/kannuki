@@ -13,24 +13,17 @@ const STEPS: { at: string; what: string; href: string }[] = [
   { at: '0:00', what: 'The problem: seed phrases get phished', href: '/' },
   { at: '0:20', what: 'Our public wallet: its 12 words are on the page', href: '/rob-me' },
   { at: '0:25', what: 'Rob it with the words: refused by QoreChain, pqc 21', href: '/rob-me' },
-  { at: '0:39', what: 'Why: key two is random, behind your Face ID, registered first', href: '/docs/how-it-works' },
-  { at: '0:51', what: 'The wallet around it: receive, swap, stake, vault, allowance, phone approval', href: '/app' },
-  { at: '1:12', what: 'Ask Kannuki: say or type what you want; you approve', href: '/app?sheet=command' },
-] = [
-  { at: '0:00', what: 'The problem: seed phrases get phished', href: '/' },
-  { at: '0:18', what: 'Our public wallet: its 12 words are on the page', href: '/rob-me' },
-  { at: '0:23', what: 'Rob it with the words: refused by QoreChain, pqc 21', href: '/rob-me' },
   {
-    at: '0:35',
+    at: '0:39',
     what: 'Why: key two is random, behind your Face ID, registered first',
     href: '/docs/how-it-works',
   },
   {
-    at: '0:46',
+    at: '0:51',
     what: 'The wallet around it: receive, swap, stake, vault, allowance, phone approval',
     href: '/app',
   },
-  { at: '1:05', what: 'Ask Kannuki: say or type what you want; you approve', href: '/app?sheet=command' },
+  { at: '1:12', what: 'Ask Kannuki: say or type what you want; you approve', href: '/app?sheet=command' },
 ]
 
 export default function Page() {
