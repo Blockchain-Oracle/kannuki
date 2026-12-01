@@ -20,6 +20,32 @@ contract Reenterer {
     }
 }
 
+/// @dev A recipient that tries to re-enter `withdraw` with a second signed request while being paid.
+contract WithdrawReenterer {
+    SavingsVault internal vault;
+    uint256 internal amount;
+    uint256 internal deadline;
+    bytes internal sig;
+
+    function arm(SavingsVault vault_, uint256 amount_, uint256 deadline_, bytes calldata sig_) external {
+        vault = vault_;
+        amount = amount_;
+        deadline = deadline_;
+        sig = sig_;
+    }
+
+    receive() external payable {
+        if (address(vault) != address(0)) vault.withdraw(address(this), amount, deadline, sig);
+    }
+}
+
+/// @dev A recipient that refuses QOR.
+contract Refuser {
+    receive() external payable {
+        revert("no");
+    }
+}
+
 contract SavingsVaultTest is PqcTest {
     SavingsVault internal vault;
     address internal owner = makeAddr("owner");
@@ -212,13 +238,13 @@ contract SavingsVaultTest is PqcTest {
         uint256 id = _queueBig();
         assertEq(vault.reserved(), 3 ether);
         assertEq(vault.available(), 7 ether);
-        (address to, uint64 releaseAt, bool open, uint256 amount) = vault.pending(id);
+        (address to, bool open, uint256 releaseAt, uint256 amount) = vault.pending(id);
         assertEq(to, alice);
         assertEq(releaseAt, block.timestamp + 24 hours);
         assertTrue(open);
         assertEq(amount, 3 ether);
 
-        vm.expectRevert(abi.encodeWithSelector(SavingsVault.NotYet.selector, uint256(releaseAt)));
+        vm.expectRevert(abi.encodeWithSelector(SavingsVault.NotYet.selector, releaseAt));
         vault.release(id);
 
         vm.warp(releaseAt);
@@ -300,5 +326,58 @@ contract SavingsVaultTest is PqcTest {
         vault.setDailyLimit(0.5 ether, deadline, _limitSig(0.5 ether));
         vm.warp(block.timestamp + 2 days);
         assertEq(vault.currentDailyLimit(), 0.5 ether);
+    }
+
+    // ------------------------------------------------------------ regression tests for QCAI stage 1 (docs/AUDIT.md)
+
+    /// ETH-001: a recipient re-entering `withdraw` during an instant payment is stopped, and nothing extra leaves.
+    function test_audit_ETH001_withdrawCannotBeReentered() public {
+        WithdrawReenterer r = new WithdrawReenterer();
+        bytes memory first = _withdrawSig(address(r), 0.3 ether);
+        // The second request is validly signed for nonce 1, the nonce the re-entry would use.
+        bytes memory second =
+            _sign(vault.message(SavingsVault.Action.Withdraw, uint256(uint160(address(r))), 0.3 ether, 1, deadline));
+        r.arm(vault, 0.3 ether, deadline, second);
+        vm.expectRevert(SavingsVault.TransferFailed.selector);
+        vault.withdraw(address(r), 0.3 ether, deadline, first);
+        assertEq(address(vault).balance, 10 ether);
+        assertEq(vault.nonce(), 0);
+        assertEq(vault.spentToday(), 0);
+    }
+
+    /// ETH-002: anyone may release, but only once, only after the wait, and only to the signed recipient.
+    function test_audit_ETH002_releaseByAnyonePaysOnlyTheSignedRecipientOnce() public {
+        uint256 id = _queueBig();
+        address attacker = makeAddr("attacker");
+        vm.warp(block.timestamp + 24 hours);
+        vm.prank(attacker);
+        vault.release(id);
+        assertEq(alice.balance, 3 ether);
+        assertEq(attacker.balance, 0);
+        vm.prank(attacker);
+        vm.expectRevert(abi.encodeWithSelector(SavingsVault.NotPending.selector, id));
+        vault.release(id);
+        assertEq(address(vault).balance, 7 ether);
+    }
+
+    /// ETH-003: release times are stored at full width; a far-future timestamp cannot wrap into an early release.
+    function test_audit_ETH003_releaseTimeCannotWrap() public {
+        vm.warp(uint256(type(uint64).max) - 1 hours);
+        deadline = block.timestamp + 1 hours;
+        uint256 id = _queueBig();
+        (,, uint256 releaseAt,) = vault.pending(id);
+        assertEq(releaseAt, uint256(type(uint64).max) - 1 hours + 24 hours);
+        vm.expectRevert(abi.encodeWithSelector(SavingsVault.NotYet.selector, releaseAt));
+        vault.release(id);
+    }
+
+    /// ETH-004: a failed payment reverts the whole withdrawal; nothing is spent or marked paid.
+    function test_audit_ETH004_failedPaymentReverts() public {
+        Refuser r = new Refuser();
+        bytes memory sig = _withdrawSig(address(r), 0.2 ether);
+        vm.expectRevert(SavingsVault.TransferFailed.selector);
+        vault.withdraw(address(r), 0.2 ether, deadline, sig);
+        assertEq(address(vault).balance, 10 ether);
+        assertEq(vault.nonce(), 0);
     }
 }

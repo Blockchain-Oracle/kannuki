@@ -1,0 +1,25 @@
+# Audit: Kannuki savings vault
+
+Two-stage QCAI audit, as the Post-Quantum dApp category asks. Contracts: `contracts/src/QorePqc.sol`, `SavingsVault.sol`, `VaultFactory.sol`. Tests: `contracts/test/` (`forge test`; CI runs them on every push).
+
+| Stage | Date | Input | Score | Report |
+|---|---|---|---|---|
+| 1 | 2026-12-01 | `docs/audit/KannukiVault_v1_flat.sol` (commit `3ea4bc7`) | 85 / 100, MEDIUM | [stage1-2026-12-01.md](audit/stage1-2026-12-01.md), audit id `QCAIA-1796155274801-35B84098` |
+| 2 | 2026-12-02 | `docs/audit/KannukiVault_v2_flat.sol` (after the fixes below) | pending | — |
+
+## Where the post-quantum checks happen
+| Call site | What it checks | Tests |
+|---|---|---|
+| `QorePqc.provenKey` → `pqcKeyStatus` (0x…0a02) | the account's ML-DSA-87 key is registered, its possession was proven, its algorithm is ML-DSA-87; fails closed when the precompile is missing | `test_revertsWhenOwnerHasNoKey`, `test_revertsWhenKeyWasNotProven`, `test_revertsOnAnotherAlgorithm`, `test_failsClosedWithoutPrecompiles` (vault and factory), `test_createVaultNeedsAProvenKey` |
+| `QorePqc.requireSignature` → `pqcVerify` (0x…0a01) | the owner's ML-DSA-87 signature over a message bound to chain id, contract, action, arguments, nonce and deadline | `test_revertsOnBadSignature`, `test_signatureIsBoundToRecipientAndAmount`, `test_signatureWorksOnce`, `test_signatureIsBoundToTheChain`, `test_signatureIsBoundToTheAction`, `test_revertsAfterDeadline`, `test_rotatedKeyIsPickedUpAtOnce`, `test_createVaultForRejectsAForgedRequest` |
+| `VaultFactory.createVault` | the caller (the vault's owner) has a proven ML-DSA-87 key | `test_createVaultNeedsAProvenKey` |
+| `SavingsVault.withdraw / cancel / setDailyLimit`, `VaultFactory.createVaultFor` | every owner action needs the owner's post-quantum signature | the signature tests above, `test_cancelNeedsTheOwnersSignature` |
+
+## Stage 1 findings → what we did
+| Id | Severity | Finding | Verdict | Change | Regression test |
+|---|---|---|---|---|---|
+| ETH-001 | HIGH | Re-entrancy through `_pay`'s external call | Already guarded: every state-changing entry point is `nonReentrant`, and state (nonce, spent today, pending, reserved) is written before the call. `transfer()` was not adopted: its 2,300-gas stipend breaks smart-wallet recipients. | none needed | `test_audit_ETH001_withdrawCannotBeReentered`, `test_releaseCannotBeReentered` |
+| ETH-002 | MEDIUM | `release` callable by anyone | By design: a release only pays the recipient the owner signed for, once, after 24 h; the pending entry closes before paying. Anyone (the wallet, a keeper) can finish a matured withdrawal. | none needed | `test_audit_ETH002_releaseByAnyonePaysOnlyTheSignedRecipientOnce`, `test_bigWithdrawalWaits24Hours` |
+| ETH-003 | MEDIUM | Timestamp arithmetic bounds | Fixed: the release time was narrowed to `uint64` when stored; it is now stored as `uint256`, so it can never wrap into an early release (the `+ 24 hours` sums are checked arithmetic in Solidity 0.8). | `Pending.releaseAt` is `uint256` | `test_audit_ETH003_releaseTimeCannotWrap` |
+| ETH-004 | LOW | Unchecked return value of `call()` | False positive: `_pay` reverts with `TransferFailed` when the call fails, which rolls back the whole withdrawal. | none needed | `test_audit_ETH004_failedPaymentReverts` |
+| ETH-005 | INFO | Timestamp dependence | Accepted: the waits are 24 hours; validator clock skew is seconds. | none | — |

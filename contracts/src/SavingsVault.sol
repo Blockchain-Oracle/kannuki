@@ -30,8 +30,8 @@ contract SavingsVault {
 
     struct Pending {
         address to;
-        uint64 releaseAt;
         bool open;
+        uint256 releaseAt;
         uint256 amount;
     }
 
@@ -151,7 +151,7 @@ contract SavingsVault {
         }
         pendingId = nextPendingId++;
         uint256 releaseAt = block.timestamp + WAIT;
-        pending[pendingId] = Pending({to: to, releaseAt: uint64(releaseAt), open: true, amount: amount});
+        pending[pendingId] = Pending({to: to, open: true, releaseAt: releaseAt, amount: amount});
         reserved += amount;
         emit WithdrawalQueued(pendingId, to, amount, releaseAt, n);
         return (false, pendingId);
