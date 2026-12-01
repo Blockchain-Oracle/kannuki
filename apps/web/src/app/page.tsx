@@ -1,6 +1,7 @@
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/gate-mark'
+import { LiveCounter } from '@/components/landing/live-counter'
 import { NETWORKS } from '@/lib/chain/network'
 
 /** Real testnet transactions from Kannuki's own checks (context: probes). */
@@ -32,9 +33,12 @@ export default function Landing() {
             Your 12 words can leak. Your coins stay.
           </h1>
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-            QoreChain asks every transaction for two keys. Kannuki keeps the second one behind your Face ID,
-            never in your 12 words, so a phished seed phrase can’t move a coin. The chain itself says no.
+            Your second key lives behind your Face ID, not in your 12 words. Phish the words and QoreChain
+            still says no.
           </p>
+          <div className="mt-6">
+            <LiveCounter />
+          </div>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/app"
@@ -42,16 +46,21 @@ export default function Landing() {
             >
               Open wallet <ArrowRight className="size-4" />
             </Link>
+            <Link
+              href="/rob-me"
+              className="inline-flex h-12 items-center rounded-full bg-surface px-6 font-semibold hover:bg-surface-2"
+            >
+              Try to rob me
+            </Link>
           </div>
         </section>
         <section className="grid gap-3 pb-20 sm:grid-cols-3">
-          <div className="rounded-3xl bg-surface p-6">
+          <Link href="/rob-me" className="rounded-3xl bg-surface p-6 transition-colors hover:bg-surface-2">
             <p className="text-sm text-muted-foreground">Someone has your 12 words</p>
             <p className="mt-2 font-display text-3xl text-error">Refused</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              The chain checks the second signature and turns it down (pqc 21). Nothing lands.
-            </p>
-          </div>
+            <p className="mt-2 text-sm text-muted-foreground">The chain turns it down. Nothing moves.</p>
+            <p className="mt-2 text-xs font-semibold text-link">Try it on our public wallet →</p>
+          </Link>
           <a
             href={NETWORKS.testnet.explorerTx(PROOF.registered)}
             target="_blank"

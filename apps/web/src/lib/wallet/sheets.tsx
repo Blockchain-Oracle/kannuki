@@ -12,6 +12,7 @@ export type SheetName =
   | 'backup'
   | 'protect'
   | 'qorex'
+  | 'self-test'
 
 interface SheetState {
   name: SheetName | null

@@ -8,6 +8,7 @@ import { NetworkSheet } from '@/features/network/network-sheet'
 import { ReceiveSheet } from '@/features/receive/receive-sheet'
 import { BackupSheet } from '@/features/security/backup-sheet'
 import { ProtectSheet } from '@/features/security/protect-sheet'
+import { SelfTestSheet } from '@/features/security/self-test-sheet'
 import { useSheets } from '@/lib/wallet/sheets'
 import { ResponsiveSheet } from './responsive-sheet'
 
@@ -20,6 +21,7 @@ const TITLES: Record<string, string> = {
   backup: 'Save your backup',
   protect: 'Protect this account',
   qorex: 'Bring funds from QoreX',
+  'self-test': 'Test your protection',
 }
 
 /** Renders whichever sheet is open (one at a time). */
@@ -39,6 +41,7 @@ export function SheetHost() {
       {name === 'backup' && <BackupSheet onClose={close} />}
       {name === 'protect' && <ProtectSheet onClose={close} />}
       {name === 'qorex' && <QorexSheet onClose={close} />}
+      {name === 'self-test' && <SelfTestSheet onClose={close} />}
     </ResponsiveSheet>
   )
 }

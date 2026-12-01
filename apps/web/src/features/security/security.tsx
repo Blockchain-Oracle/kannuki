@@ -1,6 +1,6 @@
 'use client'
 
-import { Fingerprint, KeyRound, Laptop } from 'lucide-react'
+import { Fingerprint, KeyRound, Laptop, ShieldQuestion } from 'lucide-react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { formatWhen } from '@/lib/format'
 import { useProtection } from '@/lib/queries'
@@ -40,6 +40,21 @@ export function Security() {
           </button>
         )}
       </div>
+      {prot && (
+        <button
+          type="button"
+          onClick={() => sheets.open('self-test')}
+          className="flex w-full items-center gap-3 rounded-3xl bg-surface p-4 text-left hover:bg-surface-2"
+        >
+          <ShieldQuestion className="size-5" />
+          <span className="flex-1">
+            <span className="block font-semibold">Test your protection</span>
+            <span className="block text-sm text-muted-foreground">
+              Attack your own account with your 12 words and watch the chain refuse.
+            </span>
+          </span>
+        </button>
+      )}
       <div className="divide-y rounded-3xl bg-surface">
         <div className="flex items-center gap-3 p-4">
           {wallet.lock.kind === 'passkey' ? (
