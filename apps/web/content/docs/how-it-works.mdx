@@ -1,0 +1,37 @@
+---
+title: How it works
+description: Two keys, one registration, and the chain's refusal.
+icon: KeyRound
+---
+
+## The two keys
+
+| | Key one | Key two |
+|---|---|---|
+| What | Your 12 words (classical eth_secp256k1) | An ML-DSA-87 key (post-quantum) |
+| Made from | The 12 words | 32 random bytes on your device, **never** from the words |
+| Lives | Sealed on your device | Sealed behind your passkey (or on your phone) |
+| Backed up by | The 12 words | The **backup code** (QRC1-…), on paper |
+
+QoreChain checks **both** on every native transaction: the classical signature in `TxRaw.signatures`, and the ML-DSA-87
+signature in the body's `PQCHybridSignature` extension. Kannuki signs both with the SDK's `EthNativeSigner`, using an
+account built by `unifiedAccountFromSeed(seed, { recoveryCode })`.
+
+## Registration comes first
+
+The second key is registered with `MsgRegisterPQCKeyV2` (classical signature + proof of possession) as the account's
+**first** transaction, the moment funds land. Until then, someone with the words could register *their* key first;
+Kannuki closes that window by registering immediately, and checks the chain's record before ever registering, so it never
+overwrites a key that isn't yours.
+
+## Why the words alone are refused
+
+Anyone with your 12 words can derive key one, and the key two every other QoreChain wallet derives from the words. But the
+chain compares the ML-DSA-87 signature with the key registered for your account, which came from your device. It doesn't
+match, so the chain refuses the transaction at CheckTx (`pqc` 21): no block, no fee. [Try it](/rob-me).
+
+## Two drawers, one account
+
+A QoreChain account has two forms of the same address: `qor1…` (native) and `0x…` (EVM). Kannuki shows **one number per
+token**. In a token's details you see the split (main side, EVM side); Send and Swap move the EVM side over
+(`MsgConvertERC20`) inside the same approval when they need it.

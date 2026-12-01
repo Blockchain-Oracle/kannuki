@@ -1,0 +1,35 @@
+---
+title: Kannuki
+description: The QoreChain wallet a stolen seed phrase can't empty. Your second key lives behind your Face ID, never in your 12 words.
+icon: House
+---
+
+A phished seed phrase is the most common way people lose a crypto wallet. Someone sends a fake "wallet sync" page, a
+support DM or a poisoned download; the victim types their 12 words; the wallet is emptied before they notice.
+
+QoreChain already asks every transaction for **two signatures**: a classical one and a post-quantum one (ML-DSA-87).
+But the chain's own wallet derives that second key **from the same 12 words**. Steal the words, and you have both keys.
+
+**Kannuki keeps the second key out of the words.** It is made from 32 random bytes on your device, sealed behind your
+passkey (Face ID, Touch ID, Windows Hello or your phone), and registered on chain as the account's very first
+transaction. From then on, the chain itself refuses anything signed with the 12 words alone (`pqc` code 21), so a
+phished phrase moves nothing.
+
+<Cards>
+  <Card title="Try to rob me" href="/rob-me" description="A real wallet whose 12 words are published. Attack it from your browser and watch the chain refuse." />
+  <Card title="Open the wallet" href="/app" description="Make a wallet with one Face ID. Testnet funds arrive by themselves." />
+  <Card title="How it works" href="/docs/how-it-works" description="Two keys, one registration, and why the chain refuses the words alone." />
+  <Card title="For judges" href="/docs/judges" description="A two-minute path through everything that matters." />
+</Cards>
+
+## What you get
+
+- **Everyday wallet, MetaMask-grade:** send, receive with a QR, swap on QoreChain's pools, scan to pay, stake with
+  validators (and lock for a staking-tier bonus), a savings vault, activity, contacts, @handles.
+- **Protection you can test:** "Test your protection" attacks your own account with your own 12 words, live.
+- **Daily allowance:** small payments without Face ID, inside limits the chain enforces.
+- **Phone approval:** keep the second key on your phone; your laptop prepares, your phone approves.
+- **Ask Kannuki:** type or say "pay Mama 2 fUSD" in English, French, Turkish or Pidgin and the right screen opens filled
+  in; you still approve.
+
+Built on QoreChain testnet (`qorechain-diana`), with send, receive and stake on mainnet (`qorechain-vladi`).

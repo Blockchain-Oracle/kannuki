@@ -1,0 +1,26 @@
+---
+title: Swap and scan to pay
+description: QoreChain's own pools, one approval per swap, and paying a request in a token you don't hold.
+icon: ArrowLeftRight
+---
+
+## Swap (testnet)
+
+QoreChain's native AMM (`x/amm`) has QOR pools with fUSD, fETH, fBTC and community tokens. Kannuki quotes every route
+(the direct pool, and two hops through QOR) with the chain's own quote endpoint and keeps the best. Two hops still go in
+**one transaction**, so one approval.
+
+- **Slippage** (gear): 0.5%, 1%, 2% or custom. Every hop carries a `min_out`; if the price moves further, the chain
+  refuses the swap (`amm` 4) and nothing is spent.
+- **Price impact:** the chain refuses trades over 5% (`amm` 18); Kannuki shows the chain's number and blocks the review.
+- **EVM side:** a fest token held on the EVM side is moved over (`MsgConvertERC20`) inside the same approval.
+- Tokens with no pool to the other side are dimmed, with the reason.
+
+## Scan to pay
+
+The scanner reads Kannuki request links, plain addresses, `@handles`, `qorechain:` URIs and EIP-681 `ethereum:0x…@9800`.
+It uses the browser's own BarcodeDetector, or the zxing-wasm reader served from Kannuki itself (no CDN). Paste a code or
+pick a photo if there's no camera.
+
+**Auto-swap:** a request in a token you don't hold (say 2 fUSD) can be paid with QOR. Kannuki buys exactly the amount
+asked (`MsgSwapExactOut`, capped by slippage) and sends it (`MsgSend`) in one transaction.

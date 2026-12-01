@@ -1,0 +1,24 @@
+---
+title: Send and receive
+description: Pay anyone on QoreChain, or on another chain over IBC; receive with a QR or a request link.
+icon: ArrowUpRight
+---
+
+## Send
+
+Choose the token, then who and how much on one screen (contacts, your own accounts, an `@handle`, a pasted address, or a
+scan), then a readable review, then Face ID. The receipt links the transaction and shows QoreChain's own proof that both
+signatures were verified (`pqc_hybrid_verify`).
+
+- **Addresses:** `qor1…`, `0x…` (the same account's EVM form), `@handles` (resolved through QoreChain's handle registry
+  and pinned on this device, so a handle that later points elsewhere is flagged), and `cosmos1…`/`osmo1…` and other IBC
+  addresses (sent with `MsgTransfer`; inbound depends on a third-party relayer, which the app says).
+- **Fees** are fixed per message type (no simulate before signing, since simulate would ask for a second ML-DSA signature).
+- **Allowance:** a small QOR payment inside your [daily allowance](/docs/features/allowance) goes without Face ID.
+
+## Receive
+
+**Receive** lists the account's two address forms (QoreChain and QoreChain EVM: the same account), each with copy and a
+QR that carries QoreChain's logo. **Ask for an amount** turns the QR into a request link
+(`kannuki.xyz/app?sheet=send&to=…&amount=…&denom=…`): whoever scans it gets Send filled in, from Kannuki's scanner or any
+phone camera.

@@ -1,0 +1,34 @@
+---
+title: On-chain evidence
+description: The accounts and transactions behind every claim, on QoreChain testnet.
+icon: Receipt
+---
+
+Open any hash at `https://explore.qore.network/tx/<hash>?network=testnet`.
+
+## Accounts
+
+| Account | Address |
+|---|---|
+| Kannuki deployer (starter funds, contracts) | `qor1j6k7nlt5fh3eq6l667ttdxmh0wylk7x6gt84nv` · `0x96ADe9fd744dE3906bFAd796B69b777B89Fb78da` |
+| Allowance relayer | `qor1elnjwmv5fpyhes9nga4ymp7w45ucftuvcmkuc4` · `0xCFE7276D9448497cc0B3476A4D87CeAD3984aF8C` |
+| Public rob-me wallet | `qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926` |
+| Wallet-library check account | `qor1fpxejh7vmdetpzdudnzxvl4jtcfeq5mlp42xlq` |
+
+## Transactions
+
+| What | Hash |
+|---|---|
+| Key two registered as the first transaction (classical + proof of possession) | `2D704E59F6846C5B952AB6A82A247916D99EEE9D7A4CAA212E2CBD63A5061417` |
+| Send with both keys (`pqc_hybrid_verify: verified`) | `F6C56207C1FDA262BBFD5213079BDCFB16F4CDA5097A095038AE7DF467913FD6` |
+| Deployer's key two registered | `07683262DA9AB890CBB9C6ADCE75138747D71688D7915AC617A1E836A8E0F693` |
+| Scoped EVM window (factory only, 1 tx) | `5B40B2C200654621B66A10B8E91C2D980C553617E2222A80A7FD87914679ACBE` |
+| `createVault` inside that window | `0x59f1c1b024c10d62f119983966f34e599895e972231f3aa10b35f7cae2fa7089` |
+| Vault deposit by plain bank send to its `qor1` form | `3907498D78BB892D1AF09B19DBB7442546009A17DD90C3F7A594F0B1DE3E2F3E` |
+| Vault withdrawal by `MsgCrossVMCall`, checked by `pqcVerify` | `73686BE3AA5BE5AB809453C5192A593EB4C4D8C12402CD93D2F658DF48023350` |
+| VaultFactory deployed (`forge create`) | `0xae92f475956f7529dbe439b0ac260b2c2ac9a13d5ce3c64dad8f8d1f18729e20` |
+
+## Refusals
+
+Refused transactions never reach a block, so they have no explorer page: that's the point. Watch them happen at
+[/rob-me](/rob-me), where each attempt shows the chain's answer (`pqc` 21, "hybrid PQC signature verification failed").

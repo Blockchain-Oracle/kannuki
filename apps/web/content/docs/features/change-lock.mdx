@@ -1,0 +1,18 @@
+---
+title: Change lock
+description: A new second key and backup code for every account, without stranding any of them.
+icon: RefreshCcw
+---
+
+Use it if your backup code or a device may have been seen by someone. The order makes it safe to interrupt:
+
+1. One Face ID opens the wallet. Each account's current key two is checked against the chain first; a mismatch stops
+   everything.
+2. A new backup code is made and sealed **beside** the old one; every account is marked as still on the old code.
+3. You write the new code down; the page checks its last group.
+4. Each registered account sends `MsgRotatePQCKey`: the payload is signed by **both** the old and the new key over the
+   chain's `rotationSignBytes`, inside a transaction hybrid-signed by the old key.
+5. An account flips to the new code only when the chain shows its new key; the old code is dropped when no account needs
+   it. An unfinished change resumes from the Security tab.
+
+Your 12 words stay the same.

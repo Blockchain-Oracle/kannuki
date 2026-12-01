@@ -1,0 +1,33 @@
+---
+title: Get started
+description: Make a wallet, restore one, or just look around.
+icon: Rocket
+---
+
+## Quick start (testnet)
+
+Open [/app](/app) → **Quick start**. One Face ID prompt makes the wallet, seals it, and asks Kannuki for starter test QOR.
+As soon as the funds land, the wallet registers your second key as the account's first transaction. Home shows
+**Protected** when the chain confirms it.
+
+Your 12 words and backup code are made at the same time and stay sealed. A **Save your backup** card stays on Home until
+you write them down (mainnet requires it).
+
+## Step by step
+
+**Set up step by step** shows the 12 words and the backup code first, checks you wrote them down, then locks the wallet.
+
+## Restore
+
+**I have a wallet** → type the 12 words and the backup code. Every account is restored: one backup code covers them
+all, because each account's second key is derived from the code **and** that account's address.
+
+## No passkey on this browser?
+
+Some browsers can't seal a key with a passkey (no PRF). Kannuki never stops there: choose **Use your phone** (scan a QR,
+make the wallet on your phone) or **Lock to this browser** (a non-extractable browser key; labelled as such, with an
+upgrade prompt). Even then, the 12 words alone can't move the account.
+
+## Just looking
+
+**Look around** opens the public rob-me wallet read-only: real balance, real activity, real refusals.

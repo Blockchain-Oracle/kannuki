@@ -1,0 +1,34 @@
+---
+title: Architecture
+description: One Next.js app, keys only in the browser, and a few small server routes.
+icon: Boxes
+---
+
+| Layer | What | Where |
+|---|---|---|
+| App | Next.js 16 (App Router), one column like the reference wallet; flows open as pages with their own URL | `apps/web/src/app`, `src/features/*` |
+| Chain | `@qorechain/sdk` 0.14: unified accounts, `EthNativeSigner` hybrid signing, message composers; REST reads with a second node as fallback | `src/lib/chain/*` |
+| Keys | Passkey PRF → HKDF → AES-GCM seal in IndexedDB; a non-extractable browser key when there's no PRF; one submission at a time per account (Web Locks) | `src/lib/keys/*` |
+| Data | TanStack Query: balances every 8 s, quotes every 10 s, protection until confirmed | `src/lib/queries.ts` |
+| Contracts | Foundry: `SavingsVault`, `VaultFactory`, `QorePqc` (calls `pqcVerify` / `pqcKeyStatus`) | `contracts/` |
+
+## Server routes (none can move your money)
+
+| Route | Job |
+|---|---|
+| `/api/starter` | Sends starter test QOR from Kannuki's own account, one queue, per-IP caps |
+| `/api/relay` | Broadcasts allowance payments your browser key signed; checks it's a capped QOR transfer naming this relayer; reports execution failures as refused |
+| `/api/pair/[channel]` | Encrypted mailbox between laptop and phone (server-sent events); ciphertext only |
+| `/api/command` | Claude Haiku 5.5 structured output: one intent from a typed request |
+| `/api/voice/session` | A one-conversation token for the ElevenLabs agent (the key stays on the server) |
+| `/api/rob`, `/api/handle`, `/api/price`, `/api/fx` | Rob-me feed and comments, @handle resolution, QOR price, exchange rates |
+
+## Signing paths
+
+- **Normal:** `EthNativeSigner` with the account from `unifiedAccountFromSeed(seed, { recoveryCode })`; the sign-bytes form
+  (v1/v2) is resolved per network and pinned; fees are a fixed table per message type.
+- **Registration:** classical only, with proof of possession (`MsgRegisterPQCKeyV2`), as the first transaction.
+- **Phone approval:** split signing (`src/lib/chain/split-sign.ts`): the phone signs `hybridSignBytes(B0, authInfo)`, this
+  device adds the extension and the classical signature.
+- **Refusals** map to the app's availability conditions (`src/lib/chain/errors.ts`), so every "can't" says why and offers
+  the fix.

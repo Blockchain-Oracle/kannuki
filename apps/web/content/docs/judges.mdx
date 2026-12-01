@@ -1,0 +1,20 @@
+---
+title: Two minutes for judges
+description: The shortest path through what Kannuki proves.
+icon: Gavel
+---
+
+1. **Open [/rob-me](/rob-me).** It's a real testnet wallet whose 12 words are printed on the page. Press an attack
+   (send everything, change its lock, open an EVM window). Your browser signs it with the published words; the chain
+   refuses it before it reaches a block (`pqc` 21). The counter on the landing page is those refusals.
+2. **Open [/app](/app) and make a wallet** with one Face ID (Chrome with Google Password Manager, or Safari with iCloud
+   Keychain). Test QOR arrives on its own and the second key registers as the first transaction: the badge turns
+   **Protected**.
+3. **Security → Test your protection.** The same attacks, against your own account, with your own 12 words. All refused.
+4. **Send** something: the review shows both keys; the receipt links the transaction, where the explorer shows
+   `pqc_hybrid_verify: verified`.
+5. Optional: **Earn → Start saving** (a vault whose withdrawals are checked by `pqcVerify` on chain), **Security → Phone
+   approval** (the second key moves to your phone), **Ask Kannuki** (⌘K, or talk).
+
+Everything the app shows comes from the chain. Contract addresses, transactions and audit:
+[On-chain evidence](/docs/developers/evidence) and [Contracts and audit](/docs/developers/contracts).

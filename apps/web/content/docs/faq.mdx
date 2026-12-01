@@ -1,0 +1,21 @@
+---
+title: FAQ
+description: Short answers.
+icon: CircleHelp
+---
+
+**Is my second key "quantum-safe"?** It's ML-DSA-87 (Dilithium-5), NIST's post-quantum signature standard. What matters
+most today: it isn't in your 12 words, so phishing the words doesn't get it.
+
+**What if I lose my phone or laptop?** Restore with the 12 words and the backup code on paper.
+
+**Can Kannuki take my money?** No. Keys stay in your browser; the server never holds them.
+
+**Why does the vault use an EVM window?** Creating a contract needs the EVM lane. Kannuki opens a window that only the vault
+factory can use, for one transaction, about 90 seconds; transfers never use windows.
+
+**Why testnet for swap, the vault and the allowance?** Mainnet doesn't run those modules (or their precompiles) yet. Send,
+receive and stake work on mainnet.
+
+**Which browsers?** Chrome with Google Password Manager, Safari with iCloud Keychain, and phones (iOS Safari, Android
+Chrome) seal the key with a passkey. Elsewhere, "Lock to this browser" or your phone.

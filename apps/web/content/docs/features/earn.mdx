@@ -1,0 +1,24 @@
+---
+title: Earn
+description: Staking with validators, staking-tier locks, and the savings vault.
+icon: Sprout
+---
+
+## Staking
+
+Choose a validator (commission and share of stake shown), an amount, and optionally a **lock** for 3, 6 or 12 months
+(`x/stakingtier`, at least 10 QOR) for a bonus. The APR shown is the chain's own (`/qorechain/stakingtier/v1/apr`): on
+testnet the base is fees only, and the tiers add +1.5%, +3% or +5%. Delegate and lock go in one transaction.
+
+Unstaking takes 21 days (the chain's unbonding time); moving to another validator is instant. **Claim** collects every
+validator's rewards and the tier bonus in one transaction.
+
+## Savings vault (testnet)
+
+A contract only you can open. Small withdrawals are instant up to a daily limit; bigger ones wait **24 hours** and can be
+cancelled. Every owner action (withdraw, cancel, change the limit) carries your ML-DSA-87 signature, which the vault
+checks on chain with QoreChain's `pqcVerify` precompile against the key `pqcKeyStatus` says is registered and proven.
+
+**Start saving** is one approval: a one-time EVM window scoped to the vault factory only (one transaction, about 90
+seconds), then `createVault` with your first deposit. Deposits are plain bank sends to the vault's `qor1` form: no window.
+Withdrawals are cross-VM calls (`MsgCrossVMCall`), hybrid-signed, with no window at all.

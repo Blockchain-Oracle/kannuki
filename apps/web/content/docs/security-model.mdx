@@ -1,0 +1,30 @@
+---
+title: Security model
+description: What each attacker can and can't do.
+icon: Shield
+---
+
+| The attacker has | What happens |
+|---|---|
+| Your 12 words (phished) | Refused by the chain on every transaction (`pqc` 21). They can't change your lock either: rotation needs the old key two. |
+| Your 12 words and your unlocked laptop, with phone approval on | Refused: key two is on your phone, behind its own Face ID. |
+| Your backup code only | Nothing: key one (the 12 words) is still needed. |
+| Your 12 words **and** your backup code | Your wallet. Keep them apart: different places, never typed into a website. |
+| Your phone, locked | Nothing: key two is sealed behind its passkey. |
+
+## What Kannuki's server can do
+
+Nothing with your money. Keys never leave your browser. The server sends starter test QOR, relays allowance payments that
+your own browser key already signed (the chain enforces the limits), passes encrypted messages between your laptop and
+your phone (it can't read them: the key is in the pairing link's #fragment), and asks Claude to understand a typed request.
+
+## Approvals you can read
+
+Every review shows what the transaction does in words, and the phone (with phone approval) decodes the transaction's own
+bytes before it signs: it never takes the laptop's word for it.
+
+## If something goes wrong
+
+- **Lost the device:** restore with the 12 words + backup code.
+- **Backup code may be exposed:** Security → **Change lock** gives every account a new key two and code.
+- **Lost the phone (phone approval):** restore key two from the paper backup code.

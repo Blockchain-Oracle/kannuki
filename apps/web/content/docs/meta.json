@@ -1,0 +1,25 @@
+{
+  "title": "Kannuki",
+  "pages": [
+    "---Start---",
+    "index",
+    "judges",
+    "get-started",
+    "how-it-works",
+    "security-model",
+    "---Features---",
+    "features/send-and-receive",
+    "features/swap-and-scan",
+    "features/earn",
+    "features/allowance",
+    "features/phone-approval",
+    "features/change-lock",
+    "features/ask-kannuki",
+    "features/try-to-rob-me",
+    "---Developers---",
+    "developers/architecture",
+    "developers/contracts",
+    "developers/evidence",
+    "faq"
+  ]
+}

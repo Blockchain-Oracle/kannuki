@@ -1,0 +1,15 @@
+---
+title: Ask Kannuki
+description: Type or say what you want; the right screen opens filled in. You still approve.
+icon: Sparkles
+---
+
+**Type** (⌘K, `/`, or the header button): "pay Mama 2 fUSD", "swap 5 QOR to fUSD", "combien j'ai ?". Claude Haiku 5.5
+turns it into one structured intent with only what you actually said; the matching screen opens filled in. Contact names
+match this device's contacts (several matches → you choose). Balance answers are read from the chain, never from the model.
+
+**Talk:** an ElevenLabs voice agent (Claude Haiku 5.5 as its model) listens and speaks in English, French, Turkish or
+Pidgin. Its tools run in your browser and open the same screens while the call stays up: `open_send`, `open_swap`,
+`open_stake`, `open_receive`, `open_vault`, `go_to`, `get_balances`, `get_protection`. It refuses to hear a seed phrase.
+
+Neither can approve anything: every payment still ends in your Face ID and the chain's two-signature check.

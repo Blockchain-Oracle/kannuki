@@ -1,3 +1,4 @@
+import { createMDX } from 'fumadocs-mdx/next'
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
@@ -8,6 +9,13 @@ const nextConfig: NextConfig = {
   // Never write AGENTS.md (agent guidance lives outside the repo).
   agentRules: false,
   typedRoutes: true,
+  // Every docs page also reads as Markdown at /docs/<page>.md (listed in /llms.txt).
+  async rewrites() {
+    return [
+      { source: '/docs.md', destination: '/llms.mdx' },
+      { source: '/docs/:path*.md', destination: '/llms.mdx/:path*' },
+    ]
+  },
   async headers() {
     return [
       {
@@ -38,4 +46,5 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default nextConfig
+// MDX for the docs (content/docs), compiled by fumadocs-mdx.
+export default createMDX()(nextConfig)

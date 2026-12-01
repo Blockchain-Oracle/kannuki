@@ -1,0 +1,20 @@
+---
+title: Daily allowance
+description: Small payments without Face ID, inside limits the chain enforces.
+icon: Wallet
+---
+
+Turn it on in **Security → Daily allowance** with a per-payment cap and a daily limit (QOR, UTC day). Kannuki makes a new
+ed25519 key in this browser and links it to your account with QoreChain's abstract accounts (`x/abstractaccount`):
+`MsgUpdateSpendingRules` + `MsgRegisterAuthenticator`, one owner transaction under Face ID. The key can only **send QOR**,
+only up to those limits, for **29 days** (the chain refuses more than 30).
+
+A payment inside the allowance is a `MsgExecuteCosmos` signed by that key and broadcast by Kannuki's relayer, which pays
+the fee. The relayer can't change it (the chain checks the key's signature over every field and its nonce) and can't go
+over the limits (the chain checks the rule). If the chain takes the request but refuses the transfer, Kannuki reports it as
+refused, never as paid.
+
+**Spent today** is read from the chain's own records since UTC midnight. **Freeze** revokes the key on chain
+(`MsgRevokeAuthenticator`) and stops this browser using it at once. Renew in the last five days.
+
+Testnet only: the module is switched off on mainnet.
