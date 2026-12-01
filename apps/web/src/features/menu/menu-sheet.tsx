@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  BookOpen,
   ChevronRight,
   Contact,
   HelpCircle,
@@ -83,6 +84,7 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
         </p>
         <Item Icon={HelpCircle} label={t('menu.how')} onClick={go('how')} />
         <Item Icon={ShieldAlert} label={t('menu.rob')} href="/rob-me" />
+        <Item Icon={BookOpen} label={t('menu.docs')} href="/docs" />
         <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {t('menu.help')}
         </p>

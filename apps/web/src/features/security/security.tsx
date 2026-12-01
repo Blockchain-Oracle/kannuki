@@ -180,7 +180,9 @@ export function Security() {
           <Eye className="size-5" />
           <span className="flex-1">
             <span className="block font-semibold">Show 12 words</span>
-            <span className="block text-sm text-muted-foreground">With Face ID</span>
+            <span className="block text-sm text-muted-foreground">
+              {wallet?.lock.kind === 'browser' ? 'Opens from this browser’s lock' : 'With Face ID'}
+            </span>
           </span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </button>

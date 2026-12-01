@@ -1,11 +1,14 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Share, Trash2 } from 'lucide-react'
+import { ExternalLink, Plus, Share, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { shortAddress } from '@/lib/chain/account'
-import { listContacts, removeContact } from '@/lib/contacts'
+import { listContacts, removeContact, saveContact } from '@/lib/contacts'
+import { parseRecipient } from '@/lib/recipients'
+import { useSheets } from '@/lib/wallet/sheets'
 
 /** How it works: the two keys in one picture and four lines. */
 export function HowSheet({ onClose }: { onClose: () => void }) {
@@ -103,25 +106,51 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
 /** Contacts on this device. */
 export function ContactsSheet({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient()
+  const sheets = useSheets()
   const q = useQuery({ queryKey: ['contacts'], queryFn: listContacts })
+  const [adding, setAdding] = useState(false)
+  const [name, setName] = useState('')
+  const [address, setAddress] = useState('')
+  const parsed = parseRecipient(address)
+  const target =
+    parsed.ok === true
+      ? parsed.recipient.kind === 'ibc'
+        ? parsed.recipient.address
+        : parsed.recipient.qor1
+      : null
+  const problem =
+    address.trim() && parsed.ok === false
+      ? parsed.reason
+      : parsed.ok === 'handle'
+        ? 'Save the @handle’s address instead.'
+        : null
   return (
     <>
       <SheetHeader title="Contacts" onClose={onClose} />
       <div className="px-3 pb-8">
-        {q.data && q.data.length === 0 && (
+        {q.data && q.data.length === 0 && !adding && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-            No contacts yet. After a send, tap “Save as contact”.
+            No contacts yet. Add one here, or tap “Save as contact” after a send.
           </p>
         )}
         {q.data?.map((c) => (
-          <div key={c.address} className="flex items-center gap-3 rounded-2xl px-3 py-3">
-            <span className="grid size-10 place-items-center rounded-full bg-surface-2 font-semibold">
-              {c.name.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="flex-1">
-              <span className="block font-semibold">{c.name}</span>
-              <span className="block font-mono text-xs text-muted-foreground">{shortAddress(c.address)}</span>
-            </span>
+          <div key={c.address} className="flex items-center gap-1 rounded-2xl hover:bg-surface">
+            <button
+              type="button"
+              onClick={() => sheets.open('send', { to: c.address })}
+              className="flex flex-1 items-center gap-3 px-3 py-3 text-left"
+              aria-label={`Send to ${c.name}`}
+            >
+              <span className="grid size-10 place-items-center rounded-full bg-surface-2 font-semibold">
+                {c.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="flex-1">
+                <span className="block font-semibold">{c.name}</span>
+                <span className="block font-mono text-xs text-muted-foreground">
+                  {shortAddress(c.address)}
+                </span>
+              </span>
+            </button>
             <button
               type="button"
               aria-label={`Remove ${c.name}`}
@@ -129,12 +158,72 @@ export function ContactsSheet({ onClose }: { onClose: () => void }) {
                 await removeContact(c.address)
                 await qc.invalidateQueries({ queryKey: ['contacts'] })
               }}
-              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-hover"
+              className="mr-2 grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-hover"
             >
               <Trash2 className="size-4" />
             </button>
           </div>
         ))}
+        {adding ? (
+          <form
+            className="mt-3 space-y-3 rounded-2xl bg-surface p-4"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (!target || !name.trim()) return
+              await saveContact({ name: name.trim().slice(0, 40), address: target })
+              await qc.invalidateQueries({ queryKey: ['contacts'] })
+              setName('')
+              setAddress('')
+              setAdding(false)
+            }}
+          >
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Name"
+              aria-label="Contact name"
+              autoComplete="off"
+              className="h-11 w-full rounded-xl bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+            />
+            <input
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="qor1… or 0x… address"
+              aria-label="Contact address"
+              spellCheck={false}
+              autoComplete="off"
+              className="h-11 w-full rounded-xl bg-background px-3 font-mono text-sm outline-none focus:ring-2 focus:ring-ring"
+            />
+            {problem && <p className="text-sm text-error">{problem}</p>}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setAdding(false)}
+                className="h-11 flex-1 rounded-full bg-background font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!target || !name.trim()}
+                className="h-11 flex-1 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-50"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="mt-2 flex w-full items-center gap-3 rounded-2xl px-3 py-3 font-semibold text-link hover:bg-surface"
+          >
+            <span className="grid size-10 place-items-center rounded-full bg-surface-2">
+              <Plus className="size-5" />
+            </span>
+            Add a contact
+          </button>
+        )}
       </div>
     </>
   )
