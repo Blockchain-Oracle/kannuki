@@ -41,7 +41,7 @@ function Logos({ srcs }: { srcs: string[] }) {
             alt=""
             width={24}
             height={24}
-            className="absolute size-6 rounded-full ring-2 ring-background"
+            className="absolute size-6 rounded-full bg-white p-px ring-2 ring-background"
             style={{ left: i * 8, top: i % 2 ? 14 : 2 }}
           />
         ))
@@ -189,7 +189,7 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
                       alt=""
                       width={20}
                       height={20}
-                      className="size-5 rounded-full"
+                      className="size-5 rounded-full bg-white p-px"
                     />
                     <span className="truncate">{c.chain.replace(/ (testnet|sandbox)$/i, '')}</span>
                   </li>
