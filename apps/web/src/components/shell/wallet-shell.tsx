@@ -8,14 +8,14 @@ import { useNotices } from '@/features/notifications/notices'
 import { VoicePill, VoiceProvider } from '@/features/voice/voice'
 import { useProtection } from '@/lib/queries'
 import { MODAL_SHEETS, SheetProvider, useSheets } from '@/lib/wallet/sheets'
-import { useWallet } from '@/lib/wallet/wallet-context'
+import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { AppHeader } from './app-header'
 import { BottomTabs } from './bottom-tabs'
 import { PhoneBanner } from './phone-banner'
 import { SheetModal, SheetPage } from './sheet-host'
 
 function Frame({ children }: { children: ReactNode }) {
-  const { account, network, net } = useWallet()
+  const { account, network, net, lookOnly } = useWallet()
   const sheets = useSheets()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   const notices = useNotices()
@@ -73,6 +73,28 @@ function Frame({ children }: { children: ReactNode }) {
       >
         <Logo size="lg" />
       </Link>
+      {lookOnly && (
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-link/15 px-4 py-2.5 text-sm">
+          <span>
+            <span className="font-semibold">Our public wallet.</span> Its 12 words are published; look around.
+          </span>
+          <span className="flex gap-2">
+            <Link href="/rob-me" className="rounded-full bg-background px-3 py-1.5 font-semibold">
+              Try to rob it
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem(LOOK_KEY)
+                window.location.href = '/start'
+              }}
+              className="rounded-full bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
+            >
+              Make my own
+            </button>
+          </span>
+        </div>
+      )}
       {page ? (
         // A flow, as the reference pushes it: its own header (back, centred title, close), no tabs underneath.
         <main className="flex flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[560px] lg:flex-none lg:pb-16">

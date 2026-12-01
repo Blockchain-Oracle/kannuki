@@ -24,8 +24,9 @@ import { SelfTestSheet } from '@/features/security/self-test-sheet'
 import { SendSheet } from '@/features/send/send-sheet'
 import { SwapSheet } from '@/features/swap/swap-sheet'
 import { MODAL_SHEETS, type SheetName, useSheets } from '@/lib/wallet/sheets'
+import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { ResponsiveSheet } from './responsive-sheet'
-import { PageContext } from './sheet-header'
+import { PageContext, SheetHeader } from './sheet-header'
 
 const TITLES: Record<string, string> = {
   receive: 'Receive',
@@ -56,6 +57,60 @@ const TITLES: Record<string, string> = {
   notifications: 'Notifications',
 }
 
+/** Flows that sign something: in "Look around" they explain how to get a wallet of your own instead. */
+const SIGNING = new Set<SheetName>([
+  'send',
+  'swap',
+  'scan',
+  'stake',
+  'vault',
+  'allowance',
+  'lock',
+  'phone',
+  'backup',
+  'reveal',
+  'protect',
+  'self-test',
+  'accounts',
+  'qorex',
+  'add-funds',
+])
+
+function LookOnly({ close }: { close: () => void }) {
+  return (
+    <>
+      <SheetHeader title="Make your own wallet" onClose={close} />
+      <div className="flex flex-1 flex-col px-5 pb-8">
+        <p className="text-[17px]">
+          You’re looking around our public wallet. Its 12 words are published, so nothing here can be signed
+          from your browser, and the chain would refuse it anyway.
+        </p>
+        <p className="mt-3 text-muted-foreground">
+          Make your own in one Face ID, with free test QOR, to do this.
+        </p>
+        <div className="mt-auto space-y-3 pt-8">
+          <button
+            type="button"
+            onClick={() => {
+              sessionStorage.removeItem(LOOK_KEY)
+              window.location.href = '/start'
+            }}
+            className="flex h-14 w-full items-center justify-center rounded-full bg-primary text-[17px] font-semibold text-primary-foreground"
+          >
+            Make my own wallet
+          </button>
+          <a
+            href="/rob-me"
+            className="flex h-14 w-full items-center justify-center rounded-full bg-surface text-[17px] font-semibold"
+          >
+            Try to rob this one
+          </a>
+        </div>
+      </div>
+    </>
+  )
+}
+
 function Content({
   name,
   params,
@@ -65,6 +120,8 @@ function Content({
   params: Record<string, string>
   close: () => void
 }) {
+  const { lookOnly } = useWallet()
+  if (lookOnly && SIGNING.has(name)) return <LookOnly close={close} />
   switch (name) {
     case 'receive':
       return <ReceiveSheet onClose={close} />

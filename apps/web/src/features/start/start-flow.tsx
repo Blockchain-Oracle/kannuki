@@ -27,7 +27,7 @@ import { ensureProtected, lockState } from '@/lib/chain/protect'
 import { accountSequence } from '@/lib/chain/tx'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { createWallet } from '@/lib/keys/session'
-import { useWallet } from '@/lib/wallet/wallet-context'
+import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { Notice, PrimaryButton, SecondaryButton, StartFrame } from './ui'
 
 type Step =
@@ -132,6 +132,16 @@ export function StartFlow() {
             className="w-full py-3 text-sm font-medium text-link"
           >
             Set up step by step (see your 12 words and backup code first)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sessionStorage.setItem(LOOK_KEY, '1')
+              window.location.href = '/app'
+            }}
+            className="w-full py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            Just looking? Look around our public wallet first
           </button>
         </div>
       </StartFrame>
