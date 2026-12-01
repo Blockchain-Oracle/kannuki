@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useEffect } from 'react'
+import { VoicePill, VoiceProvider } from '@/features/voice/voice'
 import { useProtection } from '@/lib/queries'
 import { SheetProvider, useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -13,6 +14,18 @@ function Frame({ children }: { children: ReactNode }) {
   const { account, network, net, wallet } = useWallet()
   const sheets = useSheets()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
+  // ⌘K / Ctrl+K or "/" opens Ask Kannuki from anywhere in the wallet (not while typing in a field).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+        e.preventDefault()
+        sheets.open('command')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sheets.open])
   if (!account) return null
   return (
     <div
@@ -27,9 +40,11 @@ function Frame({ children }: { children: ReactNode }) {
         onAccounts={() => sheets.open('accounts')}
         onNetwork={() => sheets.open('network')}
         onMenu={() => sheets.open('menu')}
+        onSearch={() => sheets.open('command')}
         menuBadge={wallet && !wallet.backupSavedAt ? 1 : undefined}
       />
       <main className="flex-1">{children}</main>
+      <VoicePill />
       <BottomTabs />
       <SheetHost />
     </div>
@@ -58,7 +73,9 @@ export function WalletShell({ children }: { children: ReactNode }) {
   }
   return (
     <SheetProvider>
-      <Frame>{children}</Frame>
+      <VoiceProvider>
+        <Frame>{children}</Frame>
+      </VoiceProvider>
     </SheetProvider>
   )
 }

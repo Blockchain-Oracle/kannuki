@@ -2,6 +2,7 @@
 
 import { AccountsSheet } from '@/features/accounts/accounts-sheet'
 import { AssetSheet } from '@/features/asset/asset-sheet'
+import { CommandSheet } from '@/features/command/command-sheet'
 import { VaultSheet } from '@/features/earn/vault-sheet'
 import { AddFundsSheet } from '@/features/home/add-funds-sheet'
 import { QorexSheet } from '@/features/home/qorex-sheet'
@@ -35,6 +36,7 @@ const TITLES: Record<string, string> = {
   support: 'Support',
   install: 'Install',
   contacts: 'Contacts',
+  command: 'Ask Kannuki',
 }
 
 /** Renders whichever sheet is open (one at a time). */
@@ -55,7 +57,9 @@ export function SheetHost() {
       {name === 'protect' && <ProtectSheet onClose={close} />}
       {name === 'qorex' && <QorexSheet onClose={close} />}
       {name === 'self-test' && <SelfTestSheet onClose={close} />}
-      {name === 'send' && <SendSheet denom={params.denom} onClose={close} />}
+      {name === 'send' && (
+        <SendSheet denom={params.denom} to={params.to} amount={params.amount} onClose={close} />
+      )}
       {name === 'vault' && <VaultSheet onClose={close} />}
       {name === 'menu' && <MenuSheet onClose={close} />}
       {name === 'settings' && <SettingsSheet onClose={close} />}
@@ -63,6 +67,7 @@ export function SheetHost() {
       {name === 'support' && <SupportSheet onClose={close} />}
       {name === 'install' && <InstallSheet onClose={close} />}
       {name === 'contacts' && <ContactsSheet onClose={close} />}
+      {name === 'command' && <CommandSheet onClose={close} />}
     </ResponsiveSheet>
   )
 }

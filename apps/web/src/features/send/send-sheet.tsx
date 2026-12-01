@@ -30,7 +30,18 @@ type Step = 'asset' | 'form' | 'review' | 'approving' | 'result'
 /** Left for fees when sending QOR with Max. */
 const QOR_FEE_RESERVE = 60_000n
 
-export function SendSheet({ denom: initialDenom, onClose }: { denom?: string; onClose: () => void }) {
+export function SendSheet({
+  denom: initialDenom,
+  to: initialTo,
+  amount: initialAmount,
+  onClose,
+}: {
+  denom?: string
+  /** Pre-filled by the command bar or a request link; the person still reviews everything. */
+  to?: string
+  amount?: string
+  onClose: () => void
+}) {
   const { net, account, wallet, withActive } = useWallet()
   const qc = useQueryClient()
   const balances = useBalances(net, account?.qor1, account?.evm)
@@ -38,11 +49,11 @@ export function SendSheet({ denom: initialDenom, onClose }: { denom?: string; on
   const contacts = useQuery({ queryKey: ['contacts'], queryFn: listContacts })
   const [step, setStep] = useState<Step>(initialDenom ? 'form' : 'asset')
   const [denom, setDenom] = useState<string | undefined>(initialDenom)
-  const [to, setTo] = useState('')
+  const [to, setTo] = useState(initialTo ?? '')
   const [recipient, setRecipient] = useState<Recipient | null>(null)
   const [recipientNote, setRecipientNote] = useState<string | null>(null)
   const [pinChanged, setPinChanged] = useState<{ was: string; now: string } | null>(null)
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState(initialAmount ?? '')
   const [inUsd, setInUsd] = useState(false)
   const [phase, setPhase] = useState('')
   const [outcome, setOutcome] = useState<TxOutcome | null>(null)
@@ -76,7 +87,7 @@ export function SendSheet({ denom: initialDenom, onClose }: { denom?: string; on
       setRecipientNote(p.reason || null)
       return
     }
-    setRecipientNote('Looking up @' + p.handle + '…')
+    setRecipientNote(`Looking up @${p.handle}…`)
     const handle = p.handle
     const ctrl = new AbortController()
     fetch(`/api/handle?name=${encodeURIComponent(handle)}`, { signal: ctrl.signal })

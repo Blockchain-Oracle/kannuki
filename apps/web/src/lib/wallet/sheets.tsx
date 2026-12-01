@@ -21,6 +21,7 @@ export type SheetName =
   | 'support'
   | 'install'
   | 'contacts'
+  | 'command'
 
 interface SheetState {
   name: SheetName | null
