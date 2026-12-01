@@ -3,7 +3,15 @@
 /** One sheet at a time, opened by name from anywhere in the wallet (tiles, rows, cards, the command bar). */
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
 
-export type SheetName = 'receive' | 'add-funds' | 'accounts' | 'network' | 'asset' | 'backup' | 'protect'
+export type SheetName =
+  | 'receive'
+  | 'add-funds'
+  | 'accounts'
+  | 'network'
+  | 'asset'
+  | 'backup'
+  | 'protect'
+  | 'qorex'
 
 interface SheetState {
   name: SheetName | null

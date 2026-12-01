@@ -3,6 +3,7 @@
 import { AccountsSheet } from '@/features/accounts/accounts-sheet'
 import { AssetSheet } from '@/features/asset/asset-sheet'
 import { AddFundsSheet } from '@/features/home/add-funds-sheet'
+import { QorexSheet } from '@/features/home/qorex-sheet'
 import { NetworkSheet } from '@/features/network/network-sheet'
 import { ReceiveSheet } from '@/features/receive/receive-sheet'
 import { BackupSheet } from '@/features/security/backup-sheet'
@@ -18,6 +19,7 @@ const TITLES: Record<string, string> = {
   asset: 'Asset',
   backup: 'Save your backup',
   protect: 'Protect this account',
+  qorex: 'Bring funds from QoreX',
 }
 
 /** Renders whichever sheet is open (one at a time). */
@@ -36,6 +38,7 @@ export function SheetHost() {
       {name === 'asset' && <AssetSheet denom={params.denom ?? 'uqor'} onClose={close} />}
       {name === 'backup' && <BackupSheet onClose={close} />}
       {name === 'protect' && <ProtectSheet onClose={close} />}
+      {name === 'qorex' && <QorexSheet onClose={close} />}
     </ResponsiveSheet>
   )
 }
