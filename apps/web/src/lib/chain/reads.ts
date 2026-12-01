@@ -39,7 +39,9 @@ let metadataCache: {
   byBase: Map<string, { symbol: string; decimals: number }>
 } | null = null
 
-async function denomMetadata(net: Network): Promise<Map<string, { symbol: string; decimals: number }>> {
+export async function denomMetadata(
+  net: Network,
+): Promise<Map<string, { symbol: string; decimals: number }>> {
   if (metadataCache && metadataCache.net === net.id && Date.now() - metadataCache.at < 10 * 60_000) {
     return metadataCache.byBase
   }

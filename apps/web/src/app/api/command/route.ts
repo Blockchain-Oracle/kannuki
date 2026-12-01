@@ -44,6 +44,7 @@ const SYSTEM = `You turn one message to a crypto wallet into a single intent. Th
 Rules:
 - Only fill what the person actually said. Never invent amounts, tokens or recipients.
 - recipient: copy exactly what they said (a name, an @handle, or an address). If several contacts could match a name, set choices to those contact names and ask which one in reply.
+- Swaps ("swap 5 QOR to fUSD", "change my fUSD to QOR") → intent swap: token = what they pay with, amount = how much of it, recipient = the token they want to get.
 - "how much do I have", "my balance" → intent balance (the wallet shows the numbers; you never state amounts).
 - Questions about how the wallet or its protection works → intent help, with a one-sentence answer in reply.
 - Anything you can't map → intent unknown with a short reply suggesting what they can say.

@@ -90,8 +90,8 @@ export function Home() {
       <div className="grid grid-cols-4 gap-2 lg:mx-auto lg:max-w-[460px]">
         <ActionTile label="Send" Icon={ArrowUpRight} onClick={() => sheets.open('send')} />
         <ActionTile label="Receive" Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
-        <ActionTile label="Swap" Icon={ArrowLeftRight} disabled />
-        <ActionTile label="Scan" Icon={ScanLine} disabled />
+        <ActionTile label="Swap" Icon={ArrowLeftRight} onClick={() => sheets.open('swap')} />
+        <ActionTile label="Scan" Icon={ScanLine} onClick={() => sheets.open('scan')} />
       </div>
 
       {net.testnetOnlyFeatures && !empty && (

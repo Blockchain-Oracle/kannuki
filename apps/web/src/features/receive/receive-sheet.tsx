@@ -10,7 +10,16 @@ import { SheetHeader } from '@/components/shell/sheet-header'
 import { NetworkLogo } from '@/components/wallet/network-logo'
 import { Qr } from '@/components/wallet/qr'
 import { shortAddress } from '@/lib/chain/account'
+import { FEST_TOKENS, QOR } from '@/lib/chain/network'
+import { parseAmount } from '@/lib/format'
+import { requestLink } from '@/lib/payment-request'
 import { useWallet } from '@/lib/wallet/wallet-context'
+
+/** What a request can ask for: QOR and the test tokens (every one can be paid with QOR through a pool). */
+const REQUEST_TOKENS = [
+  { denom: QOR.denom, symbol: QOR.symbol, decimals: QOR.decimals },
+  ...FEST_TOKENS.map((t) => ({ denom: `erc20:${t.address}`, symbol: t.symbol, decimals: t.decimals })),
+]
 
 interface Form {
   id: 'qor1' | 'evm'
@@ -55,6 +64,10 @@ function AddressLines({ address }: { address: string }) {
 export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   const { account, network } = useWallet()
   const [open, setOpen] = useState<Form | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [reqAmount, setReqAmount] = useState('')
+  const [reqDenom, setReqDenom] = useState('uqor')
+  const reqToken = REQUEST_TOKENS.find((t) => t.denom === reqDenom) ?? REQUEST_TOKENS[0]
   const [copied, copy] = useCopy()
   if (!account) return null
   const forms: Form[] = [
@@ -64,7 +77,11 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   const testnet = network !== 'mainnet'
 
   if (open) {
-    const isCopied = copied === open.address
+    const reqBase = asking && reqToken ? parseAmount(reqAmount, reqToken.decimals) : null
+    const payload = reqBase
+      ? requestLink(window.location.origin, { to: open.address, amount: reqAmount, denom: reqToken.denom })
+      : open.address
+    const isCopied = copied === payload
     return (
       <>
         <SheetHeader title={open.name} onBack={() => setOpen(null)} onClose={onClose} />
@@ -75,26 +92,73 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
             {testnet ? ' · Testnet' : ''}
           </p>
           <Qr
-            value={open.address}
+            value={payload}
             size={232}
-            label={`${account.name}, ${open.name} address`}
+            label={
+              reqBase
+                ? `Request for ${reqAmount} ${reqToken.symbol}`
+                : `${account.name}, ${open.name} address`
+            }
             logo="/tokens/qor.png"
           />
-          <AddressLines address={open.address} />
+          {reqBase ? (
+            <p className="mt-5 text-center">
+              <span className="font-display text-[28px]">
+                {reqAmount} {reqToken.symbol}
+              </span>
+              <span className="block text-sm text-muted-foreground">
+                Whoever scans this gets Send filled in.
+              </span>
+            </p>
+          ) : (
+            <AddressLines address={open.address} />
+          )}
+          {asking ? (
+            <div className="mt-4 flex w-full max-w-[340px] items-center gap-2">
+              <input
+                value={reqAmount}
+                onChange={(e) => setReqAmount(e.target.value.replace(',', '.'))}
+                inputMode="decimal"
+                placeholder="Amount"
+                aria-label="Amount to ask for"
+                className="h-12 min-w-0 flex-1 rounded-xl bg-surface px-4 text-[17px] outline-none focus:ring-2 focus:ring-ring"
+              />
+              <select
+                value={reqToken.denom}
+                onChange={(e) => setReqDenom(e.target.value)}
+                aria-label="Token"
+                className="h-12 rounded-xl bg-surface px-3 text-[15px] font-semibold outline-none"
+              >
+                {REQUEST_TOKENS.map((t) => (
+                  <option key={t.denom} value={t.denom}>
+                    {t.symbol}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAsking(true)}
+              className="mt-4 text-sm font-semibold text-link"
+            >
+              Ask for an amount
+            </button>
+          )}
           <div className="mt-auto w-full space-y-3 pt-8 lg:mt-8 lg:pt-0">
             <button
               type="button"
-              onClick={() => void copy(open.address)}
+              onClick={() => void copy(reqBase ? payload : open.address)}
               className={`flex h-14 w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold transition-colors ${isCopied ? 'bg-success-muted text-success' : 'bg-primary text-primary-foreground'}`}
             >
               {isCopied ? <Check className="size-5" /> : <Copy className="size-5" />}
-              {isCopied ? 'Address copied' : 'Copy address'}
+              {isCopied ? 'Copied' : reqBase ? 'Copy request link' : 'Copy address'}
             </button>
             {typeof navigator !== 'undefined' && 'share' in navigator && (
               <button
                 type="button"
                 onClick={() =>
-                  void navigator.share({ title: `${account.name} on ${open.name}`, text: open.address })
+                  void navigator.share({ title: `${account.name} on ${open.name}`, text: payload })
                 }
                 className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-surface text-[17px] font-semibold hover:bg-surface-2"
               >

@@ -11,6 +11,7 @@ import { MenuSheet } from '@/features/menu/menu-sheet'
 import { SettingsSheet } from '@/features/menu/settings-sheet'
 import { NetworkSheet } from '@/features/network/network-sheet'
 import { ReceiveSheet } from '@/features/receive/receive-sheet'
+import { ScanSheet } from '@/features/scan/scan-sheet'
 import { AllowanceSheet } from '@/features/security/allowance-sheet'
 import { BackupSheet } from '@/features/security/backup-sheet'
 import { LockSheet } from '@/features/security/lock-sheet'
@@ -18,6 +19,7 @@ import { ProtectSheet } from '@/features/security/protect-sheet'
 import { RevealSheet } from '@/features/security/reveal-sheet'
 import { SelfTestSheet } from '@/features/security/self-test-sheet'
 import { SendSheet } from '@/features/send/send-sheet'
+import { SwapSheet } from '@/features/swap/swap-sheet'
 import { MODAL_SHEETS, type SheetName, useSheets } from '@/lib/wallet/sheets'
 import { ResponsiveSheet } from './responsive-sheet'
 import { PageContext } from './sheet-header'
@@ -44,6 +46,8 @@ const TITLES: Record<string, string> = {
   lock: 'Change lock',
   reveal: 'Your 12 words',
   allowance: 'Daily allowance',
+  swap: 'Swap',
+  scan: 'Scan to pay',
 }
 
 function Content({
@@ -98,6 +102,10 @@ function Content({
       return <RevealSheet onClose={close} />
     case 'allowance':
       return <AllowanceSheet onClose={close} />
+    case 'swap':
+      return <SwapSheet from={params.from} to={params.to} amount={params.amount} onClose={close} />
+    case 'scan':
+      return <ScanSheet onClose={close} />
   }
 }
 

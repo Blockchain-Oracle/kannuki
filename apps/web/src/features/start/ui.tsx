@@ -36,18 +36,20 @@ export function PrimaryButton({
   onClick,
   disabled,
   busy,
+  className = '',
 }: {
   children: ReactNode
   onClick?: () => void
   disabled?: boolean
   busy?: boolean
+  className?: string
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled || busy}
-      className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[17px] font-semibold text-primary-foreground transition-opacity disabled:opacity-40"
+      className={`inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[17px] font-semibold text-primary-foreground transition-opacity disabled:opacity-40 ${className}`}
     >
       {busy ? (
         <span className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" />

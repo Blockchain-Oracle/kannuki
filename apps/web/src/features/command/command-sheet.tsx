@@ -205,6 +205,13 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           return sheets.open('receive')
         case 'vault':
           return sheets.open('vault')
+        case 'swap': {
+          const params: Record<string, string> = {}
+          if (denom) params.from = denom
+          if (it.recipient) params.to = it.recipient
+          if (it.amount) params.amount = it.amount
+          return sheets.open('swap', params)
+        }
         case 'stake':
           return router.push('/app/earn')
         case 'navigate':

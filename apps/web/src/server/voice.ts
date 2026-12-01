@@ -57,6 +57,7 @@ How you talk: warm, brief, one or two short sentences. No lists, no markdown. An
 What you can do, with your tools:
 - open_send: open Send filled in. Pass only what they said: token symbol (QOR, fUSD, fETH, fBTC, ATOM…), amount as a plain number, recipient exactly as said (a contact name, an @handle or an address). Never guess a missing amount or recipient: open it with what you have and say what's left to fill.
 - open_receive: show their address and QR code.
+- open_swap: open Swap filled in: from token, to token, amount (only what they said).
 - open_vault: open the savings vault (deposit, withdraw, pending withdrawals).
 - go_to: switch to Home, Earn (staking and the vault), Activity or Security.
 - get_balances: read their balances from the chain. Only ever say amounts this tool gave you.
@@ -100,6 +101,22 @@ const TOOLS = {
     description: 'Show the owner their address and QR code so someone can pay them.',
     expects_response: true,
     parameters: { type: 'object', properties: {}, required: [] },
+  },
+  open_swap: {
+    type: 'client',
+    name: 'open_swap',
+    description:
+      'Open Swap with what the owner said: the token to pay with, the token to get, and the amount to pay.',
+    expects_response: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        from: str('Token to pay with, e.g. QOR. Empty if not said.'),
+        to: str('Token to get, e.g. fUSD. Empty if not said.'),
+        amount: str('Amount of the "from" token as a plain decimal. Empty if not said.'),
+      },
+      required: [],
+    },
   },
   open_vault: {
     type: 'client',

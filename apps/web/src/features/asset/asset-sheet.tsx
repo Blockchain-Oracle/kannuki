@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDownLeft, ArrowUpRight, ExternalLink } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { PriceChart } from '@/components/wallet/price-chart'
@@ -83,7 +83,7 @@ export function AssetSheet({ denom, onClose }: { denom: string; onClose: () => v
           </div>
         </section>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => sheets.open('send', { denom })}
@@ -98,6 +98,14 @@ export function AssetSheet({ denom, onClose }: { denom: string; onClose: () => v
             className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-surface text-[15px] font-medium hover:bg-surface-2"
           >
             <ArrowDownLeft className="size-5" strokeWidth={1.75} /> Receive
+          </button>
+          <button
+            type="button"
+            onClick={() => sheets.open('swap', { from: denom })}
+            disabled={!net.testnetOnlyFeatures}
+            className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-surface text-[15px] font-medium hover:bg-surface-2 disabled:opacity-40"
+          >
+            <ArrowLeftRight className="size-5" strokeWidth={1.75} /> Swap
           </button>
         </div>
 

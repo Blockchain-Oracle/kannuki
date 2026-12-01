@@ -176,6 +176,17 @@ function Call({
         const missing = [!denom && 'the token', !amount && 'the amount', !who && 'who to pay'].filter(Boolean)
         return `Send is open${who ? ` to ${who}` : ''}${amount ? ` with ${what}` : ''}.${missing.length ? ` Still to fill: ${missing.join(', ')}.` : ' They check it and approve with Face ID.'}`
       },
+      open_swap: (p: { from?: string; to?: string; amount?: string }) => {
+        if (!net.testnetOnlyFeatures) return 'Swap is testnet only for now; say so.'
+        const from =
+          findDenom(p.from, live.current.balances) ?? (p.from?.toUpperCase() === 'QOR' ? 'uqor' : undefined)
+        const params: Record<string, string> = {}
+        if (from) params.from = from
+        if (p.to) params.to = p.to
+        if (p.amount) params.amount = p.amount
+        sheets.open('swap', params)
+        return `Swap is open${from ? ` paying with ${p.from}` : ''}. They pick ${p.to ? p.to : 'what to get'}${p.amount ? ` and type ${p.amount}` : ''}, check the quote and approve.`
+      },
       open_receive: () => {
         sheets.open('receive')
         return 'Receive is open: their address and QR code are on screen.'
