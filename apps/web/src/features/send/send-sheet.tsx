@@ -8,6 +8,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpDown, Check, ExternalLink, ShieldCheck, ShieldX, UserPlus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { FundArt } from '@/components/brand/fund-art'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
@@ -24,6 +25,7 @@ import { PasskeyError } from '@/lib/keys/passkey'
 import { type AssetBalance, qk, useBalances, usePrice } from '@/lib/queries'
 import { parseRecipient, type Recipient } from '@/lib/recipients'
 import { tokenIdentity } from '@/lib/tokens'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 type Step = 'asset' | 'form' | 'review' | 'approving' | 'result'
@@ -44,6 +46,7 @@ export function SendSheet({
 }) {
   const { net, account, wallet, withActive } = useWallet()
   const qc = useQueryClient()
+  const sheets = useSheets()
   const balances = useBalances(net, account?.qor1, account?.evm)
   const price = usePrice()
   const contacts = useQuery({ queryKey: ['contacts'], queryFn: listContacts })
@@ -102,7 +105,7 @@ export function SendSheet({
         const was = await handlePin(handle)
         if (was && was !== body.qor1) setPinChanged({ was, now: body.qor1 })
         setRecipient({ kind: 'handle', handle, qor1: body.qor1 })
-        setRecipientNote(`Verified: ${shortAddress(body.qor1, 10, 6)}`)
+        setRecipientNote(`Verified: ${shortAddress(body.qor1)}`)
       })
       .catch(() => undefined)
     return () => ctrl.abort()
@@ -183,10 +186,10 @@ export function SendSheet({
     ? recipient.kind === 'handle'
       ? `@${recipient.handle}`
       : recipient.kind === 'ibc'
-        ? shortAddress(recipient.address, 10, 6)
+        ? shortAddress(recipient.address)
         : (contacts.data?.find((c) => c.address === recipient.qor1)?.name ??
           wallet?.accounts.find((a) => a.qor1 === recipient.qor1)?.name ??
-          shortAddress(recipient.qor1, 10, 6))
+          shortAddress(recipient.qor1))
     : ''
   const amountLabel = base && token ? `${formatAmount(base, decimals)} ${token.symbol}` : ''
   const usdLabel = base && priced && qorUsd ? formatFiat(toUnits(base, 6) * qorUsd) : null
@@ -198,9 +201,20 @@ export function SendSheet({
         <SheetHeader title="Send" onClose={onClose} />
         <div className="px-3 pb-8">
           {rows.length === 0 && !balances.isLoading && (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-              Nothing to send yet. Add funds first.
-            </p>
+            <div className="flex flex-col items-center px-3 py-8 text-center">
+              <FundArt className="h-20 w-auto" />
+              <p className="mt-4 text-[17px] font-semibold">Nothing to send yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Add test QOR first, free, then come back to send.
+              </p>
+              <button
+                type="button"
+                onClick={() => sheets.open('add-funds')}
+                className="mt-5 h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground"
+              >
+                Add funds
+              </button>
+            </div>
           )}
           {rows.map((b) => {
             const t = tokenIdentity(b.denom, b.symbol)
@@ -271,8 +285,8 @@ export function SendSheet({
           )}
           {pinChanged && (
             <Notice tone="warning">
-              This handle pointed to {shortAddress(pinChanged.was, 10, 6)} when you last paid it; now it says{' '}
-              {shortAddress(pinChanged.now, 10, 6)}. Check with them before sending.
+              This handle pointed to {shortAddress(pinChanged.was)} when you last paid it; now it says{' '}
+              {shortAddress(pinChanged.now)}. Check with them before sending.
             </Notice>
           )}
           {recipient?.kind === 'ibc' && (
@@ -291,9 +305,7 @@ export function SendSheet({
                   className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left hover:bg-hover"
                 >
                   <span className="font-medium">{s.label}</span>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {shortAddress(s.address, 8, 5)}
-                  </span>
+                  <span className="font-mono text-xs text-muted-foreground">{shortAddress(s.address)}</span>
                 </button>
               ))}
             </div>
@@ -382,7 +394,7 @@ export function SendSheet({
               <span className="text-right">
                 <span className="block font-medium">{toLabel}</span>
                 <span className="block font-mono text-xs text-muted-foreground">
-                  {shortAddress(recipient.kind === 'ibc' ? recipient.address : recipient.qor1, 10, 6)}
+                  {shortAddress(recipient.kind === 'ibc' ? recipient.address : recipient.qor1)}
                 </span>
               </span>
             </div>

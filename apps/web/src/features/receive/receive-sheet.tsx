@@ -31,15 +31,15 @@ function useCopy(): [string | null, (value: string) => Promise<void>] {
   ]
 }
 
-/** The full address on two even lines; the first and last six characters stand out for checking. */
+/** The full address on two even lines; the characters people check (first 10, last 6) stand out. */
 function AddressLines({ address }: { address: string }) {
   const half = Math.ceil(address.length / 2)
   const lines = [address.slice(0, half), address.slice(half)]
   return (
     <p className="mt-5 text-center font-mono text-[15px] leading-relaxed">
       {lines.map((line, i) => {
-        const strong = i === 0 ? line.slice(0, 6) : line.slice(-6)
-        const rest = i === 0 ? line.slice(6) : line.slice(0, -6)
+        const strong = i === 0 ? line.slice(0, 10) : line.slice(-6)
+        const rest = i === 0 ? line.slice(10) : line.slice(0, -6)
         return (
           <span key={line} className="block">
             {i === 0 && <span className="font-semibold text-foreground">{strong}</span>}
@@ -81,7 +81,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
             logo="/tokens/qor.png"
           />
           <AddressLines address={open.address} />
-          <div className="mt-auto w-full space-y-3 pt-8">
+          <div className="mt-auto w-full space-y-3 pt-8 lg:mt-8 lg:pt-0">
             <button
               type="button"
               onClick={() => void copy(open.address)}
@@ -134,7 +134,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
                 <p
                   className={`font-mono text-[13px] transition-colors ${isCopied ? 'font-sans font-medium text-success' : 'text-muted-foreground group-hover:text-link'}`}
                 >
-                  {isCopied ? 'Address copied' : shortAddress(f.address, 10, 6)}
+                  {isCopied ? 'Address copied' : shortAddress(f.address)}
                 </p>
               </div>
               <button
@@ -157,7 +157,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
           )
         })}
       </ul>
-      <p className="mt-auto px-6 pb-8 text-center text-sm text-muted-foreground">
+      <p className="px-6 pt-1 pb-8 text-center text-sm text-muted-foreground">
         Both are the same {testnet ? 'testnet ' : ''}account. Anything sent to either lands in this wallet.
       </p>
     </>

@@ -73,6 +73,7 @@ export async function seedOnlyAccount(mnemonic: string, index = 0): Promise<Unif
 }
 
 /** Short display form: `qor1abcd…wxyz`. */
-export function shortAddress(address: string, head = 6, tail = 4): string {
+/** One rule everywhere: the first 10 and last 6 characters, the ones people check. */
+export function shortAddress(address: string, head = 10, tail = 6): string {
   return address.length <= head + tail + 1 ? address : `${address.slice(0, head)}…${address.slice(-tail)}`
 }

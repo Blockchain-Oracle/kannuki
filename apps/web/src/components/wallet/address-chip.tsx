@@ -22,7 +22,7 @@ function CopyRow({ label, value, evm = false }: { label: string; value: string; 
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-semibold">{label}</span>
         <span className={`block font-mono text-xs ${copied ? 'text-success' : 'text-muted-foreground'}`}>
-          {copied ? 'Copied' : shortAddress(value, 10, 8)}
+          {copied ? 'Copied' : shortAddress(value)}
         </span>
       </span>
       {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4 text-muted-foreground" />}
@@ -40,7 +40,7 @@ export function AddressChip({ qor1, evm }: { qor1: string; evm: string }) {
           className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface pr-2.5 pl-1 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           <NetworkLogo size={18} />
-          {shortAddress(qor1, 8, 5)}
+          {shortAddress(qor1)}
           <Copy className="size-3.5" />
         </button>
       </PopoverTrigger>

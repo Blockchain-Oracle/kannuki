@@ -19,7 +19,7 @@ import {
   PiggyBank,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { TokenRow } from '@/components/wallet/token-row'
@@ -46,7 +46,7 @@ interface Answer {
   reply: string
   /** Show the account's balances as token rows (read from the chain). */
   balances?: boolean
-  choices?: { label: string; act: () => void }[]
+  choices?: { label: string; act: () => void; icon?: ReactNode }[]
 }
 
 type SpeechRec = {
@@ -82,6 +82,13 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
   const balances = useBalances(net, account?.qor1, account?.evm)
   const price = usePrice()
   const contacts = useQuery({ queryKey: ['contacts'], queryFn: listContacts })
+  const typing = useQuery({
+    queryKey: ['command-available'],
+    queryFn: async () =>
+      ((await fetch('/api/command').then((r) => r.json())) as { available: boolean }).available,
+    staleTime: 60_000,
+  })
+  const typingOff = typing.data === false
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)
@@ -162,7 +169,11 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           reply:
             it.error === 'rate-limited' || it.error === 'busy'
               ? 'Too many questions for now; try again in a bit.'
-              : 'Typing to Kannuki isn’t available right now. Talk instead, or use the buttons on Home.',
+              : 'Typed answers are down right now, so I can’t read that. Talking to me works.',
+          choices:
+            it.error === 'rate-limited' || it.error === 'busy'
+              ? undefined
+              : [{ label: 'Talk to Kannuki', act: () => void talk(), icon: <Mic className="size-[18px]" /> }],
         })
         return
       }
@@ -228,7 +239,7 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Pay, receive, save, or ask…"
+            placeholder={typingOff ? 'Typing is off right now' : 'Pay, receive, save, or ask…'}
             autoComplete="off"
             aria-label="Ask Kannuki"
             className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground"
@@ -255,23 +266,14 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
             >
               <MicOff className="size-[18px]" />
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void talk()}
-              disabled={calling}
-              aria-label="Talk to Kannuki"
-              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-hover hover:text-foreground disabled:opacity-50"
-            >
-              {calling ? (
-                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              ) : (
-                <Mic className="size-[18px]" />
-              )}
-            </button>
-          )}
+          ) : null}
         </form>
         {listening && <p className="mt-2 px-3 text-sm text-muted-foreground">Listening…</p>}
+        {typingOff && !answer && (
+          <p className="mt-2 px-3 text-sm text-muted-foreground">
+            Typed answers are down for now. Talking to Kannuki works: tap Talk below.
+          </p>
+        )}
 
         {answer ? (
           <div className="mt-5">
@@ -310,7 +312,7 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
                       className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface"
                     >
                       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 font-semibold">
-                        {c.label.slice(0, 1).toUpperCase()}
+                        {c.icon ?? c.label.slice(0, 1).toUpperCase()}
                       </span>
                       <span className="flex-1 font-semibold">{c.label}</span>
                       <ChevronRight className="size-4 text-muted-foreground" />
@@ -322,13 +324,16 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <>
-            <p className="mt-6 px-2 text-sm font-medium text-muted-foreground">Try</p>
+            <p className="mt-6 px-2 text-sm font-medium text-muted-foreground">
+              {typingOff ? 'Try saying' : 'Try'}
+            </p>
             <ul className="mt-1">
               {EXAMPLES.map(({ text: ex, Icon }) => (
                 <li key={ex}>
                   <button
                     type="button"
                     onClick={() => {
+                      if (typingOff) return void talk()
                       setText(ex)
                       void ask(ex)
                     }}
@@ -362,7 +367,7 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           </>
         )}
         <p className="mt-auto pt-8 text-center text-xs text-muted-foreground">
-          Kannuki fills screens in. You approve with Face ID.
+          Kannuki fills screens in. You approve with Face ID or fingerprint.
         </p>
       </div>
     </>

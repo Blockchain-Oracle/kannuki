@@ -200,7 +200,7 @@ export function RobMe() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 font-mono text-xs text-link"
                 >
-                  {shortAddress(d.qor1 ?? '', 10, 6)} <ExternalLink className="size-3" />
+                  {shortAddress(d.qor1 ?? '')} <ExternalLink className="size-3" />
                 </a>
               </div>
               <div className="flex items-center justify-between gap-3">

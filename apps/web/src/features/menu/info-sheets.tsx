@@ -120,9 +120,7 @@ export function ContactsSheet({ onClose }: { onClose: () => void }) {
             </span>
             <span className="flex-1">
               <span className="block font-semibold">{c.name}</span>
-              <span className="block font-mono text-xs text-muted-foreground">
-                {shortAddress(c.address, 10, 6)}
-              </span>
+              <span className="block font-mono text-xs text-muted-foreground">{shortAddress(c.address)}</span>
             </span>
             <button
               type="button"

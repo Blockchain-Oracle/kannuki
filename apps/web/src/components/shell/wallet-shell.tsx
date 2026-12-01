@@ -30,29 +30,31 @@ function Frame({ children }: { children: ReactNode }) {
   }, [sheets.open])
   if (!account) return null
   return (
-    <div
-      className={`mx-auto flex min-h-dvh w-full max-w-[480px] flex-col transition-[margin] duration-200 lg:max-w-[820px] ${sheets.name ? 'lg:mr-[max(460px,calc((100vw-360px)/2))]' : ''}`}
-    >
-      {/* Wide screens: the brand on top and a wide column, as the reference's expanded view (not its narrow panel). */}
-      <Link href="/app" aria-label="Kannuki home" className="hidden justify-center pt-8 pb-5 lg:flex">
-        <Logo size="lg" />
-      </Link>
-      <AppHeader
-        accountName={account.name}
-        qor1={account.qor1}
-        evm={account.evm}
-        protectedNow={protection.data === 'protected'}
-        network={network}
-        onAccounts={() => sheets.open('accounts')}
-        onNetwork={() => sheets.open('network')}
-        onMenu={() => sheets.open('menu')}
-        onSearch={() => sheets.open('command')}
-        menuBadge={wallet && !wallet.backupSavedAt ? 1 : undefined}
-      />
-      <main className="flex-1">{children}</main>
-      <VoicePill />
-      <BottomTabs />
-      <SheetHost />
+    // An open panel (440 px, right) reserves its own space: the column re-centres in what's left and keeps a gutter,
+    // so the expanded layout (logo, inset header, centred cards) holds while a panel is open.
+    <div className={`transition-[padding] duration-200 lg:px-6 ${sheets.name ? 'lg:pr-[464px]' : ''}`}>
+      <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col lg:max-w-[820px]">
+        {/* Wide screens: the brand on top and a wide column, as the reference's expanded view (not its narrow panel). */}
+        <Link href="/app" aria-label="Kannuki home" className="hidden justify-center pt-8 pb-5 lg:flex">
+          <Logo size="lg" />
+        </Link>
+        <AppHeader
+          accountName={account.name}
+          qor1={account.qor1}
+          evm={account.evm}
+          protectedNow={protection.data === 'protected'}
+          network={network}
+          onAccounts={() => sheets.open('accounts')}
+          onNetwork={() => sheets.open('network')}
+          onMenu={() => sheets.open('menu')}
+          onAsk={() => sheets.open('command')}
+          menuBadge={wallet && !wallet.backupSavedAt ? 1 : undefined}
+        />
+        <main className="flex-1">{children}</main>
+        <VoicePill />
+        <BottomTabs />
+        <SheetHost />
+      </div>
     </div>
   )
 }

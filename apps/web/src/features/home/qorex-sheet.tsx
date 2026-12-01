@@ -131,7 +131,7 @@ export function QorexSheet({ onClose }: { onClose: () => void }) {
             <div className="rounded-3xl bg-surface p-4 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">From QoreX</span>
-                <span className="font-mono">{shortAddress(from.address, 10, 6)}</span>
+                <span className="font-mono">{shortAddress(from.address)}</span>
               </div>
               <div className="mt-2 flex justify-between">
                 <span className="text-muted-foreground">Available</span>

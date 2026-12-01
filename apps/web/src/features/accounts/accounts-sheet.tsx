@@ -26,7 +26,7 @@ function AccountRow({ a, active, onPick }: { a: StoredAccount; active: boolean; 
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{a.name}</span>
-        <span className="block font-mono text-xs text-muted-foreground">{shortAddress(a.qor1, 10, 6)}</span>
+        <span className="block font-mono text-xs text-muted-foreground">{shortAddress(a.qor1)}</span>
       </span>
       <ProtectedBadge protectedNow={p.data === 'protected'} compact />
       {active && <Check className="size-4" />}

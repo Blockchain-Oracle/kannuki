@@ -63,7 +63,7 @@ export function Activity() {
                       </span>
                       <span className="block truncate text-[13px] text-muted-foreground">
                         {formatWhen(t.time)}
-                        {t.counterparty ? ` · ${shortAddress(t.counterparty, 8, 5)}` : ''}
+                        {t.counterparty ? ` · ${shortAddress(t.counterparty)}` : ''}
                         {t.hybridVerified ? ' · both keys' : ''}
                       </span>
                     </span>

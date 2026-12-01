@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, KeyRound, ScanLine, X } from 'lucide-react'
 import { useState } from 'react'
+import { FundArt } from '@/components/brand/fund-art'
 import { GateMark } from '@/components/brand/gate-mark'
 import { ActionTile } from '@/components/wallet/action-tile'
 import { HeroBalance } from '@/components/wallet/hero-balance'
@@ -66,8 +67,8 @@ export function Home() {
 
       {empty ? (
         <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:mx-auto lg:max-w-[460px]">
-          <GateMark className="size-14" />
-          <h2 className="mt-4 text-[22px] font-semibold">Fund your wallet</h2>
+          <FundArt className="h-[104px] w-auto" />
+          <h2 className="mt-4 text-[26px] leading-tight font-bold lg:text-[30px]">Fund your wallet</h2>
           <p className="mt-1 text-muted-foreground">Get test QOR to try everything, free.</p>
           <button
             type="button"
@@ -87,7 +88,7 @@ export function Home() {
       )}
 
       <div className="grid grid-cols-4 gap-2 lg:mx-auto lg:max-w-[460px]">
-        <ActionTile label="Send" Icon={ArrowUpRight} onClick={() => sheets.open('send')} disabled={empty} />
+        <ActionTile label="Send" Icon={ArrowUpRight} onClick={() => sheets.open('send')} />
         <ActionTile label="Receive" Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
         <ActionTile label="Swap" Icon={ArrowLeftRight} disabled />
         <ActionTile label="Scan" Icon={ScanLine} disabled />

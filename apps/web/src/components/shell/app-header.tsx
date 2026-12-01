@@ -1,6 +1,7 @@
 'use client'
 
-import { ChevronDown, Menu, Search } from 'lucide-react'
+import { ChevronDown, Menu } from 'lucide-react'
+import { GateMark } from '@/components/brand/gate-mark'
 import { AddressChip } from '@/components/wallet/address-chip'
 import { NetworkChip } from '@/components/wallet/network-chip'
 import { ProtectedBadge } from '@/components/wallet/protected-badge'
@@ -15,7 +16,7 @@ export function AppHeader({
   network,
   onAccounts,
   onNetwork,
-  onSearch,
+  onAsk,
   onMenu,
   menuBadge,
 }: {
@@ -26,7 +27,8 @@ export function AppHeader({
   network: NetworkId
   onAccounts?: () => void
   onNetwork?: () => void
-  onSearch?: () => void
+  /** Ask Kannuki (type or talk): the header's search slot, marked as ours. */
+  onAsk?: () => void
   onMenu?: () => void
   menuBadge?: number
 }) {
@@ -47,11 +49,16 @@ export function AppHeader({
           <NetworkChip network={network} onClick={onNetwork} />
           <button
             type="button"
-            onClick={onSearch}
-            aria-label="Search or ask"
-            className="grid size-10 place-items-center rounded-full hover:bg-surface"
+            onClick={onAsk}
+            aria-label="Ask Kannuki"
+            title="Ask Kannuki (⌘K)"
+            className="grid size-10 place-items-center rounded-full hover:bg-surface lg:mx-1 lg:flex lg:h-9 lg:w-auto lg:gap-2 lg:border lg:bg-surface lg:pr-2 lg:pl-3 lg:hover:bg-surface-2"
           >
-            <Search className="size-5" />
+            <GateMark className="size-5" />
+            <span className="hidden text-sm font-medium lg:inline">Ask Kannuki</span>
+            <kbd className="hidden rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground lg:inline">
+              ⌘K
+            </kbd>
           </button>
           <button
             type="button"

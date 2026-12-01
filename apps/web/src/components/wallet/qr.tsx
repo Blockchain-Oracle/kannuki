@@ -27,7 +27,7 @@ export function Qr({
   const hole = 22
   const at = (100 - hole) / 2
   return (
-    <div className="rounded-3xl bg-white p-4" style={{ width: size + 32 }}>
+    <div className="rounded-3xl border bg-white p-4" style={{ width: size + 32 }}>
       <svg
         viewBox="0 0 100 100"
         width={size}

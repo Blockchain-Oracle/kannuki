@@ -50,6 +50,11 @@ Rules:
 - Reply in the same language the person used (English, French, Turkish, Nigerian Pidgin, or other). One short sentence.
 - You only prepare actions; the person always reviews and approves with Face ID.`
 
+/** Whether typed answers are on, so the sheet can say so before anyone types. */
+export function GET(): Response {
+  return Response.json({ available: Boolean(process.env.ANTHROPIC_API_KEY) })
+}
+
 export async function POST(request: Request): Promise<Response> {
   if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: 'ai-unavailable' }, { status: 503 })
   const parsed = Body.safeParse(await request.json().catch(() => null))
