@@ -184,7 +184,7 @@ export const CONDITIONS = {
   },
   'starter-unavailable': {
     copy: 'Our free test QOR is running low right now. Get some from the QoreChain faucet instead.',
-    fix: 'sheet:receive#faucet',
+    fix: 'sheet:add-funds',
     fixCopy: 'Use the faucet',
   },
   'key-two-missing': {

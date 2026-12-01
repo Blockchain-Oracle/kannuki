@@ -1,12 +1,13 @@
 'use client'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDownLeft, ChevronRight, Droplets } from 'lucide-react'
+import { ArrowDownLeft, ChevronRight, Droplets, ExternalLink, Network, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice } from '@/features/start/ui'
 import { formatAmount } from '@/lib/format'
 import { qk, useStarterStatus } from '@/lib/queries'
+import { IBC_CHAINS } from '@/lib/recipients'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -16,12 +17,14 @@ function Row({
   sub,
   onClick,
   disabled,
+  external,
 }: {
   Icon: typeof Droplets
   title: string
   sub: string
   onClick: () => void
   disabled?: boolean
+  external?: boolean
 }) {
   return (
     <button
@@ -37,7 +40,11 @@ function Row({
         <span className="block text-[15px] font-semibold">{title}</span>
         <span className="block text-[13px] text-muted-foreground">{sub}</span>
       </span>
-      <ChevronRight className="size-4 text-muted-foreground" />
+      {external ? (
+        <ExternalLink className="size-4 text-muted-foreground" />
+      ) : (
+        <ChevronRight className="size-4 text-muted-foreground" />
+      )}
     </button>
   )
 }
@@ -49,6 +56,7 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient()
   const starter = useStarterStatus()
   const [busy, setBusy] = useState(false)
+  const [ibcOpen, setIbcOpen] = useState(false)
   const [note, setNote] = useState<{ tone: 'success' | 'error' | 'warning'; text: string } | null>(null)
   if (!account) return null
   const testnet = network === 'testnet'
@@ -90,12 +98,56 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
             disabled={busy || !starter.data?.available}
           />
         )}
+        {testnet && (
+          <Row
+            Icon={Droplets}
+            title="QoreChain faucet"
+            sub="Copies your address and opens QoreChain’s own faucet (sign in there)"
+            external
+            onClick={() => {
+              void navigator.clipboard?.writeText(account.qor1).catch(() => undefined)
+              window.open('https://dashboard.qorechain.io/faucet', '_blank', 'noopener')
+              setNote({ tone: 'success', text: 'Your address is copied: paste it on the faucet page.' })
+            }}
+          />
+        )}
         <Row
           Icon={ArrowDownLeft}
           title="Receive"
           sub="Your address and QR code, for any wallet or exchange"
           onClick={() => sheets.open('receive')}
         />
+        <Row
+          Icon={Wallet}
+          title="Bring funds from QoreX"
+          sub="QoreX signs a send into this account; its words never come here"
+          onClick={() => sheets.open('qorex')}
+        />
+        {testnet && (
+          <Row
+            Icon={Network}
+            title="From another chain (IBC)"
+            sub="Cosmos Hub, Osmosis, Injective and more"
+            onClick={() => setIbcOpen((o) => !o)}
+          />
+        )}
+        {testnet && ibcOpen && (
+          <div className="mx-3 rounded-2xl bg-surface p-4 text-sm">
+            <p>
+              Send to your <span className="font-mono">{account.qor1.slice(0, 12)}…</span> address over IBC
+              from one of these testnets. It arrives as an IBC token.
+            </p>
+            <p className="mt-2 text-muted-foreground">
+              {Object.values(IBC_CHAINS)
+                .filter((c) => !c.expired)
+                .map((c) => c.chain)
+                .join(' · ')}
+            </p>
+            <p className="mt-2 text-warning">
+              Testnet relayers are idle right now, so a transfer can wait until one runs.
+            </p>
+          </div>
+        )}
         {note && (
           <div className="px-3 pt-3">
             <Notice tone={note.tone}>{note.text}</Notice>
