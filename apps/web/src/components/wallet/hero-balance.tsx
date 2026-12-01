@@ -41,7 +41,7 @@ export function HeroBalance({
       {changePct !== null && changePct !== undefined && (
         <p className={`mt-2 text-sm font-medium tabular ${up ? 'text-success' : 'text-error'}`}>
           {up ? '+' : '-'}
-          {fiat.format(Math.abs(changeUsd ?? 0))} ({up ? '+' : ''}
+          {fiat.plain(Math.abs(changeUsd ?? 0))} ({up ? '+' : ''}
           {changePct.toFixed(2)}%)
           <span className="ml-1.5 text-muted-foreground">today</span>
         </p>

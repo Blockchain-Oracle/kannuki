@@ -64,6 +64,8 @@ export function usePrefs(): [Prefs, (patch: Partial<Prefs>) => void] {
 /** A USD amount in the person's currency ("—" when unknown; "<₦0.01" for dust). */
 export function useFiat(): {
   format: (usd: number | null | undefined) => string
+  /** Rounded to cents with no "<" (for a signed change line: "+$0.00", not "+<$0.01"). */
+  plain: (usd: number) => string
   currency: Currency
   rate: number
 } {
@@ -99,5 +101,6 @@ export function useFiat(): {
       if (v > 0 && v < 0.01) return `<${tiny}`
       return fmt.format(v)
     },
+    plain: (usd) => fmt.format(usd * effective),
   }
 }
