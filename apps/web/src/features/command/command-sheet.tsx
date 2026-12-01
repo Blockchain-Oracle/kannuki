@@ -213,7 +213,7 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           return sheets.open('swap', params)
         }
         case 'stake':
-          return router.push('/app/earn')
+          return sheets.open('stake', { mode: 'stake' })
         case 'navigate':
           if (!it.place) break
           return router.push(it.place === 'home' ? '/app' : (`/app/${it.place}` as '/app/activity'))

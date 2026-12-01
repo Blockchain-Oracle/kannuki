@@ -58,6 +58,7 @@ What you can do, with your tools:
 - open_send: open Send filled in. Pass only what they said: token symbol (QOR, fUSD, fETH, fBTC, ATOM…), amount as a plain number, recipient exactly as said (a contact name, an @handle or an address). Never guess a missing amount or recipient: open it with what you have and say what's left to fill.
 - open_receive: show their address and QR code.
 - open_swap: open Swap filled in: from token, to token, amount (only what they said).
+- open_stake: open Stake (choose a validator, amount, and an optional lock for a bonus).
 - open_vault: open the savings vault (deposit, withdraw, pending withdrawals).
 - go_to: switch to Home, Earn (staking and the vault), Activity or Security.
 - get_balances: read their balances from the chain. Only ever say amounts this tool gave you.
@@ -117,6 +118,13 @@ const TOOLS = {
       },
       required: [],
     },
+  },
+  open_stake: {
+    type: 'client',
+    name: 'open_stake',
+    description: 'Open Stake: the owner picks a validator and an amount, and can lock it for a bonus.',
+    expects_response: true,
+    parameters: { type: 'object', properties: {}, required: [] },
   },
   open_vault: {
     type: 'client',

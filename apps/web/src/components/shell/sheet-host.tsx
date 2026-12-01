@@ -3,6 +3,7 @@
 import { AccountsSheet } from '@/features/accounts/accounts-sheet'
 import { AssetSheet } from '@/features/asset/asset-sheet'
 import { CommandSheet } from '@/features/command/command-sheet'
+import { StakeSheet } from '@/features/earn/stake-sheet'
 import { VaultSheet } from '@/features/earn/vault-sheet'
 import { AddFundsSheet } from '@/features/home/add-funds-sheet'
 import { QorexSheet } from '@/features/home/qorex-sheet'
@@ -48,6 +49,7 @@ const TITLES: Record<string, string> = {
   allowance: 'Daily allowance',
   swap: 'Swap',
   scan: 'Scan to pay',
+  stake: 'Stake',
 }
 
 function Content({
@@ -106,6 +108,14 @@ function Content({
       return <SwapSheet from={params.from} to={params.to} amount={params.amount} onClose={close} />
     case 'scan':
       return <ScanSheet onClose={close} />
+    case 'stake':
+      return (
+        <StakeSheet
+          mode={params.mode as 'stake' | 'unstake' | 'move' | 'manage' | undefined}
+          validator={params.validator}
+          onClose={close}
+        />
+      )
   }
 }
 
@@ -114,10 +124,7 @@ export function SheetPage() {
   const { name, params, close } = useSheets()
   if (!name || MODAL_SHEETS.has(name)) return null
   return (
-    <section
-      aria-label={TITLES[name]}
-      className="flex flex-1 flex-col animate-in fade-in-0 slide-in-from-right-4 duration-200"
-    >
+    <section aria-label={TITLES[name]} className="flex flex-1 flex-col">
       <PageContext.Provider value={true}>
         <Content key={name} name={name} params={params} close={close} />
       </PageContext.Provider>

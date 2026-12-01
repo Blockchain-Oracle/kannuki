@@ -120,9 +120,12 @@ export function SwapSheet({
       ? list.find((t) => t.denom.toLowerCase() === asked || t.symbol.toLowerCase() === asked)
       : undefined
     if (match && match.denom !== from) return setTo(match.denom)
-    const routable = list.filter((t) => t.denom !== from && findRoutes(pools.data ?? [], from, t.denom).length)
+    const routable = list.filter(
+      (t) => t.denom !== from && findRoutes(pools.data ?? [], from, t.denom).length,
+    )
     // The dollar test token first, then QOR, then whatever trades.
-    const first = routable.find((t) => t.symbol === 'fUSD') ?? routable.find((t) => t.denom === QOR.denom) ?? routable[0]
+    const first =
+      routable.find((t) => t.symbol === 'fUSD') ?? routable.find((t) => t.denom === QOR.denom) ?? routable[0]
     if (first) setTo(first.denom)
   }, [to, pools.data, list, from])
 

@@ -187,6 +187,10 @@ function Call({
         sheets.open('swap', params)
         return `Swap is open${from ? ` paying with ${p.from}` : ''}. They pick ${p.to ? p.to : 'what to get'}${p.amount ? ` and type ${p.amount}` : ''}, check the quote and approve.`
       },
+      open_stake: () => {
+        sheets.open('stake', { mode: 'stake' })
+        return 'Stake is open: they choose a validator and an amount; locking for 3, 6 or 12 months adds a bonus.'
+      },
       open_receive: () => {
         sheets.open('receive')
         return 'Receive is open: their address and QR code are on screen.'

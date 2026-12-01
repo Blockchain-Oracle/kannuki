@@ -96,6 +96,9 @@ export const GAS = {
   redelegate: 450_000,
   /** Not observed on testnet yet; S11 measures it and replaces this conservative limit. */
   claimRewards: 300_000,
+  /** x/stakingtier, not measured yet: sized like a delegate. */
+  lockDelegation: 330_000,
+  claimBonus: 250_000,
   linkAuthenticator: 305_000,
   /** Not measured; a single small message, sized like a link. */
   revokeAuthenticator: 260_000,
