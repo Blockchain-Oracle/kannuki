@@ -24,7 +24,9 @@ const mnemonic = generateMnemonic()
 const hd = await deriveUnifiedAccount(mnemonic, 0)
 const recoveryCode = generatePqcRecoveryCode()
 const privateKey = hd.privateKey
-const account = unifiedAccountFromSeed(Uint8Array.from(Buffer.from(privateKey.slice(2), 'hex')), { recoveryCode })
+const account = unifiedAccountFromSeed(Uint8Array.from(Buffer.from(privateKey.slice(2), 'hex')), {
+  recoveryCode,
+})
 
 writeFileSync(
   out,

@@ -13,7 +13,8 @@
       "!contracts/out",
       "!contracts/cache",
       "!**/next-env.d.ts",
-      "!**/public"
+      "!**/public",
+      "!**/*.md"
     ]
   },
   "formatter": {
@@ -56,8 +57,13 @@
       "includes": ["apps/web/src/components/ui/**"],
       "linter": {
         "rules": {
-          "suspicious": { "noArrayIndexKey": "off", "noExplicitAny": "off" },
-          "a11y": { "noSvgWithoutTitle": "off" }
+          "suspicious": {
+            "noArrayIndexKey": "off",
+            "noExplicitAny": "off"
+          },
+          "a11y": {
+            "noSvgWithoutTitle": "off"
+          }
         }
       }
     }
