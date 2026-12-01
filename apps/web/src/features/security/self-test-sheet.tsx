@@ -12,11 +12,13 @@ import { restPost } from '@/lib/chain/rest'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { openSecrets } from '@/lib/keys/session'
 import { ATTACKS, type AttackId, signAttack } from '@/lib/robme/attacks'
+import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 type Row = { id: AttackId; state: 'waiting' | 'running' | 'refused' | 'accepted' | 'error'; detail?: string }
 
 export function SelfTestSheet({ onClose }: { onClose: () => void }) {
+  const withLock = useWithLock()
   const { wallet, account, net } = useWallet()
   const [rows, setRows] = useState<Row[]>(
     (Object.keys(ATTACKS) as AttackId[]).map((id) => ({ id, state: 'waiting' })),
@@ -33,7 +35,10 @@ export function SelfTestSheet({ onClose }: { onClose: () => void }) {
       for (const id of Object.keys(ATTACKS) as AttackId[]) {
         setRows((r) => r.map((x) => (x.id === id ? { ...x, state: 'running' } : x)))
         try {
-          const { txBytes } = await signAttack(net, secrets.mnemonic, id, 1_000_000n, account.qor1)
+          const { txBytes } = await signAttack(net, secrets.mnemonic, id, 1_000_000n, account.qor1, {
+            index: account.index,
+            qor1: account.qor1,
+          })
           const res = await restPost<{ tx_response?: { code: number; codespace?: string } }>(
             net,
             '/cosmos/tx/v1beta1/txs',
@@ -110,7 +115,7 @@ export function SelfTestSheet({ onClose }: { onClose: () => void }) {
         <div className="mt-auto space-y-3 pt-8">
           {error && <Notice tone="error">{error}</Notice>}
           <PrimaryButton busy={busy} onClick={run}>
-            Run the test with Face ID
+            {withLock('Run the test')}
           </PrimaryButton>
         </div>
       </div>

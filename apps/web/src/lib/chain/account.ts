@@ -23,6 +23,11 @@ export interface WalletSecrets {
   mnemonic: string
   /** The backup code, `QRC1-…` (key two's 32 random bytes with a checksum). */
   backupCode: string
+  /**
+   * Only while a lock change is unfinished: the code the not-yet-moved accounts still use. Dropped once every
+   * account's new key two is on chain.
+   */
+  previousBackupCode?: string
 }
 
 /** A brand-new wallet: 12 fresh words and an independent backup code. */

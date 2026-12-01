@@ -81,6 +81,36 @@ export const CONDITIONS = {
     fix: 'action:relink-allowance',
     fixCopy: 'Renew',
   },
+  'allowance-expired': {
+    copy: 'Your allowance ran out (the chain stops it after 30 days). Renew it with Face ID.',
+    fix: 'action:relink-allowance',
+    fixCopy: 'Renew',
+  },
+  'allowance-invalid-rule': {
+    copy: 'The chain refused that allowance limit. Pick a daily limit above zero.',
+    fix: 'place:/app/security#allowance',
+    fixCopy: 'Change the limit',
+  },
+  'allowance-not-permitted': {
+    copy: 'This allowance can’t make that kind of payment. Approve with Face ID instead.',
+    fix: 'action:approve-with-lock',
+    fixCopy: 'Approve with Face ID',
+  },
+  'allowance-replay': {
+    copy: 'Another payment from this allowance was in flight. Try again.',
+    fix: 'action:retry',
+    fixCopy: 'Try again',
+  },
+  'allowance-failed': {
+    copy: 'The chain took the request but didn’t move the money (it would have broken the allowance’s rule).',
+    fix: 'action:approve-with-lock',
+    fixCopy: 'Approve with Face ID',
+  },
+  'relayer-unavailable': {
+    copy: 'Payments without Face ID are paused right now. Approve this one with Face ID.',
+    fix: 'action:approve-with-lock',
+    fixCopy: 'Approve with Face ID',
+  },
   'vault-wait': {
     copy: 'Big withdrawals wait 24 hours. You can cancel until {time}.',
     fix: 'action:cancel-withdrawal',

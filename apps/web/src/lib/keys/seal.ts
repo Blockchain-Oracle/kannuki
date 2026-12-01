@@ -66,7 +66,13 @@ export function newSalt(): string {
 
 export async function seal(secrets: WalletSecrets, kek: CryptoKey, meta: LockMeta): Promise<SealedSecrets> {
   const iv = randomBytes(12)
-  const plain = utf8(JSON.stringify({ m: secrets.mnemonic, b: secrets.backupCode }))
+  const plain = utf8(
+    JSON.stringify({
+      m: secrets.mnemonic,
+      b: secrets.backupCode,
+      ...(secrets.previousBackupCode ? { p: secrets.previousBackupCode } : {}),
+    }),
+  )
   try {
     const out = await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv: buffer(iv), additionalData: aad(meta) },
@@ -100,9 +106,9 @@ export async function unseal(record: SealedSecrets, kek: CryptoKey): Promise<Wal
     throw new SealError('wrong-lock')
   }
   try {
-    const parsed = JSON.parse(new TextDecoder().decode(plain)) as { m?: string; b?: string }
+    const parsed = JSON.parse(new TextDecoder().decode(plain)) as { m?: string; b?: string; p?: string }
     if (!parsed.m || !parsed.b) throw new SealError('damaged')
-    return { mnemonic: parsed.m, backupCode: parsed.b }
+    return { mnemonic: parsed.m, backupCode: parsed.b, ...(parsed.p ? { previousBackupCode: parsed.p } : {}) }
   } finally {
     zero(plain)
   }

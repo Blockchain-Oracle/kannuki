@@ -6,21 +6,44 @@ import { newWalletSecrets, protectedAccount, type UnifiedAccount, type WalletSec
 import type { NetworkId } from '../chain/network'
 import { assertLock, createLock } from './passkey'
 import { kekFromPrf, type LockMeta, newBrowserKek, newSalt, seal, unseal } from './seal'
-import { type StoredWallet, saveWallet } from './store'
+import { type StoredAccount, type StoredWallet, saveWallet } from './store'
 
 export function toHex(bytes: Uint8Array): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function openSecrets(wallet: StoredWallet): Promise<WalletSecrets> {
+/** Open the lock (one Face ID, or none for a browser lock) and keep the sealing key, to re-seal changed secrets. */
+export async function openLock(wallet: StoredWallet): Promise<{ secrets: WalletSecrets; kek: CryptoKey }> {
   const lock = wallet.lock
   if (lock.kind === 'passkey') {
     if (!lock.credentialId || !lock.salt) throw new Error('damaged lock')
     const prf = await assertLock(lock.credentialId)
-    return unseal(lock, await kekFromPrf(prf, lock.salt))
+    const kek = await kekFromPrf(prf, lock.salt)
+    return { secrets: await unseal(lock, kek), kek }
   }
   if (!wallet.browserKey) throw new Error('damaged lock')
-  return unseal(lock, wallet.browserKey)
+  return { secrets: await unseal(lock, wallet.browserKey), kek: wallet.browserKey }
+}
+
+export async function openSecrets(wallet: StoredWallet): Promise<WalletSecrets> {
+  return (await openLock(wallet)).secrets
+}
+
+/** The secrets one account signs with: the previous backup code until a lock change has moved it. */
+export function secretsFor(secrets: WalletSecrets, account: StoredAccount | undefined): WalletSecrets {
+  if (account?.onPreviousCode && secrets.previousBackupCode)
+    return { mnemonic: secrets.mnemonic, backupCode: secrets.previousBackupCode }
+  return secrets
+}
+
+/** Seal changed secrets under the same lock (same passkey or browser key), keeping the lock's metadata. */
+export async function reseal(
+  wallet: StoredWallet,
+  secrets: WalletSecrets,
+  kek: CryptoKey,
+): Promise<StoredWallet['lock']> {
+  const { iv: _iv, sealed: _sealed, ...meta } = wallet.lock
+  return seal(secrets, kek, meta)
 }
 
 /** Run `fn` with account `index` holding both keys, opened by one Face ID prompt (or none, for a browser lock). */
@@ -31,7 +54,8 @@ export async function withAccount<T>(
 ): Promise<T> {
   let secrets: WalletSecrets | null = await openSecrets(wallet)
   try {
-    return await fn(await protectedAccount(secrets, index))
+    const stored = wallet.accounts.find((a) => a.index === index)
+    return await fn(await protectedAccount(secretsFor(secrets, stored), index))
   } finally {
     secrets = null
   }

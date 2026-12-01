@@ -83,6 +83,8 @@ export const VAULT_WINDOW = { blocks: 60, maxTxs: 1 } as const
  */
 export const GAS = {
   registerKey: 400_000,
+  /** MsgRotatePQCKey carries two ML-DSA-87 signatures; not measured yet, so above registerKey. */
+  rotateKey: 480_000,
   bankSend: 260_000,
   openWindow: 250_000,
   closeWindow: 225_000,
@@ -95,6 +97,8 @@ export const GAS = {
   /** Not observed on testnet yet; S11 measures it and replaces this conservative limit. */
   claimRewards: 300_000,
   linkAuthenticator: 305_000,
+  /** Not measured; a single small message, sized like a link. */
+  revokeAuthenticator: 260_000,
   executeCosmos: 290_000,
   ibcTransfer: 275_000,
 } as const

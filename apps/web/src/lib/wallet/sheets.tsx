@@ -36,6 +36,9 @@ export type SheetName =
   | 'install'
   | 'contacts'
   | 'command'
+  | 'lock'
+  | 'reveal'
+  | 'allowance'
 
 const NAMES = new Set<string>([
   'receive',
@@ -56,6 +59,9 @@ const NAMES = new Set<string>([
   'install',
   'contacts',
   'command',
+  'lock',
+  'reveal',
+  'allowance',
 ])
 
 /** Quick choices open as a small modal over the page; every other flow opens as a page in the wallet's column. */

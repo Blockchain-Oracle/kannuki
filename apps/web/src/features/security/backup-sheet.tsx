@@ -1,21 +1,25 @@
 'use client'
 
 import { KeyRound } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import type { WalletSecrets } from '@/lib/chain/account'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { openSecrets } from '@/lib/keys/session'
+import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Show the 12 words and backup code (behind Face ID), check one group, and mark the backup saved. */
 export function BackupSheet({ onClose }: { onClose: () => void }) {
+  const withLock = useWithLock()
   const { wallet, update } = useWallet()
   const [secrets, setSecrets] = useState<WalletSecrets | null>(null)
   const [check, setCheck] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // The words and code leave memory with the page, whichever way it closes.
+  useEffect(() => () => setSecrets(null), [])
 
   async function reveal() {
     if (!wallet) return
@@ -87,7 +91,7 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
           {error && <Notice tone="error">{error}</Notice>}
           {!secrets ? (
             <PrimaryButton busy={busy} onClick={reveal}>
-              Show with Face ID
+              {withLock('Show')}
             </PrimaryButton>
           ) : (
             <PrimaryButton

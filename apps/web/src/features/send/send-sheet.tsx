@@ -14,6 +14,7 @@ import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { shortAddress } from '@/lib/chain/account'
+import { allowanceSpentToday, allowanceState, payFromAllowance } from '@/lib/chain/allowance'
 import { bankSend, convertErc20, ibcTransfer } from '@/lib/chain/msgs'
 import { feeFor, GAS } from '@/lib/chain/network'
 import { txProof } from '@/lib/chain/reads'
@@ -25,6 +26,7 @@ import { PasskeyError } from '@/lib/keys/passkey'
 import { type AssetBalance, qk, useBalances, usePrice } from '@/lib/queries'
 import { parseRecipient, type Recipient } from '@/lib/recipients'
 import { tokenIdentity } from '@/lib/tokens'
+import { useWithLock } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -44,12 +46,31 @@ export function SendSheet({
   amount?: string
   onClose: () => void
 }) {
+  const withLock = useWithLock()
   const { net, account, wallet, withActive } = useWallet()
   const qc = useQueryClient()
   const sheets = useSheets()
   const balances = useBalances(net, account?.qor1, account?.evm)
   const price = usePrice()
   const contacts = useQuery({ queryKey: ['contacts'], queryFn: listContacts })
+  const allowance = useQuery({
+    queryKey: ['allowance', net.id, account?.qor1],
+    queryFn: () => allowanceState(net, account?.qor1 ?? ''),
+    enabled: Boolean(account) && net.testnetOnlyFeatures,
+  })
+  const allowanceSpent = useQuery({
+    queryKey: ['allowance-spent', net.id, account?.qor1],
+    queryFn: () => allowanceSpentToday(net, account?.qor1 ?? ''),
+    enabled: Boolean(allowance.data?.on),
+  })
+  const relay = useQuery({
+    queryKey: ['relay'],
+    queryFn: async () => (await fetch('/api/relay').then((r) => r.json())) as { available?: boolean },
+    enabled: Boolean(allowance.data?.on),
+    staleTime: 30_000,
+  })
+  const [faceIdInstead, setFaceIdInstead] = useState(false)
+  const [viaAllowance, setViaAllowance] = useState(false)
   const [step, setStep] = useState<Step>(initialDenom ? 'form' : 'asset')
   const [denom, setDenom] = useState<string | undefined>(initialDenom)
   const [to, setTo] = useState(initialTo ?? '')
@@ -130,12 +151,58 @@ export function SendSheet({
   const noFee = qorBalance < feeUqor + (denom === 'uqor' ? (base ?? 0n) : 0n)
   const ibcBlocked = isIbc && (denom?.startsWith('erc20:') || !net.testnetOnlyFeatures)
   const canReview = Boolean(recipient && base && base > 0n && !overBalance && !noFee && !ibcBlocked)
+  /** A plain QOR payment inside today's allowance: it can go through Kannuki's relayer without Face ID. */
+  const allowanceLeft =
+    allowance.data?.on && allowanceSpent.data !== undefined && allowance.data.daily > allowanceSpent.data
+      ? allowance.data.daily - allowanceSpent.data
+      : 0n
+  const allowanceFits = Boolean(
+    allowance.data?.on &&
+      relay.data?.available &&
+      denom === 'uqor' &&
+      recipient &&
+      recipient.kind !== 'ibc' &&
+      base &&
+      base <= allowance.data.perTx &&
+      base <= allowanceLeft,
+  )
+  const useAllowance = allowanceFits && !faceIdInstead
 
   function setMax() {
     if (!asset) return
     const max = denom === 'uqor' ? (total > QOR_FEE_RESERVE ? total - QOR_FEE_RESERVE : 0n) : total
     setInUsd(false)
     setAmount(formatAmount(max, decimals, decimals).replace(/,/g, ''))
+  }
+
+  async function payViaAllowance() {
+    if (!account || !recipient || recipient.kind === 'ibc' || !base) return
+    setStep('approving')
+    setError(null)
+    setPhase('Sending from your allowance…')
+    const r = await payFromAllowance(net, account.qor1, recipient.qor1, base)
+    if (r.status === 'refused') {
+      // Over the limit, frozen, relayer paused…: back to the review with the reason; Face ID still works.
+      setFaceIdInstead(true)
+      setStep('review')
+      setError(
+        CONDITIONS[r.condition as keyof typeof CONDITIONS]?.copy ?? 'The allowance couldn’t pay this one.',
+      )
+      return
+    }
+    setViaAllowance(true)
+    setOutcome(
+      r.status === 'included'
+        ? { status: 'included', hash: r.hash, height: 0, gasUsed: 0 }
+        : { status: 'unknown', hash: r.hash },
+    )
+    setStep('result')
+    if (r.status === 'included') {
+      if (recipient.kind === 'handle') await pinHandle(recipient.handle, recipient.qor1)
+      txProof(net, r.hash).then((p) => setProof(p?.hybridVerified ?? false))
+    }
+    await qc.invalidateQueries({ queryKey: qk.balances(net.id, account.qor1) })
+    await qc.invalidateQueries({ queryKey: ['allowance-spent', net.id, account.qor1] })
   }
 
   async function approve() {
@@ -408,8 +475,8 @@ export function SendSheet({
             <div className="flex justify-between gap-4 p-4">
               <span className="text-muted-foreground">Network fee</span>
               <span className="text-right tabular">
-                {formatAmount(feeUqor, 6)} QOR
-                {qorUsd ? (
+                {useAllowance ? 'Paid by Kannuki' : `${formatAmount(feeUqor, 6)} QOR`}
+                {!useAllowance && qorUsd ? (
                   <span className="block text-xs text-muted-foreground">
                     {formatFiat(toUnits(feeUqor, 6) * qorUsd)}
                   </span>
@@ -417,16 +484,40 @@ export function SendSheet({
               </span>
             </div>
           </div>
-          <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-            <ShieldCheck className="size-4 text-success" /> Approved with both keys: your 12 words and your
-            Face ID.
-          </p>
+          {useAllowance ? (
+            <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+              <ShieldCheck className="size-4 text-success" /> From your daily allowance:{' '}
+              {formatAmount(allowanceLeft - base, 6)} QOR left today after this. Kannuki pays the fee.
+            </p>
+          ) : (
+            <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+              <ShieldCheck className="size-4 text-success" /> Approved with both keys: your 12 words and your
+              Face ID.
+            </p>
+          )}
           <div className="mt-auto space-y-3 pt-8">
             {error && <Notice tone="warning">{error}</Notice>}
             {step === 'approving' && <p className="text-center text-sm text-muted-foreground">{phase}</p>}
-            <PrimaryButton busy={step === 'approving'} onClick={approve}>
-              Approve with Face ID
-            </PrimaryButton>
+            {useAllowance ? (
+              <>
+                <PrimaryButton busy={step === 'approving'} onClick={payViaAllowance}>
+                  Pay without Face ID
+                </PrimaryButton>
+                {step === 'review' && (
+                  <button
+                    type="button"
+                    onClick={() => setFaceIdInstead(true)}
+                    className="h-11 w-full text-sm font-semibold text-link"
+                  >
+                    {withLock('Approve')} instead
+                  </button>
+                )}
+              </>
+            ) : (
+              <PrimaryButton busy={step === 'approving'} onClick={approve}>
+                {withLock('Approve')}
+              </PrimaryButton>
+            )}
           </div>
         </div>
       </>
@@ -471,7 +562,9 @@ export function SendSheet({
               {proof === null
                 ? 'Checking the chain’s proof…'
                 : proof
-                  ? 'QoreChain verified both signatures'
+                  ? viaAllowance
+                    ? 'Paid from your allowance; QoreChain verified the relayer’s two signatures'
+                    : 'QoreChain verified both signatures'
                   : 'Included'}
             </p>
           )}

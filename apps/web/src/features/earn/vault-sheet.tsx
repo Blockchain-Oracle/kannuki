@@ -17,6 +17,7 @@ import { cancel, deposit, release, startSaving, vaultState, WEI_PER_UQOR, withdr
 import { formatAmount, parseAmount } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { qk, useBalances } from '@/lib/queries'
+import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 type Tab = 'deposit' | 'withdraw' | 'pending'
@@ -39,6 +40,7 @@ function Countdown({ at }: { at: number }) {
 }
 
 export function VaultSheet({ onClose }: { onClose: () => void }) {
+  const withLock = useWithLock()
   const { net, account, withActive } = useWallet()
   const qc = useQueryClient()
   const balances = useBalances(net, account?.qor1, account?.evm)
@@ -169,7 +171,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
                 })
               }
             >
-              Start saving with Face ID
+              {withLock('Start saving')}
             </PrimaryButton>
           </div>
         </div>
@@ -298,7 +300,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
                 run(async (acct) => setNote(explain(await deposit(net, acct, v.address, base ?? 0n))))
               }
             >
-              Deposit with Face ID
+              {withLock('Deposit')}
             </PrimaryButton>
           )}
           {tab === 'withdraw' && v && account && (
@@ -313,7 +315,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
                 )
               }
             >
-              Withdraw with Face ID
+              {withLock('Withdraw')}
             </PrimaryButton>
           )}
         </div>

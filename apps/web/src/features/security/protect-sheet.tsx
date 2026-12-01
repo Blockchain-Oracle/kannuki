@@ -9,10 +9,12 @@ import { Notice, PrimaryButton } from '@/features/start/ui'
 import { ensureProtected } from '@/lib/chain/protect'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { qk } from '@/lib/queries'
+import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Register key two on chain (the account's first transaction): one Face ID prompt. */
 export function ProtectSheet({ onClose }: { onClose: () => void }) {
+  const withLock = useWithLock()
   const { net, account, withActive } = useWallet()
   const qc = useQueryClient()
   const [state, setState] = useState<
@@ -89,7 +91,7 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
             <PrimaryButton onClick={onClose}>Done</PrimaryButton>
           ) : (
             <PrimaryButton busy={state === 'busy'} onClick={protect}>
-              Protect with Face ID
+              {withLock('Protect')}
             </PrimaryButton>
           )}
         </div>

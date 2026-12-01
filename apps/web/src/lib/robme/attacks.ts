@@ -33,8 +33,11 @@ export async function signAttack(
   attack: AttackId,
   balanceUqor: bigint,
   to: string,
+  /** Which account of the words to attack, and the address it must be (the self-test attacks the account on screen). */
+  target: { index: number; qor1?: string } = { index: 0 },
 ): Promise<{ txBytes: string; hash: string }> {
-  const thief = await seedOnlyAccount(words)
+  const thief = await seedOnlyAccount(words, target.index)
+  if (target.qor1 && thief.cosmos !== target.qor1) throw new Error('The words don’t lead to this account.')
   const seq = await accountSequence(net, thief.cosmos)
   if (!seq) throw new Error('The public account has no funds yet')
   let msg: ReturnType<typeof bankSend>

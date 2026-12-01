@@ -1,0 +1,107 @@
+/**
+ * The allowance relayer. It takes a MsgExecuteCosmos the person's allowance key already signed, checks it is a plain
+ * QOR transfer that names this relayer, and broadcasts it in a transaction the relayer signs (both keys) and pays for.
+ * It can't change the payment: the chain checks the key's signature over every field, its nonce, and the spending
+ * rule. A transfer the chain refuses after acceptance comes back as success=false with an
+ * abstractaccount_execution_failed event: that is reported as refused, never as paid.
+ */
+import { GAS, NETWORKS } from '@/lib/chain/network'
+import { restGetOrNull } from '@/lib/chain/rest'
+import { signAndSend } from '@/lib/chain/tx'
+import { ipHash, rateLimit } from '@/server/rate-limit'
+import { relayerAccount, relayQueued } from '@/server/treasury'
+
+const TYPE_URL = '/qorechain.abstractaccount.v1.MsgExecuteCosmos'
+
+/** The fields of MsgExecuteCosmos the relayer checks (proto qorechain/abstractaccount/v1/tx.proto). */
+interface ExecuteCosmos {
+  relayer: string
+  account: string
+  scheme: string
+  pubkey: Uint8Array
+  signature: Uint8Array
+  to: string
+  amount: { denom: string; amount: string }[]
+  nonce: string
+}
+/** Keep the relayer able to pay fees: below this it stops relaying and the app asks for Face ID instead. */
+const MIN_RELAYER_UQOR = 100_000n
+/** No allowance payment through Kannuki above this, whatever the rule says. */
+const MAX_UQOR = 100_000_000n
+
+function fromWire(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(fromWire)
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>
+    if (typeof o.$b === 'string') return Uint8Array.from(Buffer.from(o.$b, 'base64'))
+    if (typeof o.$n === 'string') return BigInt(o.$n)
+    return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, fromWire(x)]))
+  }
+  return v
+}
+
+async function relayerBalance(): Promise<bigint> {
+  const r = relayerAccount()
+  if (!r) return 0n
+  const b = await restGetOrNull<{ balance?: { amount: string } }>(
+    NETWORKS.testnet,
+    `/cosmos/bank/v1beta1/balances/${r.cosmos}/by_denom?denom=uqor`,
+  )
+  return BigInt(b?.balance?.amount ?? '0')
+}
+
+export async function GET(): Promise<Response> {
+  const r = relayerAccount()
+  if (!r) return Response.json({ available: false })
+  return Response.json({ relayer: r.cosmos, available: (await relayerBalance()) >= MIN_RELAYER_UQOR })
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const relayer = relayerAccount()
+  if (!relayer) return Response.json({ status: 'refused', condition: 'relayer-unavailable' }, { status: 503 })
+  if (!rateLimit(`relay:${ipHash(request)}`, 30, 60 * 60 * 1000).ok)
+    return Response.json({ status: 'refused', condition: 'relayer-unavailable' }, { status: 429 })
+  const body = (await request.json().catch(() => null)) as { network?: string; msg?: unknown } | null
+  if (body?.network !== 'testnet')
+    return Response.json({ status: 'refused', condition: 'mainnet-testnet-only' })
+  const msg = fromWire(body.msg) as { typeUrl?: string; value?: ExecuteCosmos }
+  const v = msg?.value
+  const coin = v?.amount?.length === 1 ? v.amount[0] : null
+  if (
+    msg?.typeUrl !== TYPE_URL ||
+    !v ||
+    v.relayer !== relayer.cosmos ||
+    v.scheme !== 'ed25519' ||
+    !coin ||
+    coin.denom !== 'uqor' ||
+    !/^\d+$/.test(coin.amount) ||
+    BigInt(coin.amount) <= 0n ||
+    BigInt(coin.amount) > MAX_UQOR
+  )
+    return Response.json({ status: 'refused', condition: 'allowance-not-permitted' }, { status: 400 })
+  if ((await relayerBalance()) < MIN_RELAYER_UQOR)
+    return Response.json({ status: 'refused', condition: 'relayer-unavailable' })
+
+  const net = NETWORKS.testnet
+  const outcome = await relayQueued(() =>
+    signAndSend(net, relayer, [{ typeUrl: TYPE_URL, value: v }], {
+      gas: GAS.executeCosmos,
+      memo: 'Kannuki allowance',
+    }),
+  )
+  if (outcome.status === 'refused' || outcome.status === 'failed')
+    return Response.json({
+      status: 'refused',
+      condition: outcome.refusal.condition,
+      hash: outcome.hash ?? undefined,
+    })
+  if (outcome.status === 'unknown') return Response.json({ status: 'unknown', hash: outcome.hash })
+  // Included with code 0 can still mean "nothing moved": the chain reports that in an event.
+  const tx = await restGetOrNull<{ tx_response?: { events?: { type: string }[] } }>(
+    net,
+    `/cosmos/tx/v1beta1/txs/${outcome.hash}`,
+  )
+  if (tx?.tx_response?.events?.some((e) => e.type === 'abstractaccount_execution_failed'))
+    return Response.json({ status: 'refused', condition: 'allowance-failed', hash: outcome.hash })
+  return Response.json({ status: 'included', hash: outcome.hash })
+}

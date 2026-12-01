@@ -7,7 +7,8 @@ export interface Contact {
   addedAt: string
 }
 
-const store = () => createStore('kannuki', 'contacts')
+// Its own database: idb-keyval opens one store per database, so a second store name in 'kannuki' would never exist.
+const store = () => createStore('kannuki-contacts', 'kv')
 
 export async function listContacts(): Promise<Contact[]> {
   return (await get<Contact[]>('contacts', store())) ?? []

@@ -11,8 +11,11 @@ import { MenuSheet } from '@/features/menu/menu-sheet'
 import { SettingsSheet } from '@/features/menu/settings-sheet'
 import { NetworkSheet } from '@/features/network/network-sheet'
 import { ReceiveSheet } from '@/features/receive/receive-sheet'
+import { AllowanceSheet } from '@/features/security/allowance-sheet'
 import { BackupSheet } from '@/features/security/backup-sheet'
+import { LockSheet } from '@/features/security/lock-sheet'
 import { ProtectSheet } from '@/features/security/protect-sheet'
+import { RevealSheet } from '@/features/security/reveal-sheet'
 import { SelfTestSheet } from '@/features/security/self-test-sheet'
 import { SendSheet } from '@/features/send/send-sheet'
 import { MODAL_SHEETS, type SheetName, useSheets } from '@/lib/wallet/sheets'
@@ -38,6 +41,9 @@ const TITLES: Record<string, string> = {
   install: 'Install',
   contacts: 'Contacts',
   command: 'Ask Kannuki',
+  lock: 'Change lock',
+  reveal: 'Your 12 words',
+  allowance: 'Daily allowance',
 }
 
 function Content({
@@ -86,6 +92,12 @@ function Content({
       return <ContactsSheet onClose={close} />
     case 'command':
       return <CommandSheet onClose={close} />
+    case 'lock':
+      return <LockSheet onClose={close} />
+    case 'reveal':
+      return <RevealSheet onClose={close} />
+    case 'allowance':
+      return <AllowanceSheet onClose={close} />
   }
 }
 

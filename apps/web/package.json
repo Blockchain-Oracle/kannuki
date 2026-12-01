@@ -12,6 +12,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.10.0",
     "@elevenlabs/react": "1.22.1",
+    "@noble/curves": "1.9.7",
     "@number-flow/react": "0.6.2",
     "@qorechain/evm": "0.14.0",
     "@qorechain/handles": "0.1.0",

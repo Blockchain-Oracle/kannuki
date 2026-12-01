@@ -16,6 +16,12 @@ const schema = z.object({
   STARTER_QOR_UQOR: z.coerce.bigint().default(1_000_000n),
   /** Test fUSD given to each new wallet (bank form), in base units; skipped when the treasury has none. */
   STARTER_FUSD: z.coerce.bigint().default(5_000_000n),
+  /** The allowance relayer: a separate testnet account that only broadcasts allowance payments and pays their fee. */
+  RELAYER_PRIVATE_KEY: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{64}$/)
+    .optional(),
+  RELAYER_RECOVERY_CODE: z.string().startsWith('QRC1').optional(),
   /** Salt for hashing visitor IPs before they touch the database. */
   IP_HASH_SALT: z.string().min(16).default('kannuki-dev-salt-change-me'),
 })
@@ -30,6 +36,8 @@ export function serverEnv(): z.infer<typeof schema> {
     STARTER_QOR_UQOR: process.env.STARTER_QOR_UQOR || undefined,
     STARTER_FUSD: process.env.STARTER_FUSD || undefined,
     IP_HASH_SALT: process.env.IP_HASH_SALT || undefined,
+    RELAYER_PRIVATE_KEY: process.env.RELAYER_PRIVATE_KEY || undefined,
+    RELAYER_RECOVERY_CODE: process.env.RELAYER_RECOVERY_CODE || undefined,
   })
   return cached
 }

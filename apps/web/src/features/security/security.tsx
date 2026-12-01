@@ -1,8 +1,20 @@
 'use client'
 
-import { Fingerprint, KeyRound, Laptop, ShieldQuestion } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import {
+  ChevronRight,
+  Eye,
+  Fingerprint,
+  KeyRound,
+  Laptop,
+  RefreshCcw,
+  ShieldQuestion,
+  Wallet,
+} from 'lucide-react'
 import { GateMark } from '@/components/brand/gate-mark'
-import { formatWhen } from '@/lib/format'
+import { allowanceState } from '@/lib/chain/allowance'
+import { formatAmount, formatWhen } from '@/lib/format'
+import { lockChangeUnfinished } from '@/lib/keys/rotate'
 import { useProtection } from '@/lib/queries'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -12,11 +24,32 @@ export function Security() {
   const { net, account, wallet } = useWallet()
   const sheets = useSheets()
   const p = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
+  const allowance = useQuery({
+    queryKey: ['allowance', net.id, account?.qor1],
+    queryFn: () => allowanceState(net, account?.qor1 ?? ''),
+    enabled: Boolean(account) && net.testnetOnlyFeatures,
+  })
   if (!wallet || !account) return null
   const prot = p.data === 'protected'
   return (
     <div className="space-y-4 px-4 py-6">
       <h1 className="px-2 text-[28px] font-semibold">Security</h1>
+      {lockChangeUnfinished(wallet) && (
+        <button
+          type="button"
+          onClick={() => sheets.open('lock')}
+          className="flex w-full items-center gap-3 rounded-3xl bg-warning-muted p-4 text-left text-warning"
+        >
+          <RefreshCcw className="size-5" />
+          <span className="flex-1">
+            <span className="block font-semibold">A lock change didn’t finish</span>
+            <span className="block text-sm">Some accounts still use the old backup code.</span>
+          </span>
+          <span className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+            Continue
+          </span>
+        </button>
+      )}
       <div className={`rounded-3xl p-5 ${prot ? 'bg-success-muted' : 'bg-warning-muted'}`}>
         <GateMark
           className={`size-8 ${prot ? 'text-success' : 'text-warning'}`}
@@ -86,6 +119,51 @@ export function Security() {
             </span>
           </span>
           <span className="text-sm font-semibold text-link">{wallet.backupSavedAt ? 'Show' : 'Save'}</span>
+        </button>
+        <button
+          id="allowance"
+          type="button"
+          onClick={() => sheets.open('allowance')}
+          className="flex w-full items-center gap-3 p-4 text-left hover:bg-hover"
+        >
+          <Wallet className="size-5" />
+          <span className="flex-1">
+            <span className="block font-semibold">Daily allowance</span>
+            <span className="block text-sm text-muted-foreground">
+              {!net.testnetOnlyFeatures
+                ? 'Testnet only for now'
+                : allowance.data?.on
+                  ? `On · up to ${formatAmount(allowance.data.daily, 6)} QOR a day · ${allowance.data.daysLeft} days left`
+                  : 'Off: every payment asks for Face ID'}
+            </span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </button>
+        <button
+          type="button"
+          onClick={() => sheets.open('lock')}
+          className="flex w-full items-center gap-3 p-4 text-left hover:bg-hover"
+        >
+          <RefreshCcw className="size-5" />
+          <span className="flex-1">
+            <span className="block font-semibold">Change lock</span>
+            <span className="block text-sm text-muted-foreground">
+              New second key and backup code for every account
+            </span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </button>
+        <button
+          type="button"
+          onClick={() => sheets.open('reveal')}
+          className="flex w-full items-center gap-3 p-4 text-left hover:bg-hover"
+        >
+          <Eye className="size-5" />
+          <span className="flex-1">
+            <span className="block font-semibold">Show 12 words</span>
+            <span className="block text-sm text-muted-foreground">With Face ID</span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
         </button>
       </div>
     </div>
