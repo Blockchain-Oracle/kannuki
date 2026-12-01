@@ -10,7 +10,7 @@ import { BottomTabs } from './bottom-tabs'
 import { SheetHost } from './sheet-host'
 
 function Frame({ children }: { children: ReactNode }) {
-  const { account, network, net } = useWallet()
+  const { account, network, net, wallet } = useWallet()
   const sheets = useSheets()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   if (!account) return null
@@ -26,6 +26,8 @@ function Frame({ children }: { children: ReactNode }) {
         network={network}
         onAccounts={() => sheets.open('accounts')}
         onNetwork={() => sheets.open('network')}
+        onMenu={() => sheets.open('menu')}
+        menuBadge={wallet && !wallet.backupSavedAt ? 1 : undefined}
       />
       <main className="flex-1">{children}</main>
       <BottomTabs />

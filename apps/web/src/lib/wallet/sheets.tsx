@@ -15,6 +15,12 @@ export type SheetName =
   | 'self-test'
   | 'send'
   | 'vault'
+  | 'menu'
+  | 'settings'
+  | 'how'
+  | 'support'
+  | 'install'
+  | 'contacts'
 
 interface SheetState {
   name: SheetName | null

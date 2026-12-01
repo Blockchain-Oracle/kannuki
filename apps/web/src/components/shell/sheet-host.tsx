@@ -5,6 +5,9 @@ import { AssetSheet } from '@/features/asset/asset-sheet'
 import { VaultSheet } from '@/features/earn/vault-sheet'
 import { AddFundsSheet } from '@/features/home/add-funds-sheet'
 import { QorexSheet } from '@/features/home/qorex-sheet'
+import { ContactsSheet, HowSheet, InstallSheet, SupportSheet } from '@/features/menu/info-sheets'
+import { MenuSheet } from '@/features/menu/menu-sheet'
+import { SettingsSheet } from '@/features/menu/settings-sheet'
 import { NetworkSheet } from '@/features/network/network-sheet'
 import { ReceiveSheet } from '@/features/receive/receive-sheet'
 import { BackupSheet } from '@/features/security/backup-sheet'
@@ -26,6 +29,12 @@ const TITLES: Record<string, string> = {
   'self-test': 'Test your protection',
   send: 'Send',
   vault: 'Savings vault',
+  menu: 'Menu',
+  settings: 'Settings',
+  how: 'How it works',
+  support: 'Support',
+  install: 'Install',
+  contacts: 'Contacts',
 }
 
 /** Renders whichever sheet is open (one at a time). */
@@ -48,6 +57,12 @@ export function SheetHost() {
       {name === 'self-test' && <SelfTestSheet onClose={close} />}
       {name === 'send' && <SendSheet denom={params.denom} onClose={close} />}
       {name === 'vault' && <VaultSheet onClose={close} />}
+      {name === 'menu' && <MenuSheet onClose={close} />}
+      {name === 'settings' && <SettingsSheet onClose={close} />}
+      {name === 'how' && <HowSheet onClose={close} />}
+      {name === 'support' && <SupportSheet onClose={close} />}
+      {name === 'install' && <InstallSheet onClose={close} />}
+      {name === 'contacts' && <ContactsSheet onClose={close} />}
     </ResponsiveSheet>
   )
 }
