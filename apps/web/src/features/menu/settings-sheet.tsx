@@ -4,6 +4,7 @@ import { Check, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
+import { UNLOCKED_KEY } from '@/components/shell/lock-gate'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice } from '@/features/start/ui'
 import { useT } from '@/lib/i18n'
@@ -139,7 +140,11 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               label={wallet?.lock.kind === 'browser' ? 'Lock the wallet on open' : 'Ask Face ID to open'}
               sub="Balances are public on QoreChain anyway; this keeps them off a shared screen."
               on={prefs.lockOnOpen}
-              onChange={(v) => setPrefs({ lockOnOpen: v })}
+              onChange={(v) => {
+                // Turning it on here counts as open for this visit: it asks from the next one.
+                if (v) sessionStorage.setItem(UNLOCKED_KEY, '1')
+                setPrefs({ lockOnOpen: v })
+              }}
             />
           </div>
         </section>
