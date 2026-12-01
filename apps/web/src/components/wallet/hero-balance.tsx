@@ -1,0 +1,43 @@
+'use client'
+
+import NumberFlow from '@number-flow/react'
+
+/** The total balance in the reference's big condensed numerals, animated when it changes. */
+export function HeroBalance({
+  value,
+  changeUsd,
+  changePct,
+  loading,
+}: {
+  value: number | null
+  changeUsd?: number | null
+  changePct?: number | null
+  loading?: boolean
+}) {
+  if (loading || value === null) {
+    return (
+      <div aria-busy="true" className="space-y-3">
+        <div className="h-14 w-48 animate-pulse rounded-xl bg-surface" />
+        <div className="h-4 w-28 animate-pulse rounded-md bg-surface" />
+      </div>
+    )
+  }
+  const up = (changePct ?? 0) >= 0
+  return (
+    <div>
+      <NumberFlow
+        value={value}
+        locales="en-US"
+        format={{ style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+        className="font-display text-[52px] leading-none"
+      />
+      {changePct !== null && changePct !== undefined && (
+        <p className={`mt-2 text-sm font-medium tabular ${up ? 'text-success' : 'text-error'}`}>
+          {up ? '+' : '-'}${Math.abs(changeUsd ?? 0).toFixed(2)} ({up ? '+' : ''}
+          {changePct.toFixed(2)}%)
+          <span className="ml-1.5 text-muted-foreground">today</span>
+        </p>
+      )}
+    </div>
+  )
+}

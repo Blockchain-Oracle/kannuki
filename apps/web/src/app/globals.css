@@ -1,26 +1,163 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
+/*
+ * Colour tokens taken from MetaMask's published design tokens (@metamask/design-tokens 13.0.0, semantic
+ * light/dark themes), checked against Abu's own screenshots (#000 canvas, #18181b sections, #222226 subsections).
+ * shadcn's variable names, MetaMask's values. See context/design/DESIGN.md.
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-inter);
+  --font-display: var(--font-archivo);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-hover: var(--hover);
+  --color-faint: var(--faint);
+  --color-link: var(--link);
+  --color-link-muted: var(--link-muted);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-error: var(--error);
+  --color-error-muted: var(--error-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-on-success: var(--on-success);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 28px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Light (MetaMask light theme) */
+:root {
+  --background: #ffffff;
+  --foreground: #131416;
+  --surface: #f3f3f4;
+  --surface-2: #ededed;
+  --hover: #b4b4b528;
+  --faint: #babbbe;
+  --card: #f3f3f4;
+  --card-foreground: #131416;
+  --popover: #ffffff;
+  --popover-foreground: #131416;
+  --primary: #131416;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f3f4;
+  --secondary-foreground: #131416;
+  --muted: #f3f3f4;
+  --muted-foreground: #66676a;
+  --accent: #ededed;
+  --accent-foreground: #131416;
+  --destructive: #ca3542;
+  --border: #b4b4b566;
+  --input: #b4b4b566;
+  --ring: #4459ff;
+  --radius: 14px;
+  --link: #4459ff;
+  --link-muted: #4459ff1a;
+  --success: #457a39;
+  --success-muted: #457a391a;
+  --on-success: #ffffff;
+  --error: #ca3542;
+  --error-muted: #ca35421a;
+  --warning: #9a6300;
+  --warning-muted: #9a63001a;
+  --overlay: #0a0d135c;
+  --sheet-shadow: 0 8px 30px rgb(10 13 19 / 0.12);
+}
+
+/* Dark (MetaMask dark theme) */
+.dark {
+  --background: #000000;
+  --foreground: #ffffff;
+  --surface: #18181b;
+  --surface-2: #222226;
+  --hover: #e2e2ff1b;
+  --faint: #66676a;
+  --card: #18181b;
+  --card-foreground: #ffffff;
+  --popover: #18181b;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #0d0d0f;
+  --secondary: #18181b;
+  --secondary-foreground: #ffffff;
+  --muted: #18181b;
+  --muted-foreground: #a3a4a7;
+  --accent: #222226;
+  --accent-foreground: #ffffff;
+  --destructive: #ff7584;
+  --border: #e2e2ff26;
+  --input: #e2e2ff26;
+  --ring: #8b99ff;
+  --link: #8b99ff;
+  --link-muted: #8b99ff26;
+  --success: #b9f302;
+  --success-muted: #b9f30226;
+  --on-success: #0d0d0f;
+  --error: #ff7584;
+  --error-muted: #ff758426;
+  --warning: #f0b034;
+  --warning-muted: #f0b03426;
+  --overlay: #030304b8;
+  --sheet-shadow: none;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  /* Hero numbers: Archivo at its condensed width, tabular so balances don't jitter. */
+  .font-display {
+    font-family: var(--font-archivo);
+    font-variation-settings: "wdth" 72;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }

@@ -107,18 +107,17 @@ export function PrfProbe() {
         type="button"
         onClick={run}
         disabled={busy}
-        className="rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
+        className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
       >
         {busy ? 'Checking…' : 'Run the check'}
       </button>
-      <ul className="mt-6 divide-y divide-neutral-200 dark:divide-neutral-800">
+      <ul className="mt-6 divide-y divide-border">
         {lines.map((l) => (
           <li key={l.label} className="flex items-center justify-between py-3 text-sm">
             <span>
-              <span className={l.ok ? 'text-emerald-600' : 'text-amber-600'}>{l.ok ? '✓' : '!'}</span>{' '}
-              {l.label}
+              <span className={l.ok ? 'text-success' : 'text-warning'}>{l.ok ? '✓' : '!'}</span> {l.label}
             </span>
-            <span className="text-neutral-500">{l.detail}</span>
+            <span className="text-muted-foreground">{l.detail}</span>
           </li>
         ))}
       </ul>
