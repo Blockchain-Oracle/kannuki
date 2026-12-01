@@ -189,24 +189,27 @@ export function StartFlow() {
   if (step.name === 'no-prf') {
     const here =
       typeof window !== 'undefined' ? `${window.location.origin}/start` : 'https://kannuki.xyz/start'
+    // Already on a phone: "scan this with your phone" makes no sense, so the QR card only shows on larger screens.
+    const onPhone =
+      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse) and (max-width: 767px)').matches
     return (
       <StartFrame>
         <h1 className="text-[28px] font-semibold leading-tight">
-          {step.cancelled ? 'Face ID didn’t finish' : 'This browser can’t hold a Face ID lock'}
+          {step.cancelled ? 'The lock wasn’t made' : 'This browser’s passkeys can’t hold the lock'}
         </h1>
         <p className="mt-3 text-muted-foreground">
           {step.cancelled
-            ? 'Nothing was created. Try again, or if this browser has no passkeys, choose another way:'
-            : 'Safari, or Chrome with iCloud Keychain or Google Password Manager, can. Choose how to continue:'}
+            ? 'Nothing was created. Try again, or, if this browser has no passkeys, choose another way.'
+            : 'Safari does, and so does Chrome with iCloud Keychain or Google Password Manager. Or carry on another way.'}
         </p>
-        <div className="mt-6 flex items-center gap-4 rounded-3xl bg-surface p-4">
+        <div className={`mt-6 items-center gap-4 rounded-3xl bg-surface p-4 ${onPhone ? 'hidden' : 'flex'}`}>
           <Qr value={here} size={96} label="Open Kannuki on your phone" />
           <div>
             <p className="flex items-center gap-2 font-semibold">
               <Smartphone className="size-4" /> Use your phone
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Scan to make your wallet there, locked with Face ID.
+              Scan to make your wallet there, locked with its Face ID or fingerprint.
             </p>
           </div>
         </div>

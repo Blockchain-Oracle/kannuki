@@ -1,7 +1,7 @@
 'use client'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDownLeft, ChevronRight, Droplets, ExternalLink, Network, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice } from '@/features/start/ui'
@@ -11,15 +11,54 @@ import { IBC_CHAINS } from '@/lib/recipients'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
+/** Logo file per address prefix (public/tokens, from the Cosmos chain registry). */
+const CHAIN_LOGO: Record<string, string> = {
+  cosmos: 'atom',
+  osmo: 'osmo',
+  inj: 'inj',
+  akash: 'akt',
+  celestia: 'tia',
+  testcore: 'core',
+  dydx: 'dydx',
+  fetch: 'fet',
+  allo: 'allo',
+  ixo: 'ixo',
+}
+
+/** A real logo in the row's 40 px slot (or several, overlapped, for "many chains"). */
+function Logos({ srcs }: { srcs: string[] }) {
+  return (
+    <span className="relative flex size-10 shrink-0 items-center justify-center">
+      {srcs.length === 1 ? (
+        // biome-ignore lint/performance/noImgElement: small local logo
+        <img src={srcs[0]} alt="" width={40} height={40} className="size-10 rounded-full" />
+      ) : (
+        srcs.slice(0, 3).map((src, i) => (
+          // biome-ignore lint/performance/noImgElement: small local logos
+          <img
+            key={src}
+            src={src}
+            alt=""
+            width={24}
+            height={24}
+            className="absolute size-6 rounded-full ring-2 ring-background"
+            style={{ left: i * 8, top: i % 2 ? 14 : 2 }}
+          />
+        ))
+      )}
+    </span>
+  )
+}
+
 function Row({
-  Icon,
+  media,
   title,
   sub,
   onClick,
   disabled,
   external,
 }: {
-  Icon: typeof Droplets
+  media: React.ReactNode
   title: string
   sub: string
   onClick: () => void
@@ -33,9 +72,7 @@ function Row({
       disabled={disabled}
       className="flex w-full items-center gap-4 rounded-2xl px-3 py-3.5 text-left transition-colors hover:bg-hover disabled:opacity-40"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2">
-        <Icon className="size-5" />
-      </span>
+      {media}
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold">{title}</span>
         <span className="block text-[13px] text-muted-foreground">{sub}</span>
@@ -87,7 +124,7 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
       <div className="space-y-1 px-3 pb-8">
         {testnet && (
           <Row
-            Icon={Droplets}
+            media={<Logos srcs={['/tokens/qor.png']} />}
             title="Get free test QOR"
             sub={
               starter.data?.available
@@ -100,7 +137,7 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
         )}
         {testnet && (
           <Row
-            Icon={Droplets}
+            media={<Logos srcs={['/tokens/qor.png']} />}
             title="QoreChain faucet"
             sub="Copies your address and opens QoreChain’s own faucet (sign in there)"
             external
@@ -112,20 +149,24 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
           />
         )}
         <Row
-          Icon={ArrowDownLeft}
+          media={
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2">
+              <ArrowDownLeft className="size-5" />
+            </span>
+          }
           title="Receive"
           sub="Your address and QR code, for any wallet or exchange"
           onClick={() => sheets.open('receive')}
         />
         <Row
-          Icon={Wallet}
+          media={<Logos srcs={['/tokens/qorex.png']} />}
           title="Bring funds from QoreX"
           sub="QoreX signs a send into this account; its words never come here"
           onClick={() => sheets.open('qorex')}
         />
         {testnet && (
           <Row
-            Icon={Network}
+            media={<Logos srcs={['/tokens/atom.png', '/tokens/osmo.png', '/tokens/inj.png']} />}
             title="From another chain (IBC)"
             sub="Cosmos Hub, Osmosis, Injective and more"
             onClick={() => setIbcOpen((o) => !o)}
@@ -137,12 +178,23 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
               Send to your <span className="font-mono">{account.qor1.slice(0, 12)}…</span> address over IBC
               from one of these testnets. It arrives as an IBC token.
             </p>
-            <p className="mt-2 text-muted-foreground">
-              {Object.values(IBC_CHAINS)
-                .filter((c) => !c.expired)
-                .map((c) => c.chain)
-                .join(' · ')}
-            </p>
+            <ul className="mt-3 grid grid-cols-2 gap-2">
+              {Object.entries(IBC_CHAINS)
+                .filter(([, c]) => !c.expired)
+                .map(([prefix, c]) => (
+                  <li key={prefix} className="flex items-center gap-2">
+                    {/* biome-ignore lint/performance/noImgElement: small local logo */}
+                    <img
+                      src={`/tokens/${CHAIN_LOGO[prefix] ?? prefix}.png`}
+                      alt=""
+                      width={20}
+                      height={20}
+                      className="size-5 rounded-full"
+                    />
+                    <span className="truncate">{c.chain.replace(/ (testnet|sandbox)$/i, '')}</span>
+                  </li>
+                ))}
+            </ul>
             <p className="mt-2 text-warning">
               Testnet relayers are idle right now, so a transfer can wait until one runs.
             </p>

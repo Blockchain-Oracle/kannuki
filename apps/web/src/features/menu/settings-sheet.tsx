@@ -36,10 +36,10 @@ function Toggle({
         {sub && <span className="block text-sm text-muted-foreground">{sub}</span>}
       </span>
       <span
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-primary' : 'bg-surface-2'}`}
+        className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${on ? 'border-transparent bg-link' : 'border-muted-foreground/40 bg-muted-foreground/30'}`}
       >
         <span
-          className={`absolute top-1 size-5 rounded-full bg-background shadow transition-transform ${on ? 'translate-x-6' : 'translate-x-1'}`}
+          className={`absolute top-[3px] size-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[22px]' : 'translate-x-[3px]'}`}
         />
       </span>
     </button>
@@ -134,11 +134,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           </div>
         </section>
         <section>
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Security</h3>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Opening Kannuki
+          </h3>
           <div className="mt-2">
             <Toggle
               label={wallet?.lock.kind === 'browser' ? 'Lock the wallet on open' : 'Ask Face ID to open'}
-              sub="Balances are public on QoreChain anyway; this keeps them off a shared screen."
+              sub="Keeps balances off a shared screen."
               on={prefs.lockOnOpen}
               onChange={(v) => {
                 // Turning it on here counts as open for this visit: it asks from the next one.

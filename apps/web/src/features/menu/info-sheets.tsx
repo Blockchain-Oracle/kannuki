@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Plus, Share, Trash2 } from 'lucide-react'
+import { ArrowUpRight, ExternalLink, Plus, Share, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { SheetHeader } from '@/components/shell/sheet-header'
@@ -150,6 +150,9 @@ export function ContactsSheet({ onClose }: { onClose: () => void }) {
                   {shortAddress(c.address)}
                 </span>
               </span>
+              <span className="inline-flex items-center gap-1 text-sm font-semibold text-link">
+                Send <ArrowUpRight className="size-4" />
+              </span>
             </button>
             <button
               type="button"
@@ -177,23 +180,30 @@ export function ContactsSheet({ onClose }: { onClose: () => void }) {
               setAdding(false)
             }}
           >
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Name"
-              aria-label="Contact name"
-              autoComplete="off"
-              className="h-11 w-full rounded-xl bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
-            />
-            <input
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="qor1… or 0x… address"
-              aria-label="Contact address"
-              spellCheck={false}
-              autoComplete="off"
-              className="h-11 w-full rounded-xl bg-background px-3 font-mono text-sm outline-none focus:ring-2 focus:ring-ring"
-            />
+            <label className="block">
+              <span className="text-xs font-medium text-muted-foreground">Name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Mama"
+                aria-label="Contact name"
+                autoComplete="off"
+                className="mt-1 h-11 w-full rounded-xl bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-muted-foreground">Address</span>
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="qor1… or 0x…"
+                aria-label="Contact address"
+                aria-invalid={Boolean(problem)}
+                spellCheck={false}
+                autoComplete="off"
+                className={`mt-1 h-11 w-full rounded-xl bg-background px-3 font-mono text-sm outline-none focus:ring-2 ${problem ? 'ring-2 ring-error' : 'focus:ring-ring'}`}
+              />
+            </label>
             {problem && <p className="text-sm text-error">{problem}</p>}
             <div className="flex gap-2">
               <button

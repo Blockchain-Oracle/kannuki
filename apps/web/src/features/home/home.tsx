@@ -121,7 +121,7 @@ export function Home() {
       )}
 
       {wallet && !wallet.backupSavedAt && !hideBackupCard && (
-        <div className="relative flex items-center gap-4 rounded-3xl border p-4">
+        <div className="relative flex items-center gap-4 rounded-3xl border p-4 lg:mx-auto lg:w-full lg:max-w-[460px]">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2">
             <KeyRound className="size-5" />
           </span>

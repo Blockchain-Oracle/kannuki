@@ -5,6 +5,7 @@
  * session. Opening it proves the person holds the passkey (or this browser's lock); nothing is signed.
  */
 import { useState, useSyncExternalStore } from 'react'
+import { FundArt } from '@/components/brand/fund-art'
 import { Logo } from '@/components/brand/gate-mark'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { PasskeyError } from '@/lib/keys/passkey'
@@ -41,8 +42,13 @@ export function LockGate({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col items-center justify-center px-6 text-center">
       <Logo />
-      <h1 className="mt-8 text-[26px] font-semibold">Kannuki is locked</h1>
-      <p className="mt-2 text-muted-foreground">Open it to see your wallet.</p>
+      <FundArt className="mt-10 h-28 w-36" />
+      <h1 className="mt-6 font-display text-[36px] leading-none">Kannuki is locked</h1>
+      <p className="mt-3 text-muted-foreground">
+        {wallet.lock.kind === 'passkey'
+          ? 'Open it with Face ID or your fingerprint to see your wallet.'
+          : 'This browser holds the lock: open it to see your wallet.'}
+      </p>
       <div className="mt-8 w-full space-y-3">
         {error && <Notice tone="warning">{error}</Notice>}
         <PrimaryButton
@@ -65,7 +71,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
             }
           }}
         >
-          {withLock('Open')}
+          {wallet.lock.kind === 'passkey' ? withLock('Open') : 'Open the wallet'}
         </PrimaryButton>
       </div>
     </main>

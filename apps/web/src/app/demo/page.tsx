@@ -1,7 +1,7 @@
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/gate-mark'
-import { DEMO_FILE, DEMO_POSTER, DEMO_YOUTUBE_ID } from '@/lib/demo'
+import { DemoPlayer } from './demo-player'
 
 export const metadata: Metadata = {
   title: 'Demo',
@@ -51,40 +51,7 @@ export default function Page() {
         <p className="mt-3 max-w-2xl text-muted-foreground">
           Recorded on kannuki.xyz against QoreChain testnet: the refusals are the chain’s real answers.
         </p>
-        <div className="mt-8 aspect-video w-full overflow-hidden rounded-3xl border bg-black">
-          {DEMO_YOUTUBE_ID ? (
-            <iframe
-              className="size-full"
-              src={`https://www.youtube-nocookie.com/embed/${DEMO_YOUTUBE_ID}`}
-              title="Kannuki demo"
-              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
-          ) : (
-            // biome-ignore lint/a11y/useMediaCaption: captions are burned into the video
-            <video
-              className="size-full"
-              src={DEMO_FILE}
-              poster={DEMO_POSTER}
-              controls
-              playsInline
-              preload="metadata"
-            />
-          )}
-        </div>
-        <ol className="mt-8 grid gap-2 sm:grid-cols-2">
-          {STEPS.map((s) => (
-            <li key={s.at}>
-              <Link
-                href={s.href as Route}
-                className="flex items-start gap-3 rounded-2xl bg-surface p-4 hover:bg-surface-2"
-              >
-                <span className="font-mono text-sm text-muted-foreground tabular">{s.at}</span>
-                <span className="text-[15px]">{s.what}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <DemoPlayer steps={STEPS} />
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             href="/rob-me"
