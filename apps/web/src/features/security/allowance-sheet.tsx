@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Snowflake, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { TestnetOnly } from '@/components/wallet/testnet-only'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import {
@@ -55,12 +56,7 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
   } | null>(null)
 
   if (!net.testnetOnlyFeatures) {
-    return (
-      <>
-        <SheetHeader title="Daily allowance" onClose={onClose} />
-        <p className="px-5 text-muted-foreground">{CONDITIONS['mainnet-testnet-only']?.copy}</p>
-      </>
-    )
+    return <TestnetOnly title="Daily allowance" feature="The daily allowance" onClose={onClose} />
   }
 
   const perTxBase = parseAmount(perTx, 6)

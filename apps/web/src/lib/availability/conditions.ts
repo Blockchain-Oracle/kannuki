@@ -62,7 +62,7 @@ export const CONDITIONS = {
     fixCopy: null,
   },
   'mainnet-testnet-only': {
-    copy: "{feature} works on testnet only for now: QoreChain hasn't switched it on for mainnet.",
+    copy: "This works on testnet only for now: QoreChain hasn't switched it on for mainnet.",
     fix: 'switch:testnet',
     fixCopy: 'Switch to testnet',
   },

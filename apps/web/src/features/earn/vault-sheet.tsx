@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock, ExternalLink, PiggyBank, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { TestnetOnly } from '@/components/wallet/testnet-only'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { vaultOf } from '@/lib/chain/reads'
@@ -119,14 +120,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
   }
 
   if (!net.testnetOnlyFeatures) {
-    return (
-      <>
-        <SheetHeader title="Savings vault" onClose={onClose} />
-        <p className="px-5 text-muted-foreground">
-          {CONDITIONS['mainnet-testnet-only']?.copy ?? 'Testnet only for now.'}
-        </p>
-      </>
-    )
+    return <TestnetOnly title="Savings vault" feature="The savings vault" onClose={onClose} />
   }
 
   // ------------------------------------------------------------ no vault yet

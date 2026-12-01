@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { TestnetOnly } from '@/components/wallet/testnet-only'
 import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
@@ -214,12 +215,7 @@ export function SwapSheet({
   }, [list, search])
 
   if (!net.testnetOnlyFeatures) {
-    return (
-      <>
-        <SheetHeader title="Swap" onClose={onClose} />
-        <p className="px-5 text-muted-foreground">{CONDITIONS['mainnet-testnet-only']?.copy}</p>
-      </>
-    )
+    return <TestnetOnly title="Swap" feature="Swapping" onClose={onClose} />
   }
 
   // ---------------------------------------------------------------- token picker

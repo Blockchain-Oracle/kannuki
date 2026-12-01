@@ -69,7 +69,9 @@ export function Home() {
         <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:mx-auto lg:max-w-[460px]">
           <FundArt className="h-[104px] w-auto" />
           <h2 className="mt-4 text-[26px] leading-tight font-bold lg:text-[30px]">{t('home.fund.title')}</h2>
-          <p className="mt-1 text-muted-foreground">{t('home.fund.body')}</p>
+          <p className="mt-1 text-muted-foreground">
+            {t(net.testnetOnlyFeatures ? 'home.fund.body' : 'home.fund.bodyMainnet')}
+          </p>
           <button
             type="button"
             onClick={() => sheets.open('add-funds')}
