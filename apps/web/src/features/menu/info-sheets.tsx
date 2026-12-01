@@ -201,15 +201,26 @@ export function ContactsSheet({ onClose }: { onClose: () => void }) {
                 aria-invalid={Boolean(problem)}
                 spellCheck={false}
                 autoComplete="off"
-                className={`mt-1 h-11 w-full rounded-xl bg-background px-3 font-mono text-sm outline-none focus:ring-2 ${problem ? 'ring-2 ring-error' : 'focus:ring-ring'}`}
+                className={`mt-1 h-11 w-full rounded-xl bg-background pr-16 pl-3 font-mono text-sm outline-none focus:ring-2 ${problem ? 'ring-2 ring-error' : 'focus:ring-ring'}`}
               />
             </label>
+            {!address && (
+              <button
+                type="button"
+                onClick={async () =>
+                  setAddress((await navigator.clipboard.readText().catch(() => '')).trim())
+                }
+                className="-mt-12 mr-2 ml-auto block h-8 rounded-full bg-surface-2 px-3 text-xs font-semibold"
+              >
+                Paste
+              </button>
+            )}
             {problem && <p className="text-sm text-error">{problem} Paste a qor1… or 0x… address.</p>}
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setAdding(false)}
-                className="h-11 flex-1 rounded-full bg-background font-semibold"
+                className="h-11 flex-1 rounded-full border bg-background font-semibold"
               >
                 Cancel
               </button>
