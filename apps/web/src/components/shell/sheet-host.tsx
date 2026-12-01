@@ -15,8 +15,9 @@ import { BackupSheet } from '@/features/security/backup-sheet'
 import { ProtectSheet } from '@/features/security/protect-sheet'
 import { SelfTestSheet } from '@/features/security/self-test-sheet'
 import { SendSheet } from '@/features/send/send-sheet'
-import { useSheets } from '@/lib/wallet/sheets'
+import { MODAL_SHEETS, type SheetName, useSheets } from '@/lib/wallet/sheets'
 import { ResponsiveSheet } from './responsive-sheet'
+import { PageContext } from './sheet-header'
 
 const TITLES: Record<string, string> = {
   receive: 'Receive',
@@ -39,35 +40,78 @@ const TITLES: Record<string, string> = {
   command: 'Ask Kannuki',
 }
 
-/** Renders whichever sheet is open (one at a time). */
-export function SheetHost() {
+function Content({
+  name,
+  params,
+  close,
+}: {
+  name: SheetName
+  params: Record<string, string>
+  close: () => void
+}) {
+  switch (name) {
+    case 'receive':
+      return <ReceiveSheet onClose={close} />
+    case 'add-funds':
+      return <AddFundsSheet onClose={close} />
+    case 'accounts':
+      return <AccountsSheet onClose={close} />
+    case 'network':
+      return <NetworkSheet onClose={close} />
+    case 'asset':
+      return <AssetSheet denom={params.denom ?? 'uqor'} onClose={close} />
+    case 'backup':
+      return <BackupSheet onClose={close} />
+    case 'protect':
+      return <ProtectSheet onClose={close} />
+    case 'qorex':
+      return <QorexSheet onClose={close} />
+    case 'self-test':
+      return <SelfTestSheet onClose={close} />
+    case 'send':
+      return <SendSheet denom={params.denom} to={params.to} amount={params.amount} onClose={close} />
+    case 'vault':
+      return <VaultSheet onClose={close} />
+    case 'menu':
+      return <MenuSheet onClose={close} />
+    case 'settings':
+      return <SettingsSheet onClose={close} />
+    case 'how':
+      return <HowSheet onClose={close} />
+    case 'support':
+      return <SupportSheet onClose={close} />
+    case 'install':
+      return <InstallSheet onClose={close} />
+    case 'contacts':
+      return <ContactsSheet onClose={close} />
+    case 'command':
+      return <CommandSheet onClose={close} />
+  }
+}
+
+/** The open flow as a page in the wallet's column (the reference pushes a page with its own header). */
+export function SheetPage() {
   const { name, params, close } = useSheets()
+  if (!name || MODAL_SHEETS.has(name)) return null
   return (
-    <ResponsiveSheet
-      open={name !== null}
-      onOpenChange={(o) => !o && close()}
-      title={name ? TITLES[name] : 'Sheet'}
+    <section
+      aria-label={TITLES[name]}
+      className="flex flex-1 flex-col animate-in fade-in-0 slide-in-from-right-4 duration-200"
     >
-      {name === 'receive' && <ReceiveSheet onClose={close} />}
-      {name === 'add-funds' && <AddFundsSheet onClose={close} />}
-      {name === 'accounts' && <AccountsSheet onClose={close} />}
-      {name === 'network' && <NetworkSheet onClose={close} />}
-      {name === 'asset' && <AssetSheet denom={params.denom ?? 'uqor'} onClose={close} />}
-      {name === 'backup' && <BackupSheet onClose={close} />}
-      {name === 'protect' && <ProtectSheet onClose={close} />}
-      {name === 'qorex' && <QorexSheet onClose={close} />}
-      {name === 'self-test' && <SelfTestSheet onClose={close} />}
-      {name === 'send' && (
-        <SendSheet denom={params.denom} to={params.to} amount={params.amount} onClose={close} />
-      )}
-      {name === 'vault' && <VaultSheet onClose={close} />}
-      {name === 'menu' && <MenuSheet onClose={close} />}
-      {name === 'settings' && <SettingsSheet onClose={close} />}
-      {name === 'how' && <HowSheet onClose={close} />}
-      {name === 'support' && <SupportSheet onClose={close} />}
-      {name === 'install' && <InstallSheet onClose={close} />}
-      {name === 'contacts' && <ContactsSheet onClose={close} />}
-      {name === 'command' && <CommandSheet onClose={close} />}
+      <PageContext.Provider value={true}>
+        <Content key={name} name={name} params={params} close={close} />
+      </PageContext.Provider>
+    </section>
+  )
+}
+
+/** Quick choices (network, add funds, the menu) as a small modal over the page. */
+export function SheetModal() {
+  const { name, params, close } = useSheets()
+  const modal = name !== null && MODAL_SHEETS.has(name)
+  return (
+    <ResponsiveSheet open={modal} onOpenChange={(o) => !o && close()} title={name ? TITLES[name] : 'Sheet'}>
+      {modal && name && <Content name={name} params={params} close={close} />}
     </ResponsiveSheet>
   )
 }

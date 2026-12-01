@@ -206,11 +206,9 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
         case 'vault':
           return sheets.open('vault')
         case 'stake':
-          onClose()
           return router.push('/app/earn')
         case 'navigate':
           if (!it.place) break
-          onClose()
           return router.push(it.place === 'home' ? '/app' : (`/app/${it.place}` as '/app/activity'))
         case 'balance':
           return setAnswer({ reply: it.reply, balances: true })
@@ -239,7 +237,8 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={typingOff ? 'Typing is off right now' : 'Pay, receive, save, or ask…'}
+            placeholder={typingOff ? 'Typing is off for now: tap Talk below' : 'Pay, receive, save, or ask…'}
+            disabled={typingOff}
             autoComplete="off"
             aria-label="Ask Kannuki"
             className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground"
@@ -269,12 +268,6 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           ) : null}
         </form>
         {listening && <p className="mt-2 px-3 text-sm text-muted-foreground">Listening…</p>}
-        {typingOff && !answer && (
-          <p className="mt-2 px-3 text-sm text-muted-foreground">
-            Typed answers are down for now. Talking to Kannuki works: tap Talk below.
-          </p>
-        )}
-
         {answer ? (
           <div className="mt-5">
             <div className="flex items-start gap-3 px-1">

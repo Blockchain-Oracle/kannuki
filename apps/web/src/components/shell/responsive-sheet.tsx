@@ -1,12 +1,13 @@
 'use client'
 
 /**
- * Every action opens here, never as a page change: a right panel at ≥1024 px (Home stays visible) and a
- * full-height bottom drawer on a phone. One sheet at a time; multi-step flows stay inside it.
+ * The small modal for quick choices (network, add funds, the menu), as the reference does them: a compact card in the
+ * middle of the screen on wide screens, a bottom sheet as tall as its content on a phone. Flows don't use this: they
+ * open as pages in the wallet's column (SheetPage).
  */
 import type { ReactNode } from 'react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { useWide } from '@/hooks/use-media-query'
 
 export function ResponsiveSheet({
@@ -26,25 +27,26 @@ export function ResponsiveSheet({
   const wide = useWide()
   if (wide) {
     return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="right"
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
           showCloseButton={false}
-          className="gap-0 border-l bg-background p-0 data-[side=right]:w-[440px] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none [box-shadow:var(--sheet-shadow)]"
+          className="block max-h-[85dvh] gap-0 overflow-y-auto rounded-[24px] border bg-background p-0 ring-0 shadow-2xl sm:max-w-[440px]"
         >
-          <SheetTitle className="sr-only">{title}</SheetTitle>
-          <SheetDescription className="sr-only">{description ?? title}</SheetDescription>
-          <div className="flex h-full flex-col overflow-y-auto">{children}</div>
-        </SheetContent>
-      </Sheet>
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+          <DialogDescription className="sr-only">{description ?? title}</DialogDescription>
+          <div className="flex flex-col pb-2">{children}</div>
+        </DialogContent>
+      </Dialog>
     )
   }
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="h-[94dvh] max-h-[94dvh] rounded-t-3xl border-t bg-background data-[vaul-drawer-direction=bottom]:max-h-[94dvh]">
+      <DrawerContent className="rounded-t-[28px] border-t bg-background data-[vaul-drawer-direction=bottom]:max-h-[88dvh]">
         <DrawerTitle className="sr-only">{title}</DrawerTitle>
         <DrawerDescription className="sr-only">{description ?? title}</DrawerDescription>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+        <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain pb-[max(env(safe-area-inset-bottom),12px)]">
+          {children}
+        </div>
       </DrawerContent>
     </Drawer>
   )

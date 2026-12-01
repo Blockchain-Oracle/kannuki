@@ -187,7 +187,6 @@ function Call({
           : 'The vault is testnet only for now; say so.'
       },
       go_to: ({ place }: { place: string }) => {
-        sheets.close()
         router.push(place === 'home' ? '/app' : (`/app/${place}` as '/app/activity'))
         return `Now on ${place}.`
       },

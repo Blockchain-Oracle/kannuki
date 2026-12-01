@@ -1,9 +1,15 @@
 'use client'
 
 import { ChevronLeft, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { createContext, type ReactNode, useContext } from 'react'
 
-/** The in-sheet header: back on the left, the title centred, one action on the right (or close). */
+/** Set by SheetPage: the flow is a page in the column (back chevron leaves it), not a modal (a cross closes it). */
+export const PageContext = createContext(false)
+
+/**
+ * The flow's header, as the reference's pushed pages: back on the left, the title centred, one action on the right.
+ * On a page with no inner step, the back chevron leaves the flow; a cross appears only while an inner step can go back.
+ */
 export function SheetHeader({
   title,
   onBack,
@@ -15,24 +21,31 @@ export function SheetHeader({
   onClose?: () => void
   right?: ReactNode
 }) {
+  const inPage = useContext(PageContext)
+  const back = onBack ?? (inPage ? onClose : undefined)
+  const showClose = Boolean(onClose) && !(inPage && !onBack)
   return (
-    <div className="sticky top-0 z-10 grid h-14 shrink-0 grid-cols-[44px_1fr_44px] items-center bg-background/90 px-2 backdrop-blur">
+    <div
+      className={`sticky top-0 z-10 grid shrink-0 grid-cols-[44px_1fr_44px] items-center bg-background/90 px-2 backdrop-blur ${inPage ? 'h-16 lg:px-0' : 'h-14'}`}
+    >
       <div>
-        {onBack && (
+        {back && (
           <button
             type="button"
-            onClick={onBack}
+            onClick={back}
             aria-label="Back"
             className="grid size-10 place-items-center rounded-full hover:bg-surface"
           >
-            <ChevronLeft className="size-5" />
+            <ChevronLeft className="size-6" />
           </button>
         )}
       </div>
-      <h2 className="truncate text-center text-[15px] font-semibold">{title}</h2>
+      <h2 className={`truncate text-center font-semibold ${inPage ? 'text-[17px]' : 'text-[15px]'}`}>
+        {title}
+      </h2>
       <div className="flex justify-end">
         {right ??
-          (onClose && (
+          (showClose && (
             <button
               type="button"
               onClick={onClose}

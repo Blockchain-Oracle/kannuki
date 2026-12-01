@@ -2,15 +2,15 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
 import { VoicePill, VoiceProvider } from '@/features/voice/voice'
 import { useProtection } from '@/lib/queries'
-import { SheetProvider, useSheets } from '@/lib/wallet/sheets'
+import { MODAL_SHEETS, SheetProvider, useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 import { AppHeader } from './app-header'
 import { BottomTabs } from './bottom-tabs'
-import { SheetHost } from './sheet-host'
+import { SheetModal, SheetPage } from './sheet-host'
 
 function Frame({ children }: { children: ReactNode }) {
   const { account, network, net, wallet } = useWallet()
@@ -28,33 +28,62 @@ function Frame({ children }: { children: ReactNode }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sheets.open])
+
+  const page = sheets.name !== null && !MODAL_SHEETS.has(sheets.name)
+  // A flow opens at the top of the page; closing it returns to where you were on the place underneath.
+  const savedScroll = useRef(0)
+  useEffect(() => {
+    if (page) window.scrollTo(0, 0)
+    else window.scrollTo(0, savedScroll.current)
+  }, [page])
+  useEffect(() => {
+    if (!page) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) sheets.close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [page, sheets.close])
+  useEffect(() => {
+    if (page) return
+    const onScroll = () => {
+      savedScroll.current = window.scrollY
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [page])
   if (!account) return null
   return (
-    // An open panel (440 px, right) reserves its own space: the column re-centres in what's left and keeps a gutter,
-    // so the expanded layout (logo, inset header, centred cards) holds while a panel is open.
-    <div className={`transition-[padding] duration-200 lg:px-6 ${sheets.name ? 'lg:pr-[464px]' : ''}`}>
-      <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col lg:max-w-[820px]">
-        {/* Wide screens: the brand on top and a wide column, as the reference's expanded view (not its narrow panel). */}
-        <Link href="/app" aria-label="Kannuki home" className="hidden justify-center pt-8 pb-5 lg:flex">
-          <Logo size="lg" />
-        </Link>
-        <AppHeader
-          accountName={account.name}
-          qor1={account.qor1}
-          evm={account.evm}
-          protectedNow={protection.data === 'protected'}
-          network={network}
-          onAccounts={() => sheets.open('accounts')}
-          onNetwork={() => sheets.open('network')}
-          onMenu={() => sheets.open('menu')}
-          onAsk={() => sheets.open('command')}
-          menuBadge={wallet && !wallet.backupSavedAt ? 1 : undefined}
-        />
-        <main className="flex-1">{children}</main>
-        <VoicePill />
-        <BottomTabs />
-        <SheetHost />
-      </div>
+    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col lg:max-w-[820px]">
+      {/* Wide screens: the brand on top and a wide column, as the reference's expanded view (not its narrow panel). */}
+      <Link href="/app" aria-label="Kannuki home" className="hidden justify-center pt-8 pb-5 lg:flex">
+        <Logo size="lg" />
+      </Link>
+      {page ? (
+        // A flow, as the reference pushes it: its own header (back, centred title, close), no tabs underneath.
+        <main className="flex flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[560px] lg:flex-none lg:pb-16">
+          <SheetPage />
+        </main>
+      ) : (
+        <>
+          <AppHeader
+            accountName={account.name}
+            qor1={account.qor1}
+            evm={account.evm}
+            protectedNow={protection.data === 'protected'}
+            network={network}
+            onAccounts={() => sheets.open('accounts')}
+            onNetwork={() => sheets.open('network')}
+            onMenu={() => sheets.open('menu')}
+            onAsk={() => sheets.open('command')}
+            menuBadge={wallet && !wallet.backupSavedAt ? 1 : undefined}
+          />
+          <main className="flex-1">{children}</main>
+        </>
+      )}
+      <VoicePill />
+      {!page && <BottomTabs />}
+      <SheetModal />
     </div>
   )
 }

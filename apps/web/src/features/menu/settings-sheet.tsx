@@ -59,7 +59,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 onClick={async () => {
                   await deleteWallet()
                   setWallet(null)
-                  onClose()
                   router.replace('/start')
                 }}
                 className="h-12 w-full rounded-full bg-error font-semibold text-white"
