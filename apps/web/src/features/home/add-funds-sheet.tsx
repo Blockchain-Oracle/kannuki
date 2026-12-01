@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDownLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
+import { GateMark } from '@/components/brand/gate-mark'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice } from '@/features/start/ui'
 import { formatAmount } from '@/lib/format'
@@ -124,7 +125,11 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
       <div className="space-y-1 px-3 pb-8">
         {testnet && (
           <Row
-            media={<Logos srcs={['/tokens/qor.png']} />}
+            media={
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2">
+                <GateMark className="size-5" />
+              </span>
+            }
             title="Get free test QOR"
             sub={
               starter.data?.available
@@ -161,7 +166,7 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
         <Row
           media={<Logos srcs={['/tokens/qorex.png']} />}
           title="Bring funds from QoreX"
-          sub="QoreX signs a send into this account; its words never come here"
+          sub="Send from your QoreX wallet; its 12 words stay in QoreX"
           onClick={() => sheets.open('qorex')}
         />
         {testnet && (
@@ -174,10 +179,20 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
         )}
         {testnet && ibcOpen && (
           <div className="mx-3 rounded-2xl bg-surface p-4 text-sm">
-            <p>
-              Send to your <span className="font-mono">{account.qor1.slice(0, 12)}…</span> address over IBC
-              from one of these testnets. It arrives as an IBC token.
-            </p>
+            <p>Send to this address over IBC from one of these testnets. It arrives as an IBC token.</p>
+            <div className="mt-2 flex items-center gap-2 rounded-xl bg-background p-2 pl-3">
+              <span className="min-w-0 flex-1 font-mono text-xs break-all">{account.qor1}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(account.qor1).catch(() => undefined)
+                  setNote({ tone: 'success', text: 'Address copied.' })
+                }}
+                className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-xs font-semibold"
+              >
+                Copy
+              </button>
+            </div>
             <ul className="mt-3 grid grid-cols-2 gap-2">
               {Object.entries(IBC_CHAINS)
                 .filter(([, c]) => !c.expired)

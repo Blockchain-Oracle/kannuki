@@ -204,7 +204,7 @@ export function ContactsSheet({ onClose }: { onClose: () => void }) {
                 className={`mt-1 h-11 w-full rounded-xl bg-background px-3 font-mono text-sm outline-none focus:ring-2 ${problem ? 'ring-2 ring-error' : 'focus:ring-ring'}`}
               />
             </label>
-            {problem && <p className="text-sm text-error">{problem}</p>}
+            {problem && <p className="text-sm text-error">{problem} Paste a qor1… or 0x… address.</p>}
             <div className="flex gap-2">
               <button
                 type="button"

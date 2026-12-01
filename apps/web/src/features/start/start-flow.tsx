@@ -225,12 +225,25 @@ export function StartFlow() {
               Lock it to this browser instead
             </SecondaryButton>
           ) : (
-            <PrimaryButton busy={busy} onClick={() => makeWallet('browser', step.secrets, step.backupSaved)}>
-              Lock it to this browser
-            </PrimaryButton>
+            <>
+              <PrimaryButton
+                busy={busy}
+                onClick={() => makeWallet('browser', step.secrets, step.backupSaved)}
+              >
+                Lock it to this browser
+              </PrimaryButton>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => makeWallet('passkey', step.secrets, step.backupSaved)}
+                className="w-full py-2 text-sm font-semibold text-link"
+              >
+                Try the passkey again
+              </button>
+            </>
           )}
           <p className="text-center text-xs text-muted-foreground">
-            Your 12 words alone still can’t move anything. You can add Face ID later in Security.
+            Your 12 words alone still can’t move anything. You can move to Face ID or a fingerprint later.
           </p>
         </div>
       </StartFrame>

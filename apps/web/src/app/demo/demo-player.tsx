@@ -68,6 +68,7 @@ export function DemoPlayer({ steps }: { steps: Step[] }) {
             <Link
               href={s.href as Route}
               aria-label={`Open ${s.href}`}
+              title={`Open ${s.href}`}
               className="grid w-11 place-items-center rounded-2xl text-muted-foreground hover:bg-surface-2 hover:text-foreground"
             >
               <ArrowUpRight className="size-4" />
