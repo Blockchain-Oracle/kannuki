@@ -1,0 +1,103 @@
+'use client'
+
+/**
+ * This device's preferences: local currency, language and the default swap slippage. Kept in localStorage (nothing
+ * here is secret); every screen reads them through these hooks.
+ */
+import { useQuery } from '@tanstack/react-query'
+import { useCallback, useSyncExternalStore } from 'react'
+
+export type Currency = 'USD' | 'NGN' | 'EUR' | 'GBP' | 'TRY'
+export type Language = 'en' | 'fr' | 'tr' | 'pcm'
+export interface Prefs {
+  currency: Currency
+  language: Language
+  slippageBps: number
+}
+
+export const CURRENCIES: { code: Currency; name: string }[] = [
+  { code: 'USD', name: 'US dollar' },
+  { code: 'NGN', name: 'Naira' },
+  { code: 'EUR', name: 'Euro' },
+  { code: 'GBP', name: 'Pound' },
+  { code: 'TRY', name: 'Lira' },
+]
+export const LANGUAGES: { code: Language; name: string }[] = [
+  { code: 'en', name: 'English' },
+  { code: 'fr', name: 'Français' },
+  { code: 'tr', name: 'Türkçe' },
+  { code: 'pcm', name: 'Naijá (Pidgin)' },
+]
+
+const KEY = 'kannuki:prefs'
+const DEFAULTS: Prefs = { currency: 'USD', language: 'en', slippageBps: 50 }
+const subscribers = new Set<() => void>()
+let snapshot: Prefs | null = null
+
+function read(): Prefs {
+  if (snapshot) return snapshot
+  try {
+    snapshot = { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>) }
+  } catch {
+    snapshot = DEFAULTS
+  }
+  return snapshot
+}
+
+export function usePrefs(): [Prefs, (patch: Partial<Prefs>) => void] {
+  const prefs = useSyncExternalStore(
+    (cb) => {
+      subscribers.add(cb)
+      return () => subscribers.delete(cb)
+    },
+    read,
+    () => DEFAULTS,
+  )
+  const set = useCallback((patch: Partial<Prefs>) => {
+    snapshot = { ...read(), ...patch }
+    localStorage.setItem(KEY, JSON.stringify(snapshot))
+    for (const s of subscribers) s()
+  }, [])
+  return [prefs, set]
+}
+
+/** A USD amount in the person's currency ("—" when unknown; "<₦0.01" for dust). */
+export function useFiat(): {
+  format: (usd: number | null | undefined) => string
+  currency: Currency
+  rate: number
+} {
+  const [prefs] = usePrefs()
+  const fx = useQuery({
+    queryKey: ['fx'],
+    queryFn: async () => (await fetch('/api/fx').then((r) => r.json())) as { rates: Record<string, number> },
+    staleTime: 60 * 60_000,
+    enabled: prefs.currency !== 'USD',
+  })
+  const rate = prefs.currency === 'USD' ? 1 : (fx.data?.rates[prefs.currency] ?? 0)
+  const currency: Currency = rate ? prefs.currency : 'USD'
+  const effective = rate || 1
+  const fmt = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  const tiny = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: 2,
+  }).format(0.01)
+  return {
+    currency,
+    rate: effective,
+    format: (usd) => {
+      if (usd === null || usd === undefined || Number.isNaN(usd)) return '—'
+      const v = usd * effective
+      if (v > 0 && v < 0.01) return `<${tiny}`
+      return fmt.format(v)
+    },
+  }
+}

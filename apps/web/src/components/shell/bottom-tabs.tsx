@@ -4,17 +4,19 @@ import { History, House, ShieldCheck, Sprout } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useT } from '@/lib/i18n'
 
 const TABS = [
-  { href: '/app' as Route, label: 'Home', Icon: House },
-  { href: '/app/earn' as Route, label: 'Earn', Icon: Sprout },
-  { href: '/app/activity' as Route, label: 'Activity', Icon: History },
-  { href: '/app/security' as Route, label: 'Security', Icon: ShieldCheck },
+  { href: '/app' as Route, label: 'tab.home' as const, Icon: House },
+  { href: '/app/earn' as Route, label: 'tab.earn' as const, Icon: Sprout },
+  { href: '/app/activity' as Route, label: 'tab.activity' as const, Icon: History },
+  { href: '/app/security' as Route, label: 'tab.security' as const, Icon: ShieldCheck },
 ]
 
 /** The four places, always one tap away, at every width (as the reference). */
 export function BottomTabs() {
   const path = usePathname()
+  const t = useT()
   return (
     <nav
       aria-label="Main"
@@ -31,7 +33,7 @@ export function BottomTabs() {
                 className={`flex flex-col items-center gap-1 py-2.5 text-xs font-medium transition-colors ${active ? 'font-semibold text-foreground' : 'text-faint hover:text-muted-foreground'}`}
               >
                 <Icon className="size-[22px]" strokeWidth={active ? 2.4 : 1.75} />
-                {label}
+                {t(label)}
               </Link>
             </li>
           )

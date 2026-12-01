@@ -1,6 +1,7 @@
 'use client'
 
 import NumberFlow from '@number-flow/react'
+import { useFiat } from '@/lib/prefs'
 
 /** The total balance in the reference's big condensed numerals, animated when it changes. */
 export function HeroBalance({
@@ -14,6 +15,7 @@ export function HeroBalance({
   changePct?: number | null
   loading?: boolean
 }) {
+  const fiat = useFiat()
   if (loading || value === null) {
     return (
       <div aria-busy="true" className="flex flex-col gap-3 lg:items-center">
@@ -26,14 +28,20 @@ export function HeroBalance({
   return (
     <div className="lg:py-4 lg:text-center">
       <NumberFlow
-        value={value}
+        value={value * fiat.rate}
         locales="en-US"
-        format={{ style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+        format={{
+          style: 'currency',
+          currency: fiat.currency,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }}
         className="font-display text-[52px] leading-none lg:text-[72px]"
       />
       {changePct !== null && changePct !== undefined && (
         <p className={`mt-2 text-sm font-medium tabular ${up ? 'text-success' : 'text-error'}`}>
-          {up ? '+' : '-'}${Math.abs(changeUsd ?? 0).toFixed(2)} ({up ? '+' : ''}
+          {up ? '+' : '-'}
+          {fiat.format(Math.abs(changeUsd ?? 0))} ({up ? '+' : ''}
           {changePct.toFixed(2)}%)
           <span className="ml-1.5 text-muted-foreground">today</span>
         </p>

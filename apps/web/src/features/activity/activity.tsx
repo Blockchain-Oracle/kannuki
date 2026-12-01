@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FileCode2, Layers, ShieldC
 import { shortAddress } from '@/lib/chain/account'
 import { history } from '@/lib/chain/reads'
 import { formatAmount, formatWhen } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { tokenIdentity } from '@/lib/tokens'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -21,6 +22,7 @@ const KIND = {
 
 /** Every transaction of this account, newest first, each with the chain's proof that both keys signed. */
 export function Activity() {
+  const t = useT()
   const { net, account } = useWallet()
   const sheets = useSheets()
   const q = useQuery({
@@ -31,7 +33,7 @@ export function Activity() {
   })
   return (
     <div className="px-4 py-6">
-      <h1 className="px-2 text-[28px] font-semibold">Activity</h1>
+      <h1 className="px-2 text-[28px] font-semibold">{t('activity.title')}</h1>
       <div className="mt-4">
         {q.isLoading ? (
           <div className="space-y-2">

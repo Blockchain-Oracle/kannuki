@@ -151,7 +151,11 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
             </div>
             <button
               type="button"
-              onClick={() => void navigator.clipboard.writeText(pairingLink(window.location.origin, pairing)).then(() => setCopied(true))}
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(pairingLink(window.location.origin, pairing))
+                  .then(() => setCopied(true))
+              }
               className="mt-3 text-sm font-semibold text-link"
             >
               {copied ? 'Link copied: open it on your phone' : 'Copy the link instead'}

@@ -9,6 +9,7 @@ import { vaultOf } from '@/lib/chain/reads'
 import { claimAllMsgs, positions, tierApr, tierLocks, validators } from '@/lib/chain/staking'
 import { signAndSend } from '@/lib/chain/tx'
 import { formatAmount } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { QOR_IDENTITY } from '@/lib/tokens'
 import { useWithLock } from '@/lib/wallet/lock-label'
@@ -22,6 +23,7 @@ export function Earn() {
   const withLock = useWithLock()
   const qc = useQueryClient()
   const sheets = useSheets()
+  const t = useT()
   const pos = useQuery({
     queryKey: ['positions', net.id, account?.qor1],
     queryFn: () => positions(net, account?.qor1 ?? ''),
@@ -78,7 +80,7 @@ export function Earn() {
   })
   return (
     <div className="space-y-4 px-4 py-6">
-      <h1 className="px-2 text-[28px] font-semibold">Earn</h1>
+      <h1 className="px-2 text-[28px] font-semibold">{t('earn.title')}</h1>
       <div className="rounded-3xl bg-surface p-5">
         <p className="flex items-center gap-2 font-semibold">
           <TokenIcon token={QOR_IDENTITY} size={22} /> Staking QOR

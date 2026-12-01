@@ -38,8 +38,9 @@ import {
   withSlippage,
 } from '@/lib/chain/swap'
 import { signAndSend, type TxOutcome } from '@/lib/chain/tx'
-import { formatAmount, formatFiat, parseAmount, toUnits } from '@/lib/format'
+import { formatAmount, parseAmount, toUnits } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
+import { useFiat, usePrefs } from '@/lib/prefs'
 import { qk, useBalances, usePrice } from '@/lib/queries'
 import { tokenIdentity } from '@/lib/tokens'
 import { useWithLock } from '@/lib/wallet/lock-label'
@@ -71,6 +72,7 @@ export function SwapSheet({
 }) {
   const { net, account, withActive } = useWallet()
   const withLock = useWithLock()
+  const fiat = useFiat()
   const qc = useQueryClient()
   const balances = useBalances(net, account?.qor1, account?.evm)
   const price = usePrice()
@@ -90,7 +92,8 @@ export function SwapSheet({
   const [from, setFrom] = useState(initialFrom ?? QOR.denom)
   const [to, setTo] = useState<string | null>(null)
   const [amount, setAmount] = useState(initialAmount ?? '')
-  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE_BPS)
+  const [prefs] = usePrefs()
+  const [slippage, setSlippage] = useState(prefs.slippageBps || DEFAULT_SLIPPAGE_BPS)
   const [custom, setCustom] = useState('')
   const [search, setSearch] = useState('')
   const [phase, setPhase] = useState('')
@@ -483,7 +486,7 @@ export function SwapSheet({
             <TokenChip token={fromToken} denom={from} onClick={() => setStep('pick-from')} />
           </div>
           {from === QOR.denom && qorUsd && base ? (
-            <p className="text-sm text-muted-foreground">{formatFiat(toUnits(base, 6) * qorUsd)}</p>
+            <p className="text-sm text-muted-foreground">{fiat.format(toUnits(base, 6) * qorUsd)}</p>
           ) : null}
         </div>
 
@@ -514,7 +517,7 @@ export function SwapSheet({
             <TokenChip token={toToken} denom={to} onClick={() => setStep('pick-to')} />
           </div>
           {toToken?.denom === QOR.denom && qorUsd && q ? (
-            <p className="text-sm text-muted-foreground">{formatFiat(toUnits(q.amountOut, 6) * qorUsd)}</p>
+            <p className="text-sm text-muted-foreground">{fiat.format(toUnits(q.amountOut, 6) * qorUsd)}</p>
           ) : null}
         </div>
 

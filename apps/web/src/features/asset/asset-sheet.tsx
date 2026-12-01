@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { PriceChart } from '@/components/wallet/price-chart'
 import { TokenIcon } from '@/components/wallet/token-icon'
-import { formatAmount, formatFiat, formatWhen, toUnits } from '@/lib/format'
+import { formatAmount, formatWhen, toUnits } from '@/lib/format'
+import { useFiat } from '@/lib/prefs'
 import { useBalances, usePrice } from '@/lib/queries'
 import { tokenIdentity } from '@/lib/tokens'
 import { useSheets } from '@/lib/wallet/sheets'
@@ -14,6 +15,7 @@ import { useWallet } from '@/lib/wallet/wallet-context'
 /** One asset: price and chart (QOR), what you hold on each side of the account, and its details. */
 export function AssetSheet({ denom, onClose }: { denom: string; onClose: () => void }) {
   const { net, account } = useWallet()
+  const fiat = useFiat()
   const sheets = useSheets()
   const balances = useBalances(net, account?.qor1, account?.evm)
   const price = usePrice()
@@ -65,7 +67,7 @@ export function AssetSheet({ denom, onClose }: { denom: string; onClose: () => v
                 {formatAmount(total, decimals)} {token.symbol}
               </span>
               <span className="text-muted-foreground tabular">
-                {usd === null ? '—' : formatFiat(toUnits(total, decimals) * usd)}
+                {usd === null ? '—' : fiat.format(toUnits(total, decimals) * usd)}
               </span>
             </div>
             {row && row.evm > 0n && (

@@ -11,6 +11,7 @@ import { ContactsSheet, HowSheet, InstallSheet, SupportSheet } from '@/features/
 import { MenuSheet } from '@/features/menu/menu-sheet'
 import { SettingsSheet } from '@/features/menu/settings-sheet'
 import { NetworkSheet } from '@/features/network/network-sheet'
+import { NotificationsSheet } from '@/features/notifications/notices'
 import { ReceiveSheet } from '@/features/receive/receive-sheet'
 import { ScanSheet } from '@/features/scan/scan-sheet'
 import { AllowanceSheet } from '@/features/security/allowance-sheet'
@@ -52,6 +53,7 @@ const TITLES: Record<string, string> = {
   scan: 'Scan to pay',
   stake: 'Stake',
   phone: 'Phone approval',
+  notifications: 'Notifications',
 }
 
 function Content({
@@ -110,6 +112,8 @@ function Content({
       return <SwapSheet from={params.from} to={params.to} amount={params.amount} onClose={close} />
     case 'scan':
       return <ScanSheet onClose={close} />
+    case 'notifications':
+      return <NotificationsSheet onClose={close} />
     case 'phone':
       return <PhoneSheet onClose={close} />
     case 'stake':

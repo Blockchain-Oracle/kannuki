@@ -6,6 +6,7 @@ import { AddressChip } from '@/components/wallet/address-chip'
 import { NetworkChip } from '@/components/wallet/network-chip'
 import { ProtectedBadge } from '@/components/wallet/protected-badge'
 import type { NetworkId } from '@/lib/chain/network'
+import { useT } from '@/lib/i18n'
 
 /** The wallet header: which account, its address, whether it's protected, which network; search and the menu. */
 export function AppHeader({
@@ -32,6 +33,7 @@ export function AppHeader({
   onMenu?: () => void
   menuBadge?: number
 }) {
+  const t = useT()
   return (
     <header className="sticky top-0 z-20 border-b bg-background/95 px-4 pt-3 pb-3 backdrop-blur">
       <div className="flex items-center justify-between gap-3">
@@ -55,7 +57,7 @@ export function AppHeader({
             className="grid size-10 place-items-center rounded-full hover:bg-surface lg:mx-1 lg:flex lg:h-9 lg:w-auto lg:gap-2 lg:border lg:bg-surface lg:pr-2 lg:pl-3 lg:hover:bg-surface-2"
           >
             <GateMark className="size-5" />
-            <span className="hidden text-sm font-medium lg:inline">Ask Kannuki</span>
+            <span className="hidden text-sm font-medium lg:inline">{t('header.ask')}</span>
             <kbd className="hidden rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground lg:inline">
               ⌘K
             </kbd>

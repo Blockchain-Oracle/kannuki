@@ -1,4 +1,5 @@
-import { formatAmount, formatChange, formatFiat, toUnits } from '@/lib/format'
+import { formatAmount, formatChange, toUnits } from '@/lib/format'
+import { useFiat } from '@/lib/prefs'
 import type { TokenIdentity } from '@/lib/tokens'
 import { TokenIcon } from './token-icon'
 
@@ -20,6 +21,7 @@ export function TokenRow({
   chip?: string
   onClick?: () => void
 }) {
+  const fiat = useFiat()
   const value = priceUsd === null ? null : toUnits(amount, decimals) * priceUsd
   const up = (changePct ?? 0) >= 0
   return (
@@ -45,7 +47,7 @@ export function TokenRow({
         </span>
       </span>
       <span className="text-right">
-        <span className="block text-[15px] font-semibold tabular">{formatFiat(value)}</span>
+        <span className="block text-[15px] font-semibold tabular">{fiat.format(value)}</span>
         <span className="block text-[13px] text-muted-foreground tabular">
           {formatAmount(amount, decimals)} {token.symbol}
         </span>

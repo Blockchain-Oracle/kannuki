@@ -10,6 +10,7 @@ import { HeroBalance } from '@/components/wallet/hero-balance'
 import { TokenRow } from '@/components/wallet/token-row'
 import { vaultOf } from '@/lib/chain/reads'
 import { formatAmount, toUnits } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { useBalances, usePrice, useProtection } from '@/lib/queries'
 import { tokenIdentity } from '@/lib/tokens'
 import { useSheets } from '@/lib/wallet/sheets'
@@ -19,6 +20,7 @@ import { useWallet } from '@/lib/wallet/wallet-context'
 export function Home() {
   const { account, net, wallet } = useWallet()
   const sheets = useSheets()
+  const t = useT()
   const balances = useBalances(net, account?.qor1, account?.evm)
   const price = usePrice()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
@@ -54,13 +56,11 @@ export function Home() {
         >
           <GateMark className="size-6 shrink-0 text-warning" barClassName="fill-warning/40" />
           <span className="flex-1">
-            <span className="block font-semibold text-warning">Not protected yet</span>
-            <span className="block text-sm text-warning">
-              Your 12 words alone can still move this account.
-            </span>
+            <span className="block font-semibold text-warning">{t('home.notProtected')}</span>
+            <span className="block text-sm text-warning">{t('home.notProtected.body')}</span>
           </span>
           <span className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            Protect now
+            {t('home.protectNow')}
           </span>
         </button>
       )}
@@ -68,14 +68,14 @@ export function Home() {
       {empty ? (
         <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:mx-auto lg:max-w-[460px]">
           <FundArt className="h-[104px] w-auto" />
-          <h2 className="mt-4 text-[26px] leading-tight font-bold lg:text-[30px]">Fund your wallet</h2>
-          <p className="mt-1 text-muted-foreground">Get test QOR to try everything, free.</p>
+          <h2 className="mt-4 text-[26px] leading-tight font-bold lg:text-[30px]">{t('home.fund.title')}</h2>
+          <p className="mt-1 text-muted-foreground">{t('home.fund.body')}</p>
           <button
             type="button"
             onClick={() => sheets.open('add-funds')}
             className="mt-6 h-14 w-full rounded-full bg-primary text-[17px] font-semibold text-primary-foreground"
           >
-            Add funds
+            {t('home.fund.cta')}
           </button>
         </div>
       ) : (
@@ -88,17 +88,17 @@ export function Home() {
       )}
 
       <div className="grid grid-cols-4 gap-2 lg:mx-auto lg:max-w-[460px]">
-        <ActionTile label="Send" Icon={ArrowUpRight} onClick={() => sheets.open('send')} />
-        <ActionTile label="Receive" Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
-        <ActionTile label="Swap" Icon={ArrowLeftRight} onClick={() => sheets.open('swap')} />
-        <ActionTile label="Scan" Icon={ScanLine} onClick={() => sheets.open('scan')} />
+        <ActionTile label={t('home.send')} Icon={ArrowUpRight} onClick={() => sheets.open('send')} />
+        <ActionTile label={t('home.receive')} Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
+        <ActionTile label={t('home.swap')} Icon={ArrowLeftRight} onClick={() => sheets.open('swap')} />
+        <ActionTile label={t('home.scan')} Icon={ScanLine} onClick={() => sheets.open('scan')} />
       </div>
 
       {net.testnetOnlyFeatures && !empty && (
         <div className="flex items-center gap-4 rounded-3xl bg-surface p-5 lg:mx-auto lg:max-w-[460px]">
           <div className="min-w-0 flex-1">
             <p className="text-[15px]">
-              <span className="underline decoration-dotted underline-offset-4">Savings vault</span>
+              <span className="underline decoration-dotted underline-offset-4">{t('home.vault')}</span>
               <span className="ml-2 font-medium text-success">24 h guard</span>
             </p>
             <p className="mt-1 font-display text-[30px] leading-none tabular">
@@ -122,10 +122,8 @@ export function Home() {
             <KeyRound className="size-5" />
           </span>
           <button type="button" onClick={() => sheets.open('backup')} className="flex-1 text-left">
-            <span className="block font-semibold">Save your backup</span>
-            <span className="block text-sm text-muted-foreground">
-              Write down your 12 words and backup code. Mainnet needs it.
-            </span>
+            <span className="block font-semibold">{t('home.backup.title')}</span>
+            <span className="block text-sm text-muted-foreground">{t('home.backup.body')}</span>
           </button>
           <button
             type="button"
@@ -139,7 +137,7 @@ export function Home() {
       )}
 
       <section>
-        <h2 className="px-2 pb-1 text-[15px] font-semibold">Tokens</h2>
+        <h2 className="px-2 pb-1 text-[15px] font-semibold">{t('home.tokens')}</h2>
         {balances.isLoading ? (
           <div className="space-y-2">
             {[0, 1, 2].map((i) => (

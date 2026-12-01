@@ -1,9 +1,5 @@
 'use client'
 
-/**
- * Receive, as the reference's "Receiving address" page: one row per address form with the network's logo, copy (the row
- * turns green, "Address copied") and a QR button that opens the QR with QoreChain's logo in its centre.
- */
 import { Check, Copy, QrCode, Share } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
@@ -12,6 +8,11 @@ import { Qr } from '@/components/wallet/qr'
 import { shortAddress } from '@/lib/chain/account'
 import { FEST_TOKENS, QOR } from '@/lib/chain/network'
 import { parseAmount } from '@/lib/format'
+/**
+ * Receive, as the reference's "Receiving address" page: one row per address form with the network's logo, copy (the row
+ * turns green, "Address copied") and a QR button that opens the QR with QoreChain's logo in its centre.
+ */
+import { useT } from '@/lib/i18n'
 import { requestLink } from '@/lib/payment-request'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -69,6 +70,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   const [reqDenom, setReqDenom] = useState('uqor')
   const reqToken = REQUEST_TOKENS.find((t) => t.denom === reqDenom) ?? REQUEST_TOKENS[0]
   const [copied, copy] = useCopy()
+  const t = useT()
   if (!account) return null
   const forms: Form[] = [
     { id: 'qor1', name: 'QoreChain', address: account.qor1 },
@@ -142,7 +144,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
               onClick={() => setAsking(true)}
               className="mt-4 text-sm font-semibold text-link"
             >
-              Ask for an amount
+              {t('receive.ask')}
             </button>
           )}
           <div className="mt-auto w-full space-y-3 pt-8 lg:mt-8 lg:pt-0">
@@ -152,7 +154,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
               className={`flex h-14 w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold transition-colors ${isCopied ? 'bg-success-muted text-success' : 'bg-primary text-primary-foreground'}`}
             >
               {isCopied ? <Check className="size-5" /> : <Copy className="size-5" />}
-              {isCopied ? 'Copied' : reqBase ? 'Copy request link' : 'Copy address'}
+              {isCopied ? t('receive.copied') : reqBase ? 'Copy request link' : t('receive.copy')}
             </button>
             {typeof navigator !== 'undefined' && 'share' in navigator && (
               <button
@@ -176,7 +178,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <SheetHeader title="Receiving address" onClose={onClose} />
+      <SheetHeader title={t('receive.title')} onClose={onClose} />
       <ul className="px-3 pb-6">
         {forms.map((f) => {
           const isCopied = copied === f.address

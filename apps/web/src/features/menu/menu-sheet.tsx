@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  Bell,
   ChevronRight,
   Contact,
   HelpCircle,
@@ -13,6 +14,8 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { useNotices } from '@/features/notifications/notices'
+import { useT } from '@/lib/i18n'
 import type { SheetName } from '@/lib/wallet/sheets'
 import { useSheets } from '@/lib/wallet/sheets'
 
@@ -21,17 +24,24 @@ function Item({
   label,
   onClick,
   href,
+  badge,
 }: {
   Icon: typeof Lock
   label: string
   onClick?: () => void
   href?: string
+  badge?: number
 }) {
   const cls = 'flex w-full items-center gap-4 rounded-2xl px-3 py-3.5 text-left hover:bg-hover'
   const inner = (
     <>
       <Icon className="size-5" strokeWidth={1.75} />
       <span className="flex-1 font-medium">{label}</span>
+      {badge ? (
+        <span className="grid min-w-5 place-items-center rounded-full bg-error px-1.5 text-xs font-bold text-white">
+          {badge}
+        </span>
+      ) : null}
       <ChevronRight className="size-4 text-muted-foreground" />
     </>
   )
@@ -50,26 +60,34 @@ function Item({
 export function MenuSheet({ onClose }: { onClose: () => void }) {
   const sheets = useSheets()
   const go = (n: SheetName) => () => sheets.open(n)
+  const { unseen } = useNotices()
+  const t = useT()
   return (
     <>
-      <SheetHeader title="Menu" onClose={onClose} />
+      <SheetHeader title={t('menu.title')} onClose={onClose} />
       <div className="px-3 pb-8">
         <p className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Manage
+          {t('menu.manage')}
         </p>
-        <Item Icon={Contact} label="Contacts" onClick={go('contacts')} />
-        <Item Icon={Network} label="Network" onClick={go('network')} />
-        <Item Icon={Smartphone} label="Install on this device" onClick={go('install')} />
+        <Item Icon={Contact} label={t('menu.contacts')} onClick={go('contacts')} />
+        <Item
+          Icon={Bell}
+          label={t('menu.notifications')}
+          onClick={go('notifications')}
+          badge={unseen || undefined}
+        />
+        <Item Icon={Network} label={t('menu.network')} onClick={go('network')} />
+        <Item Icon={Smartphone} label={t('menu.install')} onClick={go('install')} />
         <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Learn
+          {t('menu.learn')}
         </p>
-        <Item Icon={HelpCircle} label="How it works" onClick={go('how')} />
-        <Item Icon={ShieldAlert} label="Try to rob me" href="/rob-me" />
+        <Item Icon={HelpCircle} label={t('menu.how')} onClick={go('how')} />
+        <Item Icon={ShieldAlert} label={t('menu.rob')} href="/rob-me" />
         <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Help and settings
+          {t('menu.help')}
         </p>
-        <Item Icon={Settings} label="Settings" onClick={go('settings')} />
-        <Item Icon={LifeBuoy} label="Support" onClick={go('support')} />
+        <Item Icon={Settings} label={t('menu.settings')} onClick={go('settings')} />
+        <Item Icon={LifeBuoy} label={t('menu.support')} onClick={go('support')} />
       </div>
     </>
   )

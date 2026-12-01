@@ -21,8 +21,9 @@ import { txProof } from '@/lib/chain/reads'
 import type { TxOutcome } from '@/lib/chain/tx'
 import { signAndSend } from '@/lib/chain/tx'
 import { type Contact, handlePin, listContacts, pinHandle, saveContact } from '@/lib/contacts'
-import { formatAmount, formatFiat, parseAmount, toUnits } from '@/lib/format'
+import { formatAmount, parseAmount, toUnits } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
+import { useFiat } from '@/lib/prefs'
 import { type AssetBalance, qk, useBalances, usePrice } from '@/lib/queries'
 import { parseRecipient, type Recipient } from '@/lib/recipients'
 import { tokenIdentity } from '@/lib/tokens'
@@ -47,6 +48,7 @@ export function SendSheet({
   onClose: () => void
 }) {
   const withLock = useWithLock()
+  const fiat = useFiat()
   const { net, account, wallet, withActive } = useWallet()
   const qc = useQueryClient()
   const sheets = useSheets()
@@ -261,7 +263,7 @@ export function SendSheet({
           shortAddress(recipient.qor1))
     : ''
   const amountLabel = base && token ? `${formatAmount(base, decimals)} ${token.symbol}` : ''
-  const usdLabel = base && priced && qorUsd ? formatFiat(toUnits(base, 6) * qorUsd) : null
+  const usdLabel = base && priced && qorUsd ? fiat.format(toUnits(base, 6) * qorUsd) : null
 
   // ---------------------------------------------------------------- asset
   if (step === 'asset') {
@@ -480,7 +482,7 @@ export function SendSheet({
                 {useAllowance ? 'Paid by Kannuki' : `${formatAmount(feeUqor, 6)} QOR`}
                 {!useAllowance && qorUsd ? (
                   <span className="block text-xs text-muted-foreground">
-                    {formatFiat(toUnits(feeUqor, 6) * qorUsd)}
+                    {fiat.format(toUnits(feeUqor, 6) * qorUsd)}
                   </span>
                 ) : null}
               </span>

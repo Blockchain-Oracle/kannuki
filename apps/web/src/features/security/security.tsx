@@ -15,6 +15,7 @@ import {
 import { GateMark } from '@/components/brand/gate-mark'
 import { allowanceState } from '@/lib/chain/allowance'
 import { formatAmount, formatWhen } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { lockChangeUnfinished } from '@/lib/keys/rotate'
 import { useProtection } from '@/lib/queries'
 import { useSheets } from '@/lib/wallet/sheets'
@@ -24,6 +25,7 @@ import { useWallet } from '@/lib/wallet/wallet-context'
 export function Security() {
   const { net, account, wallet } = useWallet()
   const sheets = useSheets()
+  const t = useT()
   const p = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   const allowance = useQuery({
     queryKey: ['allowance', net.id, account?.qor1],
@@ -34,7 +36,7 @@ export function Security() {
   const prot = p.data === 'protected'
   return (
     <div className="space-y-4 px-4 py-6">
-      <h1 className="px-2 text-[28px] font-semibold">Security</h1>
+      <h1 className="px-2 text-[28px] font-semibold">{t('security.title')}</h1>
       {lockChangeUnfinished(wallet) && (
         <button
           type="button"

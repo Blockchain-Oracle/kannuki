@@ -6,7 +6,9 @@ import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice } from '@/features/start/ui'
+import { useT } from '@/lib/i18n'
 import { deleteWallet } from '@/lib/keys/store'
+import { CURRENCIES, LANGUAGES, usePrefs } from '@/lib/prefs'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Settings: appearance, and removing this wallet from this browser (two steps; the chain keeps the money). */
@@ -15,12 +17,16 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { wallet, setWallet } = useWallet()
   const router = useRouter()
   const [confirm, setConfirm] = useState(false)
+  const [prefs, setPrefs] = usePrefs()
+  const t = useT()
   return (
     <>
-      <SheetHeader title="Settings" onClose={onClose} />
+      <SheetHeader title={t('settings.title')} onClose={onClose} />
       <div className="space-y-6 px-5 pb-8">
         <section>
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Theme</h3>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('settings.theme')}
+          </h3>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {(['system', 'dark', 'light'] as const).map((t) => (
               <button
@@ -36,7 +42,65 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </section>
         <section>
           <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            This browser
+            {t('settings.language')}
+          </h3>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => setPrefs({ language: l.code })}
+                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold ${prefs.language === l.code ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+              >
+                {prefs.language === l.code && <Check className="size-4" />} {l.name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Ask Kannuki answers in whatever language you type or speak.
+          </p>
+        </section>
+        <section>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('settings.currency')}
+          </h3>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {CURRENCIES.map((c) => (
+              <button
+                key={c.code}
+                type="button"
+                onClick={() => setPrefs({ currency: c.code })}
+                className={`flex h-12 flex-col items-center justify-center rounded-xl text-sm font-semibold ${prefs.currency === c.code ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+              >
+                {c.code}
+                <span className="text-[11px] font-normal opacity-70">{c.name}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Converted at today’s exchange rate; QoreChain itself counts in QOR.
+          </p>
+        </section>
+        <section>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('settings.slippage')}
+          </h3>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {[50, 100, 200].map((bps) => (
+              <button
+                key={bps}
+                type="button"
+                onClick={() => setPrefs({ slippageBps: bps })}
+                className={`h-12 rounded-xl text-sm font-semibold ${prefs.slippageBps === bps ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+              >
+                {bps / 100}%
+              </button>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('settings.browser')}
           </h3>
           {!confirm ? (
             <button

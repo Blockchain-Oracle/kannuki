@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
+import { useNotices } from '@/features/notifications/notices'
 import { VoicePill, VoiceProvider } from '@/features/voice/voice'
 import { useProtection } from '@/lib/queries'
 import { MODAL_SHEETS, SheetProvider, useSheets } from '@/lib/wallet/sheets'
@@ -17,6 +18,7 @@ function Frame({ children }: { children: ReactNode }) {
   const { account, network, net, wallet } = useWallet()
   const sheets = useSheets()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
+  const notices = useNotices()
   // ⌘K / Ctrl+K or "/" opens Ask Kannuki from anywhere in the wallet (not while typing in a field).
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -88,7 +90,7 @@ function Frame({ children }: { children: ReactNode }) {
             onNetwork={() => sheets.open('network')}
             onMenu={() => sheets.open('menu')}
             onAsk={() => sheets.open('command')}
-            menuBadge={wallet && !wallet.backupSavedAt ? 1 : undefined}
+            menuBadge={notices.unseen || undefined}
           />
           <main className="flex-1">{children}</main>
         </>
