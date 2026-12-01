@@ -1,7 +1,7 @@
 'use client'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDownLeft, ChevronRight, Droplets, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ChevronRight, Droplets } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice } from '@/features/start/ui'

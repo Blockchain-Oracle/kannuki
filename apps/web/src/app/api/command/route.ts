@@ -10,12 +10,28 @@ import { ipHash, rateLimit } from '@/server/rate-limit'
 
 const Intent = z.object({
   intent: z.enum(['send', 'receive', 'swap', 'stake', 'vault', 'balance', 'navigate', 'help', 'unknown']),
-  token: z.string().nullable().describe('Token symbol as the person meant it, e.g. QOR, fUSD, fETH, fBTC, ATOM; null if not said'),
-  amount: z.string().nullable().describe('Amount as a plain decimal string, e.g. "12" or "0.5"; null if not said'),
-  recipient: z.string().nullable().describe('Who to pay exactly as said: a contact name, an @handle or an address; null if none'),
+  token: z
+    .string()
+    .nullable()
+    .describe('Token symbol as the person meant it, e.g. QOR, fUSD, fETH, fBTC, ATOM; null if not said'),
+  amount: z
+    .string()
+    .nullable()
+    .describe('Amount as a plain decimal string, e.g. "12" or "0.5"; null if not said'),
+  recipient: z
+    .string()
+    .nullable()
+    .describe('Who to pay exactly as said: a contact name, an @handle or an address; null if none'),
   place: z.enum(['home', 'earn', 'activity', 'security']).nullable().describe('For navigate: where to go'),
-  reply: z.string().describe('One short sentence back to the person, in their language, saying what you are opening or asking'),
-  choices: z.array(z.string()).nullable().describe('When the recipient is ambiguous: the matching contact names to choose from'),
+  reply: z
+    .string()
+    .describe(
+      'One short sentence back to the person, in their language, saying what you are opening or asking',
+    ),
+  choices: z
+    .array(z.string())
+    .nullable()
+    .describe('When the recipient is ambiguous: the matching contact names to choose from'),
 })
 
 const Body = z.object({
@@ -38,7 +54,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: 'ai-unavailable' }, { status: 503 })
   const parsed = Body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return Response.json({ error: 'bad-request' }, { status: 400 })
-  if (!rateLimit(`cmd:${ipHash(request)}`, 30, 60 * 60 * 1000).ok) return Response.json({ error: 'rate-limited' }, { status: 429 })
+  if (!rateLimit(`cmd:${ipHash(request)}`, 30, 60 * 60 * 1000).ok)
+    return Response.json({ error: 'rate-limited' }, { status: 429 })
   const { text, contacts, tokens } = parsed.data
   const client = new Anthropic()
   try {
@@ -55,12 +72,16 @@ export async function POST(request: Request): Promise<Response> {
       ],
     })
     if (response.stop_reason === 'refusal' || !response.parsed_output) {
-      return Response.json({ intent: 'unknown', reply: 'I can’t help with that one. Try “send 5 QOR to Ada”.' })
+      return Response.json({
+        intent: 'unknown',
+        reply: 'I can’t help with that one. Try “send 5 QOR to Ada”.',
+      })
     }
     return Response.json(response.parsed_output)
   } catch (error) {
     if (error instanceof Anthropic.RateLimitError) return Response.json({ error: 'busy' }, { status: 429 })
-    if (error instanceof Anthropic.APIError) return Response.json({ error: 'ai-unavailable' }, { status: 503 })
+    if (error instanceof Anthropic.APIError)
+      return Response.json({ error: 'ai-unavailable' }, { status: 503 })
     throw error
   }
 }

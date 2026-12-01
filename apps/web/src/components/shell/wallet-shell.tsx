@@ -1,7 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useEffect } from 'react'
+import { Logo } from '@/components/brand/gate-mark'
 import { VoicePill, VoiceProvider } from '@/features/voice/voice'
 import { useProtection } from '@/lib/queries'
 import { SheetProvider, useSheets } from '@/lib/wallet/sheets'
@@ -29,8 +31,12 @@ function Frame({ children }: { children: ReactNode }) {
   if (!account) return null
   return (
     <div
-      className={`mx-auto flex min-h-dvh w-full max-w-[480px] flex-col transition-[margin] duration-200 lg:border-x ${sheets.name ? 'lg:mr-[460px] xl:mr-auto' : ''}`}
+      className={`mx-auto flex min-h-dvh w-full max-w-[480px] flex-col transition-[margin] duration-200 lg:max-w-[820px] ${sheets.name ? 'lg:mr-[max(460px,calc((100vw-360px)/2))]' : ''}`}
     >
+      {/* Wide screens: the brand on top and a wide column, as the reference's expanded view (not its narrow panel). */}
+      <Link href="/app" aria-label="Kannuki home" className="hidden justify-center pt-8 pb-5 lg:flex">
+        <Logo size="lg" />
+      </Link>
       <AppHeader
         accountName={account.name}
         qor1={account.qor1}

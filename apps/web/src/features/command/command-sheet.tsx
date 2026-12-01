@@ -7,14 +7,27 @@
  * from the chain, never from the model.
  */
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, AudioLines, Mic, MicOff, Sparkles } from 'lucide-react'
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  Coins,
+  type LucideIcon,
+  Mic,
+  MicOff,
+  PiggyBank,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
+import { GateMark } from '@/components/brand/gate-mark'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { TokenRow } from '@/components/wallet/token-row'
 import { useVoice } from '@/features/voice/voice'
-import { balanceSummary, findDenom, matchRecipient } from '@/lib/command/resolve'
+import { findDenom, matchRecipient } from '@/lib/command/resolve'
 import { listContacts } from '@/lib/contacts'
 import { useBalances, usePrice } from '@/lib/queries'
+import { tokenIdentity } from '@/lib/tokens'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -31,7 +44,8 @@ interface Intent {
 
 interface Answer {
   reply: string
-  detail?: string
+  /** Show the account's balances as token rows (read from the chain). */
+  balances?: boolean
   choices?: { label: string; act: () => void }[]
 }
 
@@ -47,7 +61,12 @@ type SpeechRec = {
 }
 type SpeechCtor = new () => SpeechRec
 
-const EXAMPLES = ['Pay Mama 2 fUSD', 'How much do I have?', 'Start saving', 'Show my address']
+const EXAMPLES: { text: string; Icon: LucideIcon }[] = [
+  { text: 'Pay Mama 2 fUSD', Icon: ArrowUpRight },
+  { text: 'How much do I have?', Icon: Coins },
+  { text: 'Start saving', Icon: PiggyBank },
+  { text: 'Show my address', Icon: ArrowDownLeft },
+]
 
 function dictation(): SpeechCtor | null {
   if (typeof window === 'undefined') return null
@@ -183,7 +202,7 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           onClose()
           return router.push(it.place === 'home' ? '/app' : (`/app/${it.place}` as '/app/activity'))
         case 'balance':
-          return setAnswer({ reply: it.reply, detail: balanceSummary(held, price.data?.qor?.usd) })
+          return setAnswer({ reply: it.reply, balances: true })
       }
       setAnswer({ reply: it.reply })
     } finally {
@@ -191,34 +210,50 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const held = (balances.data ?? []).filter((b) => b.main + b.evm > 0n)
+  const qorUsd = price.data?.qor?.usd ?? null
+
   return (
     <>
       <SheetHeader title="Ask Kannuki" onClose={onClose} />
-      <div className="flex flex-1 flex-col px-5 pb-8">
+      <div className="flex flex-1 flex-col px-4 pb-8">
         <form
           onSubmit={(e) => {
             e.preventDefault()
             void ask(text)
           }}
-          className="flex h-14 items-center gap-2 rounded-2xl bg-surface pr-2 pl-4 focus-within:ring-2 focus-within:ring-ring"
+          className="flex h-12 items-center gap-2.5 rounded-full border bg-surface pr-1.5 pl-3 focus-within:border-link"
         >
-          <Sparkles className="size-5 shrink-0 text-link" />
+          <GateMark className="size-5 shrink-0" />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Pay Mama 2 fUSD…"
+            placeholder="Pay, receive, save, or ask…"
             autoComplete="off"
             aria-label="Ask Kannuki"
-            className="min-w-0 flex-1 bg-transparent text-[17px] outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground"
           />
-          {listening ? (
+          {text.trim() ? (
+            <button
+              type="submit"
+              aria-label="Ask"
+              disabled={busy}
+              className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-60"
+            >
+              {busy ? (
+                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : (
+                <ArrowRight className="size-[18px]" />
+              )}
+            </button>
+          ) : listening ? (
             <button
               type="button"
               onClick={dictate}
               aria-label="Stop listening"
-              className="grid size-10 place-items-center rounded-full bg-error-muted text-error"
+              className="grid size-9 place-items-center rounded-full bg-error-muted text-error"
             >
-              <MicOff className="size-5" />
+              <MicOff className="size-[18px]" />
             </button>
           ) : (
             <button
@@ -226,89 +261,108 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
               onClick={() => void talk()}
               disabled={calling}
               aria-label="Talk to Kannuki"
-              className="grid size-10 place-items-center rounded-full hover:bg-hover disabled:opacity-50"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-hover hover:text-foreground disabled:opacity-50"
             >
               {calling ? (
                 <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (
-                <Mic className="size-5" />
+                <Mic className="size-[18px]" />
               )}
             </button>
           )}
-          <button
-            type="submit"
-            aria-label="Ask"
-            disabled={!text.trim() || busy}
-            className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
-          >
-            {busy ? (
-              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            ) : (
-              <ArrowRight className="size-5" />
-            )}
-          </button>
         </form>
-        {listening && <p className="mt-2 text-sm text-muted-foreground">Listening…</p>}
+        {listening && <p className="mt-2 px-3 text-sm text-muted-foreground">Listening…</p>}
 
         {answer ? (
-          <div className="mt-5 rounded-3xl bg-surface p-5">
-            <p className="text-[17px]">{answer.reply}</p>
-            {answer.detail && <p className="mt-2 font-semibold tabular">{answer.detail}</p>}
-            {answer.choices && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {answer.choices.map((c) => (
-                  <button
-                    key={c.label}
-                    type="button"
-                    onClick={c.act}
-                    className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                  >
-                    {c.label}
-                  </button>
-                ))}
+          <div className="mt-5">
+            <div className="flex items-start gap-3 px-1">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface">
+                <GateMark className="size-5" />
+              </span>
+              <p className="pt-1.5 text-[16px] leading-snug">{answer.reply}</p>
+            </div>
+            {answer.balances && (
+              <div className="mt-3">
+                {held.length === 0 ? (
+                  <p className="px-3 text-sm text-muted-foreground">Nothing on this account yet.</p>
+                ) : (
+                  held.map((b) => (
+                    <TokenRow
+                      key={b.denom}
+                      token={tokenIdentity(b.denom, b.symbol)}
+                      amount={b.main + b.evm}
+                      decimals={b.decimals}
+                      priceUsd={b.denom === 'uqor' ? qorUsd : null}
+                      changePct={b.denom === 'uqor' ? (price.data?.qor?.changePct ?? null) : null}
+                      onClick={() => sheets.open('asset', { denom: b.denom })}
+                    />
+                  ))
+                )}
               </div>
+            )}
+            {answer.choices && (
+              <ul className="mt-3">
+                {answer.choices.map((c) => (
+                  <li key={c.label}>
+                    <button
+                      type="button"
+                      onClick={c.act}
+                      className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 font-semibold">
+                        {c.label.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="flex-1 font-semibold">{c.label}</span>
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         ) : (
           <>
-            <div className="mt-6">
-              <p className="text-sm text-muted-foreground">Try</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {EXAMPLES.map((ex) => (
+            <p className="mt-6 px-2 text-sm font-medium text-muted-foreground">Try</p>
+            <ul className="mt-1">
+              {EXAMPLES.map(({ text: ex, Icon }) => (
+                <li key={ex}>
                   <button
-                    key={ex}
                     type="button"
                     onClick={() => {
                       setText(ex)
                       void ask(ex)
                     }}
-                    className="rounded-full bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-2"
+                    className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface"
                   >
-                    {ex}
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface">
+                      <Icon className="size-[18px]" />
+                    </span>
+                    <span className="flex-1 text-[15px] font-medium">“{ex}”</span>
                   </button>
-                ))}
-              </div>
-            </div>
+                </li>
+              ))}
+            </ul>
             <button
               type="button"
               onClick={() => void talk()}
               disabled={calling}
-              className="mt-6 flex items-center gap-4 rounded-3xl bg-surface p-4 text-left hover:bg-surface-2 disabled:opacity-60"
+              className="mt-4 flex items-center gap-3 rounded-2xl border px-3 py-3 text-left hover:bg-surface disabled:opacity-60"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-link text-white">
-                <AudioLines className="size-5" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                <Mic className="size-[18px]" />
               </span>
-              <span>
+              <span className="min-w-0 flex-1">
                 <span className="block font-semibold">Talk to Kannuki</span>
                 <span className="block text-sm text-muted-foreground">
-                  Say it in English, French, Turkish or Pidgin. Screens fill in as you speak.
+                  English, French, Turkish or Pidgin
                 </span>
               </span>
+              <ChevronRight className="size-4 text-muted-foreground" />
             </button>
           </>
         )}
         <p className="mt-auto pt-8 text-center text-xs text-muted-foreground">
-          Kannuki only fills things in. You always review and approve with Face ID.
+          Kannuki fills screens in. You approve with Face ID.
         </p>
       </div>
     </>

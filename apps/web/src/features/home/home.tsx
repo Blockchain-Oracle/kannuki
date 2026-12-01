@@ -1,12 +1,14 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, KeyRound, ScanLine, X } from 'lucide-react'
 import { useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { ActionTile } from '@/components/wallet/action-tile'
 import { HeroBalance } from '@/components/wallet/hero-balance'
 import { TokenRow } from '@/components/wallet/token-row'
-import { toUnits } from '@/lib/format'
+import { vaultOf } from '@/lib/chain/reads'
+import { formatAmount, toUnits } from '@/lib/format'
 import { useBalances, usePrice, useProtection } from '@/lib/queries'
 import { tokenIdentity } from '@/lib/tokens'
 import { useSheets } from '@/lib/wallet/sheets'
@@ -20,6 +22,11 @@ export function Home() {
   const price = usePrice()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   const [hideBackupCard, setHideBackupCard] = useState(false)
+  const vault = useQuery({
+    queryKey: ['vault', net.id, account?.evm],
+    queryFn: () => vaultOf(net, account?.evm ?? ''),
+    enabled: Boolean(account) && net.testnetOnlyFeatures,
+  })
 
   const rows = (balances.data ?? []).map((b) => ({ ...b, total: b.main + b.evm }))
   const qorUsd = price.data?.qor?.usd ?? null
@@ -31,7 +38,7 @@ export function Home() {
     totalUsd !== null && changePct !== null ? totalUsd - totalUsd / (1 + changePct / 100) : null
 
   return (
-    <div className="space-y-6 px-4 py-6">
+    <div className="space-y-6 px-4 py-6 lg:px-6 lg:py-8">
       {balances.isError && (
         <div className="rounded-2xl bg-error-muted px-4 py-3 text-sm font-medium text-error">
           QoreChain isn’t answering right now.{' '}
@@ -42,7 +49,7 @@ export function Home() {
         <button
           type="button"
           onClick={() => sheets.open('protect')}
-          className="flex w-full items-center gap-3 rounded-3xl bg-warning-muted p-4 text-left"
+          className="flex w-full items-center gap-3 rounded-3xl bg-warning-muted p-4 text-left lg:mx-auto lg:max-w-[460px]"
         >
           <GateMark className="size-6 shrink-0 text-warning" barClassName="fill-warning/40" />
           <span className="flex-1">
@@ -58,7 +65,7 @@ export function Home() {
       )}
 
       {empty ? (
-        <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center">
+        <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:mx-auto lg:max-w-[460px]">
           <GateMark className="size-14" />
           <h2 className="mt-4 text-[22px] font-semibold">Fund your wallet</h2>
           <p className="mt-1 text-muted-foreground">Get test QOR to try everything, free.</p>
@@ -79,12 +86,34 @@ export function Home() {
         />
       )}
 
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-2 lg:mx-auto lg:max-w-[460px]">
         <ActionTile label="Send" Icon={ArrowUpRight} onClick={() => sheets.open('send')} disabled={empty} />
         <ActionTile label="Receive" Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
         <ActionTile label="Swap" Icon={ArrowLeftRight} disabled />
         <ActionTile label="Scan" Icon={ScanLine} disabled />
       </div>
+
+      {net.testnetOnlyFeatures && !empty && (
+        <div className="flex items-center gap-4 rounded-3xl bg-surface p-5 lg:mx-auto lg:max-w-[460px]">
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px]">
+              <span className="underline decoration-dotted underline-offset-4">Savings vault</span>
+              <span className="ml-2 font-medium text-success">24 h guard</span>
+            </p>
+            <p className="mt-1 font-display text-[30px] leading-none tabular">
+              {vault.data ? formatAmount(vault.data.balanceWei / 1_000_000_000_000n, 6) : '0'}{' '}
+              <span className="text-[18px]">QOR</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => sheets.open('vault')}
+            className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-[15px] font-semibold text-primary-foreground"
+          >
+            {vault.data ? 'Add' : 'Start'}
+          </button>
+        </div>
+      )}
 
       {wallet && !wallet.backupSavedAt && !hideBackupCard && (
         <div className="relative flex items-center gap-4 rounded-3xl border p-4">

@@ -16,7 +16,7 @@ export function HeroBalance({
 }) {
   if (loading || value === null) {
     return (
-      <div aria-busy="true" className="space-y-3">
+      <div aria-busy="true" className="flex flex-col gap-3 lg:items-center">
         <div className="h-14 w-48 animate-pulse rounded-xl bg-surface" />
         <div className="h-4 w-28 animate-pulse rounded-md bg-surface" />
       </div>
@@ -24,12 +24,12 @@ export function HeroBalance({
   }
   const up = (changePct ?? 0) >= 0
   return (
-    <div>
+    <div className="lg:py-4 lg:text-center">
       <NumberFlow
         value={value}
         locales="en-US"
         format={{ style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-        className="font-display text-[52px] leading-none"
+        className="font-display text-[52px] leading-none lg:text-[72px]"
       />
       {changePct !== null && changePct !== undefined && (
         <p className={`mt-2 text-sm font-medium tabular ${up ? 'text-success' : 'text-error'}`}>

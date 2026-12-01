@@ -18,11 +18,14 @@ export function GateMark({
   )
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, size = 'md' }: { className?: string; size?: 'md' | 'lg' }) {
+  const lg = size === 'lg'
   return (
-    <span className={`inline-flex items-center gap-2 font-semibold tracking-tight ${className ?? ''}`}>
-      <GateMark className="size-6" />
-      <span className="text-[17px]">Kannuki</span>
+    <span
+      className={`inline-flex items-center font-semibold tracking-tight ${lg ? 'gap-2.5' : 'gap-2'} ${className ?? ''}`}
+    >
+      <GateMark className={lg ? 'size-9' : 'size-6'} />
+      <span className={lg ? 'text-[28px] leading-none font-bold' : 'text-[17px]'}>Kannuki</span>
     </span>
   )
 }
