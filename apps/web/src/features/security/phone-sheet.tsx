@@ -20,6 +20,7 @@ import { openLock, reseal } from '@/lib/keys/session'
 import { KEY_TWO_ON_PHONE, saveWallet } from '@/lib/keys/store'
 import { newPairing, PairChannel, type Pairing, pairingLink, pairWords } from '@/lib/pair/channel'
 import { useWithLock } from '@/lib/wallet/lock-label'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 type Step = 'intro' | 'qr' | 'sending' | 'done' | 'paired' | 'returning'
@@ -27,6 +28,7 @@ type Step = 'intro' | 'qr' | 'sending' | 'done' | 'paired' | 'returning'
 export function PhoneSheet({ onClose }: { onClose: () => void }) {
   const { wallet, network, net, setWallet } = useWallet()
   const withLock = useWithLock()
+  const sheets = useSheets()
   const [step, setStep] = useState<Step>(wallet?.phone ? 'paired' : 'intro')
   const [pairing, setPairing] = useState<Pairing | null>(null)
   const [words, setWords] = useState<string[]>([])
@@ -154,17 +156,35 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
             </ul>
             {!wallet.backupSavedAt && (
               <Notice tone="warning">
-                Save your backup code first (Security → Save your backup): after this, it’s the way back if
-                the phone is lost.
+                Save your backup code first: after this, it’s the way back if the phone is lost.{' '}
+                <button
+                  type="button"
+                  onClick={() => sheets.open('backup')}
+                  className="font-semibold underline"
+                >
+                  Save it now
+                </button>
               </Notice>
             )}
             {(unprotected.data?.length ?? 0) > 0 && (
               <Notice tone="warning">
-                Protect {unprotected.data?.join(', ')} first: key two has to be registered from this device.
+                Protect {unprotected.data?.join(', ')} first: key two has to be registered from this device.{' '}
+                <button
+                  type="button"
+                  onClick={() => sheets.open('protect')}
+                  className="font-semibold underline"
+                >
+                  Protect
+                </button>
               </Notice>
             )}
             {lockChangeUnfinished(wallet) && (
-              <Notice tone="warning">Finish the lock change first (Security tab).</Notice>
+              <Notice tone="warning">
+                Finish the lock change first.{' '}
+                <button type="button" onClick={() => sheets.open('lock')} className="font-semibold underline">
+                  Finish it
+                </button>
+              </Notice>
             )}
           </>
         )}

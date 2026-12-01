@@ -22,6 +22,7 @@ import {
   moveAccount,
 } from '@/lib/keys/rotate'
 import { useWithLock } from '@/lib/wallet/lock-label'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 type Step = 'intro' | 'code' | 'moving' | 'done'
@@ -36,6 +37,7 @@ type Row = {
 export function LockSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
   const { wallet, net, setWallet } = useWallet()
+  const sheets = useSheets()
   const [step, setStep] = useState<Step>('intro')
   const [change, setChange] = useState<LockChange | null>(null)
   const [rows, setRows] = useState<Row[]>([])
@@ -248,8 +250,10 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
           {error && <Notice tone="error">{error}</Notice>}
           {step === 'intro' && wallet.phone && (
             <Notice tone="warning">
-              Key two is on your phone. Move it back to this device (Security → Phone approval) to change the
-              lock.
+              Key two is on your phone. Move it back to this device to change the lock.{' '}
+              <button type="button" onClick={() => sheets.open('phone')} className="font-semibold underline">
+                Phone approval
+              </button>
             </Notice>
           )}
           {step === 'intro' && (

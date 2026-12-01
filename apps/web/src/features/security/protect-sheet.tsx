@@ -10,12 +10,14 @@ import { ensureProtected } from '@/lib/chain/protect'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { qk } from '@/lib/queries'
 import { useWithLock } from '@/lib/wallet/lock-label'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Register key two on chain (the account's first transaction): one Face ID prompt. */
 export function ProtectSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
   const { net, account, withActive } = useWallet()
+  const sheets = useSheets()
   const qc = useQueryClient()
   const [state, setState] = useState<
     'idle' | 'busy' | 'done' | 'needs-funds' | 'other' | 'on-phone' | 'error' | 'cancelled'
@@ -86,8 +88,10 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
           )}
           {state === 'on-phone' && (
             <Notice tone="warning">
-              Key two is on your phone. Move it back to this device (Security → Phone approval), protect this
-              account, then pair again.
+              Key two is on your phone. Move it back to this device, protect this account, then pair again.{' '}
+              <button type="button" onClick={() => sheets.open('phone')} className="font-semibold underline">
+                Phone approval
+              </button>
             </Notice>
           )}
           {state === 'cancelled' && <Notice tone="warning">Face ID was closed. Nothing was sent.</Notice>}

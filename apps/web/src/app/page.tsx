@@ -81,6 +81,12 @@ export default function Landing() {
         <Logo />
         <nav className="flex items-center gap-1 sm:gap-2">
           <Link
+            href={'/demo' as Route}
+            className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          >
+            Demo
+          </Link>
+          <Link
             href={'/docs' as Route}
             className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
