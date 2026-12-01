@@ -54,9 +54,10 @@ export function AppHeader({
             onClick={onAsk}
             aria-label="Ask Kannuki"
             title="Ask Kannuki (⌘K)"
-            className="grid size-10 place-items-center rounded-full hover:bg-surface lg:mx-1 lg:flex lg:h-9 lg:w-auto lg:gap-2 lg:border lg:bg-surface lg:pr-2 lg:pl-3 lg:hover:bg-surface-2"
+            className="flex h-9 items-center gap-1.5 rounded-full border bg-surface pr-3 pl-2.5 hover:bg-surface-2 lg:mx-1 lg:gap-2 lg:pr-2 lg:pl-3"
           >
             <GateMark className="size-5" />
+            <span className="text-sm font-medium lg:hidden">{t('header.askShort')}</span>
             <span className="hidden text-sm font-medium lg:inline">{t('header.ask')}</span>
             <kbd className="hidden rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground lg:inline">
               ⌘K
