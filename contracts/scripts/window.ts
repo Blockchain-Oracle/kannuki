@@ -159,7 +159,6 @@ async function register(): Promise<void> {
 }
 
 async function open(): Promise<void> {
-  const net = network()
   const acc = await account()
   const blocks = BigInt(process.env.QORE_WINDOW_BLOCKS ?? '600')
   const maxTxs = BigInt(process.env.QORE_WINDOW_TXS ?? '5')

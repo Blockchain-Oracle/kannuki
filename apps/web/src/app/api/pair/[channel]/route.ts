@@ -17,7 +17,7 @@ export async function GET(
   const url = new URL(request.url)
   const after = Number(request.headers.get('last-event-id') ?? url.searchParams.get('since') ?? 0) || 0
   const enc = new TextEncoder()
-  let stop = () => undefined as void
+  let stop: () => void = () => {}
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const send = (e: { id: number; from: string; data: string }) =>

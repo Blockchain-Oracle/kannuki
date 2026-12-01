@@ -15,7 +15,7 @@ import { PhoneBanner } from './phone-banner'
 import { SheetModal, SheetPage } from './sheet-host'
 
 function Frame({ children }: { children: ReactNode }) {
-  const { account, network, net, wallet } = useWallet()
+  const { account, network, net } = useWallet()
   const sheets = useSheets()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   const notices = useNotices()

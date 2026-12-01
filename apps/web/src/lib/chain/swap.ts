@@ -121,10 +121,6 @@ export async function bestQuote(
   return { ok: false, reason: 'impact', impactBps: impacts.length ? Math.min(...impacts) : undefined }
 }
 
-function reserveOf(p: Pool, denom: string): bigint {
-  return p.a === denom ? p.reserveA : p.reserveB
-}
-
 export interface RouteQuote {
   route: Pool[]
   /** Denoms along the way: [from, (QOR), to]. */

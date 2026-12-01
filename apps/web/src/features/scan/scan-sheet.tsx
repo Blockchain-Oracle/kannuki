@@ -92,7 +92,8 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
     6
   const symbolOf = (d: string) => tokens.data?.find((t) => t.denom === d)?.symbol ?? tokenIdentity(d).symbol
 
-  // Camera + scan loop.
+  // Camera + scan loop: started once; handle reads current state.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the camera starts once per page
   useEffect(() => {
     let stream: MediaStream | null = null
     let timer: ReturnType<typeof setInterval> | null = null
@@ -128,7 +129,6 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
       if (timer) clearInterval(timer)
       for (const t of stream?.getTracks() ?? []) t.stop()
     }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: start the camera once; handle reads current state
   }, [])
 
   function handle(raw: string) {
@@ -310,7 +310,6 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
       <SheetHeader title="Scan to pay" onClose={onClose} />
       <div className="flex flex-1 flex-col px-5 pb-8">
         <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-3xl bg-surface">
-          {/* biome-ignore lint/a11y/useMediaCaption: live camera preview, no audio */}
           <video
             ref={videoRef}
             playsInline

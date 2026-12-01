@@ -116,6 +116,7 @@ export function SwapSheet({
   const qorMain = held(QOR.denom).main
 
   // "to" as asked (by symbol or denom), else the first token with a route from "from".
+  // biome-ignore lint/correctness/useExhaustiveDependencies: decided once when the token list arrives
   useEffect(() => {
     if (to || !pools.data || !list.length) return
     const asked = initialTo?.toLowerCase()
