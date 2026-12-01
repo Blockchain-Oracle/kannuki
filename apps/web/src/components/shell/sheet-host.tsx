@@ -57,23 +57,21 @@ const TITLES: Record<string, string> = {
   notifications: 'Notifications',
 }
 
-/** Flows that sign something: in "Look around" they explain how to get a wallet of your own instead. */
+/**
+ * In "Look around", flows about this wallet's own secrets and ownership explain how to get a wallet instead. Every
+ * other flow can be explored up to its review; the signature itself is refused with the reason.
+ */
 const SIGNING = new Set<SheetName>([
-  'send',
-  'swap',
-  'scan',
-  'stake',
-  'vault',
-  'allowance',
-  'lock',
-  'phone',
   'backup',
   'reveal',
+  'lock',
+  'phone',
   'protect',
   'self-test',
   'accounts',
   'qorex',
   'add-funds',
+  'allowance',
 ])
 
 function LookOnly({ close }: { close: () => void }) {
