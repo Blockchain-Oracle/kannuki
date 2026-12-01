@@ -1,0 +1,29 @@
+node_modules/
+.pnpm-store/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.DS_Store
+*.log
+
+# Secrets and local state. Never commit these.
+.env
+.env.*
+!.env.example
+
+# Assistant working state, hackathon research and notes. Useful locally, not part of the product.
+.claude/
+.firecrawl/
+.21st/
+AGENTS.md
+CLAUDE.md
+context/
+refs/
+spike/
+
+# Foundry build output (dependencies in contracts/lib are vendored as git submodules or plain files).
+contracts/out/
+contracts/cache/
+contracts/broadcast/

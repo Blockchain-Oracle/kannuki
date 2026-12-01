@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - contracts
+
+# Native/binary builds are opt-in; anything not listed is denied.
+allowBuilds:
+  esbuild: true
+  sharp: false
+  unrs-resolver: false
+
+# Supply-chain rule: only releases at least two weeks old (minutes). Exceptions are listed below with a reason.
+minimumReleaseAge: 20160
+saveExact: true
+
+# One place for versions shared by the root and the app. Packages reference these with "catalog:".
+catalog:
+  typescript: 6.0.3
+  "@types/node": ^24.19.2
