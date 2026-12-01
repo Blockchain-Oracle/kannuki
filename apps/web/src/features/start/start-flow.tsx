@@ -36,7 +36,7 @@ type Step =
   | { name: 'words-check'; secrets: WalletSecrets }
   | { name: 'code'; secrets: WalletSecrets }
   | { name: 'restore' }
-  | { name: 'no-prf'; secrets?: WalletSecrets; backupSaved?: boolean }
+  | { name: 'no-prf'; secrets?: WalletSecrets; backupSaved?: boolean; cancelled?: boolean }
   | { name: 'setup'; account: UnifiedAccount }
   | { name: 'done'; hash: string | null }
 
@@ -69,7 +69,8 @@ export function StartFlow() {
       if (e instanceof PasskeyError && (e.kind === 'no-prf' || e.kind === 'unsupported')) {
         setStep({ name: 'no-prf', secrets, backupSaved })
       } else if (e instanceof PasskeyError && e.kind === 'cancelled') {
-        setError('Face ID was closed before the lock was made. Nothing was created; try again when ready.')
+        // Closed, or a browser with no passkey provider (it reports the same): never a dead end.
+        setStep({ name: 'no-prf', secrets, backupSaved, cancelled: true })
       } else {
         setError(e instanceof Error ? e.message : 'Something went wrong making the lock.')
       }
@@ -190,9 +191,13 @@ export function StartFlow() {
       typeof window !== 'undefined' ? `${window.location.origin}/start` : 'https://kannuki.xyz/start'
     return (
       <StartFrame>
-        <h1 className="text-[28px] font-semibold leading-tight">This browser can’t hold a Face ID lock</h1>
+        <h1 className="text-[28px] font-semibold leading-tight">
+          {step.cancelled ? 'Face ID didn’t finish' : 'This browser can’t hold a Face ID lock'}
+        </h1>
         <p className="mt-3 text-muted-foreground">
-          Safari, or Chrome with iCloud Keychain or Google Password Manager, can. Choose how to continue:
+          {step.cancelled
+            ? 'Nothing was created. Try again, or if this browser has no passkeys, choose another way:'
+            : 'Safari, or Chrome with iCloud Keychain or Google Password Manager, can. Choose how to continue:'}
         </p>
         <div className="mt-6 flex items-center gap-4 rounded-3xl bg-surface p-4">
           <Qr value={here} size={96} label="Open Kannuki on your phone" />
@@ -207,9 +212,20 @@ export function StartFlow() {
         </div>
         <div className="mt-auto space-y-3 pt-8">
           {error && <Notice tone="error">{error}</Notice>}
-          <PrimaryButton busy={busy} onClick={() => makeWallet('browser', step.secrets, step.backupSaved)}>
-            Lock it to this browser
-          </PrimaryButton>
+          {step.cancelled && (
+            <PrimaryButton busy={busy} onClick={() => makeWallet('passkey', step.secrets, step.backupSaved)}>
+              Try Face ID again
+            </PrimaryButton>
+          )}
+          {step.cancelled ? (
+            <SecondaryButton onClick={() => makeWallet('browser', step.secrets, step.backupSaved)}>
+              Lock it to this browser instead
+            </SecondaryButton>
+          ) : (
+            <PrimaryButton busy={busy} onClick={() => makeWallet('browser', step.secrets, step.backupSaved)}>
+              Lock it to this browser
+            </PrimaryButton>
+          )}
           <p className="text-center text-xs text-muted-foreground">
             Your 12 words alone still can’t move anything. You can add Face ID later in Security.
           </p>
