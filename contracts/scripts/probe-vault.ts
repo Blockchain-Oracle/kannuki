@@ -58,7 +58,10 @@ const acc = unifiedAccountFromSeed(hexToBytes(key), { recoveryCode: process.env.
 const pub = createPublicClient({ chain: diana, transport: http(EVM) })
 const wallet = createWalletClient({ account: privateKeyToAccount(key), chain: diana, transport: http(EVM) })
 
-async function native(messages: Parameters<EthNativeSigner['sign']>[0]['messages'], gas: number): Promise<string> {
+async function native(
+  messages: Parameters<EthNativeSigner['sign']>[0]['messages'],
+  gas: number,
+): Promise<string> {
   const body = (await fetch(`${REST}/cosmos/auth/v1beta1/accounts/${acc.cosmos}`).then((r) => r.json())) as {
     account: { base_account?: Record<string, string> } & Record<string, string>
   }
@@ -84,13 +87,26 @@ const dailyLimit = parseEther('0.05')
 const gas = 2_500_000n
 const maxFeePerGas = 250_000_000_000n
 
-let vault = (await pub.readContract({ address: factory, abi: factoryAbi, functionName: 'vaultOf', args: [acc.evm as `0x${string}`] })) as `0x${string}`
+let vault = (await pub.readContract({
+  address: factory,
+  abi: factoryAbi,
+  functionName: 'vaultOf',
+  args: [acc.evm as `0x${string}`],
+})) as `0x${string}`
 if (/^0x0{40}$/.test(vault)) {
   const before = await evmWindowStatus({ rest: REST, address: acc.cosmos })
   if (before.live) console.log(`closed old window: ${await native([closeEvmWindowMsg(acc.cosmos)], 250_000)}`)
   const maxValueUqor = deposit / 1_000_000_000_000n + (gas * maxFeePerGas) / 1_000_000_000_000n
   const opened = await native(
-    [openEvmWindowMsg({ sender: acc.cosmos, blocks: 60n, maxTxs: 1n, maxValue: maxValueUqor, allowedTargets: [factory] })],
+    [
+      openEvmWindowMsg({
+        sender: acc.cosmos,
+        blocks: 60n,
+        maxTxs: 1n,
+        maxValue: maxValueUqor,
+        allowedTargets: [factory],
+      }),
+    ],
     250_000,
   )
   console.log(`scoped window (factory only, 1 tx, 60 blocks): ${opened}`)
@@ -103,8 +119,15 @@ if (/^0x0{40}$/.test(vault)) {
     maxPriorityFeePerGas: 12_500_000_000n,
   })
   const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 60_000 })
-  console.log(`createVault under the scoped window: ${hash} status=${receipt.status} gasUsed=${receipt.gasUsed}`)
-  vault = (await pub.readContract({ address: factory, abi: factoryAbi, functionName: 'vaultOf', args: [acc.evm as `0x${string}`] })) as `0x${string}`
+  console.log(
+    `createVault under the scoped window: ${hash} status=${receipt.status} gasUsed=${receipt.gasUsed}`,
+  )
+  vault = (await pub.readContract({
+    address: factory,
+    abi: factoryAbi,
+    functionName: 'vaultOf',
+    args: [acc.evm as `0x${string}`],
+  })) as `0x${string}`
 }
 console.log(`vault: ${vault} balance=${await pub.getBalance({ address: vault })}`)
 
@@ -120,7 +143,11 @@ const message = (await pub.readContract({
 })) as `0x${string}`
 const signature = pqcSign(acc.pqc.secretKey, hexToBytes(message))
 const payload = hexToBytes(
-  encodeFunctionData({ abi: vaultAbi, functionName: 'withdraw', args: [acc.evm as `0x${string}`, amount, deadline, `0x${Buffer.from(signature).toString('hex')}`] }),
+  encodeFunctionData({
+    abi: vaultAbi,
+    functionName: 'withdraw',
+    args: [acc.evm as `0x${string}`, amount, deadline, `0x${Buffer.from(signature).toString('hex')}`],
+  }),
 )
 const call = msg.crossvm.crossVmCall({
   sender: acc.cosmos,
@@ -132,4 +159,6 @@ const call = msg.crossvm.crossVmCall({
   async: false,
 })
 console.log(`withdraw via cross-VM call (pqcVerify on chain): ${await native([call], 1_200_000)}`)
-console.log(`vault balance after: ${await pub.getBalance({ address: vault })} nonce=${await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'nonce' })}`)
+console.log(
+  `vault balance after: ${await pub.getBalance({ address: vault })} nonce=${await pub.readContract({ address: vault, abi: vaultAbi, functionName: 'nonce' })}`,
+)
