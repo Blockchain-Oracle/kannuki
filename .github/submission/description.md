@@ -1,0 +1,16 @@
+The most common way people lose a crypto wallet is a phished seed phrase: a fake "sync" page, a support DM, a poisoned download. The person types their 12 words, and the wallet is emptied.
+
+QoreChain asks every transaction for two signatures, a classical one and a post-quantum ML-DSA-87 one. But the chain's own wallet derives that second key from the same 12 words, so a phished phrase still gets both.
+
+Kannuki keeps the second key out of the words. It is made from 32 random bytes on your device, sealed behind your passkey (Face ID, Touch ID, Windows Hello or your phone), backed up by a separate code on paper, and registered on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (pqc 21, at CheckTx: no block, no fee).
+
+Try it at kannuki.xyz/rob-me: a protected wallet whose 12 words are printed on the page. Your browser signs real attacks with those words (send everything, change its lock, open an EVM window) and the chain refuses every one.
+
+Around that sits a complete everyday wallet:
+- Send (contacts, @handles, scan, IBC), receive with a QR or a request link, readable reviews and receipts with the chain's proof.
+- Swap on QoreChain's AMM (best route, two hops in one transaction, slippage, impact guard) and scan to pay, including paying a request in a token you don't hold with QOR.
+- Earn: staking with validators, staking-tier locks (+1.5/3/5%), and a savings vault whose every withdrawal is checked on chain by pqcVerify.
+- Security: test your protection with your own words, change lock (new second key for every account, resumable), reveal words, a daily allowance (small payments without Face ID, limits enforced by the chain), and phone approval (the second key lives on your phone; the laptop prepares, the phone approves).
+- Ask Kannuki: type or say "pay Mama 2 fUSD" in English, French, Turkish or Pidgin and the right screen opens filled in (Claude + an ElevenLabs voice agent). It never approves anything.
+
+Live on QoreChain testnet (qorechain-diana) at kannuki.xyz, with send, receive and stake on mainnet. Docs: kannuki.xyz/docs (and kannuki.xyz/llms-full.txt for AI-assisted review).
