@@ -33,15 +33,15 @@ export function TokenRow({
         <span className="flex items-center gap-1.5">
           <span className="truncate text-[15px] font-semibold">{token.name}</span>
           {chip && (
-            <span className="rounded-full bg-success-muted px-2 py-0.5 text-[11px] font-semibold text-success">
+            <span className="rounded-full bg-link-muted px-2 py-0.5 text-[11px] font-semibold text-link">
               {chip}
             </span>
           )}
         </span>
         <span
-          className={`block text-[13px] ${priceUsd === null ? 'text-muted-foreground' : up ? 'text-success' : 'text-error'}`}
+          className={`block text-[13px] ${token.testToken || changePct === null || changePct === undefined ? 'text-muted-foreground' : up ? 'text-success' : 'text-error'}`}
         >
-          {priceUsd === null ? 'Test token' : formatChange(changePct)}
+          {token.testToken ? 'Test token' : formatChange(changePct)}
         </span>
       </span>
       <span className="text-right">

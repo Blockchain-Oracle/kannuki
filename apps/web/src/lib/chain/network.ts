@@ -107,3 +107,6 @@ export function feeFor(gasLimit: number): { amount: { denom: string; amount: str
     gas: String(gasLimit),
   }
 }
+
+/** Kannuki's savings-vault factory (testnet), deployed with `forge create` (context: probes). */
+export const VAULT_FACTORY = '0x4aa36338cfd4467377bAF3ABC887d08F61c56a91' as const

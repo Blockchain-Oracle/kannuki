@@ -1,0 +1,99 @@
+'use client'
+
+import { useQueryClient } from '@tanstack/react-query'
+import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { GateMark } from '@/components/brand/gate-mark'
+import { SheetHeader } from '@/components/shell/sheet-header'
+import { Notice, PrimaryButton } from '@/features/start/ui'
+import { ensureProtected } from '@/lib/chain/protect'
+import { PasskeyError } from '@/lib/keys/passkey'
+import { qk } from '@/lib/queries'
+import { useWallet } from '@/lib/wallet/wallet-context'
+
+/** Register key two on chain (the account's first transaction): one Face ID prompt. */
+export function ProtectSheet({ onClose }: { onClose: () => void }) {
+  const { net, account, withActive } = useWallet()
+  const qc = useQueryClient()
+  const [state, setState] = useState<
+    'idle' | 'busy' | 'done' | 'needs-funds' | 'other' | 'error' | 'cancelled'
+  >('idle')
+  const [hash, setHash] = useState<string | null>(null)
+
+  async function protect() {
+    setState('busy')
+    try {
+      const result = await withActive((acct) => ensureProtected(net, acct))
+      if (result.state === 'protected') {
+        setHash(result.hash)
+        setState('done')
+      } else if (result.state === 'needs-funds') setState('needs-funds')
+      else if (result.state === 'other-key') setState('other')
+      else setState('error')
+    } catch (e) {
+      setState(e instanceof PasskeyError && e.kind === 'cancelled' ? 'cancelled' : 'error')
+    }
+    await qc.invalidateQueries({ queryKey: qk.keyTwo(net.id, account?.qor1 ?? '') })
+  }
+
+  return (
+    <>
+      <SheetHeader title="Protect this account" onClose={onClose} />
+      <div className="flex flex-1 flex-col px-5 pb-8">
+        {state === 'done' ? (
+          <div className="flex flex-col items-center pt-6 text-center">
+            <ShieldCheck className="size-12 text-success" />
+            <p className="mt-4 text-[22px] font-semibold">Protected</p>
+            <p className="mt-1 text-muted-foreground">
+              The chain now refuses anything signed with your 12 words alone.
+            </p>
+            {hash && (
+              <a
+                href={net.explorerTx(hash)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex items-center gap-1 font-mono text-xs text-link"
+              >
+                {hash.slice(0, 16)}… <ExternalLink className="size-3" />
+              </a>
+            )}
+          </div>
+        ) : (
+          <>
+            <GateMark className="size-12" />
+            <p className="mt-4 text-[17px]">
+              Register your second key on QoreChain. After this, every transaction needs your Face ID as well
+              as your 12 words.
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Fee about 0.04 QOR. This must be the account’s first transaction.
+            </p>
+          </>
+        )}
+        <div className="mt-auto space-y-3 pt-8">
+          {state === 'needs-funds' && (
+            <Notice tone="warning">
+              The account needs a little QOR for the fee first. Add funds, then try again.
+            </Notice>
+          )}
+          {state === 'other' && (
+            <Notice tone="error">
+              This account already has a different second key on chain. Its lock came from somewhere else.
+            </Notice>
+          )}
+          {state === 'cancelled' && <Notice tone="warning">Face ID was closed. Nothing was sent.</Notice>}
+          {state === 'error' && (
+            <Notice tone="error">The chain didn’t accept it. Nothing changed; try again.</Notice>
+          )}
+          {state === 'done' ? (
+            <PrimaryButton onClick={onClose}>Done</PrimaryButton>
+          ) : (
+            <PrimaryButton busy={state === 'busy'} onClick={protect}>
+              Protect with Face ID
+            </PrimaryButton>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}

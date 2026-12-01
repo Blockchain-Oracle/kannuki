@@ -32,7 +32,7 @@ export function AppHeader({
 }) {
   return (
     <header className="sticky top-0 z-20 border-b bg-background/95 px-4 pt-3 pb-3 backdrop-blur">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <button
             type="button"
@@ -42,10 +42,6 @@ export function AppHeader({
             <span className="truncate">{accountName}</span>
             <ChevronDown className="size-4 text-muted-foreground" />
           </button>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <AddressChip qor1={qor1} evm={evm} />
-            <ProtectedBadge protectedNow={protectedNow} />
-          </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <NetworkChip network={network} onClick={onNetwork} />
@@ -71,6 +67,10 @@ export function AppHeader({
             ) : null}
           </button>
         </div>
+      </div>
+      <div className="mt-1.5 flex items-center gap-1.5">
+        <AddressChip qor1={qor1} evm={evm} />
+        <ProtectedBadge protectedNow={protectedNow} />
       </div>
     </header>
   )

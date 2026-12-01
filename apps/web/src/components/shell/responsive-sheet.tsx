@@ -30,7 +30,7 @@ export function ResponsiveSheet({
         <SheetContent
           side="right"
           showCloseButton={false}
-          className="w-[440px] max-w-none gap-0 border-l bg-background p-0 sm:max-w-none [box-shadow:var(--sheet-shadow)]"
+          className="gap-0 border-l bg-background p-0 data-[side=right]:w-[440px] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none [box-shadow:var(--sheet-shadow)]"
         >
           <SheetTitle className="sr-only">{title}</SheetTitle>
           <SheetDescription className="sr-only">{description ?? title}</SheetDescription>

@@ -12,6 +12,8 @@ export interface StoredAccount {
   name: string
   qor1: string
   evm: string
+  /** Key two's public key (hex, public data): compared with the chain's record to show "Protected". */
+  pqPublicKeyHex: string
 }
 
 export interface StoredWallet {

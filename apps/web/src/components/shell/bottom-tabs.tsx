@@ -28,9 +28,9 @@ export function BottomTabs() {
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex flex-col items-center gap-1 py-2.5 text-xs font-medium transition-colors ${active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`flex flex-col items-center gap-1 py-2.5 text-xs font-medium transition-colors ${active ? 'font-semibold text-foreground' : 'text-faint hover:text-muted-foreground'}`}
               >
-                <Icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
+                <Icon className="size-[22px]" strokeWidth={active ? 2.4 : 1.75} />
                 {label}
               </Link>
             </li>

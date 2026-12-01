@@ -192,3 +192,117 @@ export async function txProof(net: Network, hash: string): Promise<TxProof | nul
     keyRegistered: r.events.some((e) => e.type === 'pqc_key_registered'),
   }
 }
+
+export interface HistoryItem {
+  hash: string
+  height: number
+  time: string
+  code: number
+  kind: 'sent' | 'received' | 'protected' | 'contract' | 'swap' | 'stake' | 'other'
+  /** Coins moved, base units, signed from the account's point of view. */
+  coins: { denom: string; amount: bigint }[]
+  counterparty: string | null
+  hybridVerified: boolean
+}
+
+interface TxSearchBody {
+  tx_responses?: {
+    txhash: string
+    height: string
+    timestamp: string
+    code: number
+    tx: { body: { messages: Record<string, unknown>[] } }
+    events: { type: string; attributes: { key: string; value: string }[] }[]
+  }[]
+}
+
+function parseItem(address: string, r: NonNullable<TxSearchBody['tx_responses']>[number]): HistoryItem {
+  const msg = r.tx.body.messages[0] ?? {}
+  const type = String(msg['@type'] ?? '')
+  const verified = r.events.some(
+    (e) =>
+      e.type === 'pqc_hybrid_verify' &&
+      e.attributes.some((a) => a.key === 'status' && a.value === 'verified'),
+  )
+  const base = {
+    hash: r.txhash,
+    height: Number(r.height),
+    time: r.timestamp,
+    code: r.code,
+    hybridVerified: verified,
+  }
+  if (type.endsWith('MsgSend')) {
+    const from = String(msg.from_address)
+    const out = from === address
+    const coins = ((msg.amount as { denom: string; amount: string }[]) ?? []).map((c) => ({
+      denom: c.denom,
+      amount: (out ? -1n : 1n) * BigInt(c.amount),
+    }))
+    return {
+      ...base,
+      kind: out ? 'sent' : 'received',
+      coins,
+      counterparty: out ? String(msg.to_address) : from,
+    }
+  }
+  if (type.includes('MsgRegisterPQCKey')) return { ...base, kind: 'protected', coins: [], counterparty: null }
+  if (type.includes('MsgCrossVMCall') || type.includes('MsgOpenEVMWindow'))
+    return { ...base, kind: 'contract', coins: [], counterparty: String(msg.target_contract ?? '') || null }
+  if (type.includes('amm')) return { ...base, kind: 'swap', coins: [], counterparty: null }
+  if (type.includes('staking') || type.includes('distribution'))
+    return { ...base, kind: 'stake', coins: [], counterparty: String(msg.validator_address ?? '') || null }
+  return { ...base, kind: 'other', coins: [], counterparty: null }
+}
+
+/** The account's transactions, newest first: what it signed and what it received. */
+export async function history(net: Network, address: string, limit = 25): Promise<HistoryItem[]> {
+  const q = (query: string) =>
+    restGet<TxSearchBody>(
+      net,
+      `/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(query)}&order_by=ORDER_BY_DESC&pagination.limit=${limit}`,
+    ).catch(() => ({ tx_responses: [] }) as TxSearchBody)
+  const [signed, received] = await Promise.all([
+    q(`message.sender='${address}'`),
+    q(`transfer.recipient='${address}'`),
+  ])
+  const seen = new Map<string, HistoryItem>()
+  for (const r of [...(signed.tx_responses ?? []), ...(received.tx_responses ?? [])]) {
+    if (!seen.has(r.txhash)) seen.set(r.txhash, parseItem(address, r))
+  }
+  return [...seen.values()].sort((a, b) => b.height - a.height).slice(0, limit)
+}
+
+/** QOR delegated to validators (base units) and unclaimed rewards. */
+export async function stakingSummary(
+  net: Network,
+  address: string,
+): Promise<{ staked: bigint; rewards: bigint }> {
+  const [del, rew] = await Promise.all([
+    restGet<{ delegation_responses: { balance: { amount: string } }[] }>(
+      net,
+      `/cosmos/staking/v1beta1/delegations/${address}`,
+    ).catch(() => ({ delegation_responses: [] })),
+    restGet<{ total: { denom: string; amount: string }[] }>(
+      net,
+      `/cosmos/distribution/v1beta1/delegators/${address}/rewards`,
+    ).catch(() => ({ total: [] })),
+  ])
+  const staked = del.delegation_responses.reduce((s, d) => s + BigInt(d.balance.amount), 0n)
+  const r = rew.total.find((t) => t.denom === 'uqor')
+  return { staked, rewards: r ? BigInt(r.amount.split('.')[0]) : 0n }
+}
+
+/** The account's savings vault (0x) and its balance in wei, or null when it has none. */
+export async function vaultOf(
+  net: Network,
+  ownerEvm: string,
+): Promise<{ address: string; balanceWei: bigint } | null> {
+  if (!net.testnetOnlyFeatures) return null
+  const { VAULT_FACTORY } = await import('./network')
+  const data = `0x0709df45${ownerEvm.toLowerCase().replace(/^0x/, '').padStart(64, '0')}`
+  const res = await evmRpc<string>(net, 'eth_call', [{ to: VAULT_FACTORY, data }, 'latest'])
+  const addr = `0x${res.slice(-40)}`
+  if (/^0x0{40}$/.test(addr)) return null
+  const bal = await evmRpc<string>(net, 'eth_getBalance', [addr, 'latest'])
+  return { address: addr, balanceWei: BigInt(bal) }
+}

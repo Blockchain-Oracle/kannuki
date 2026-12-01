@@ -1,0 +1,137 @@
+'use client'
+
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, KeyRound, ScanLine, X } from 'lucide-react'
+import { useState } from 'react'
+import { GateMark } from '@/components/brand/gate-mark'
+import { ActionTile } from '@/components/wallet/action-tile'
+import { HeroBalance } from '@/components/wallet/hero-balance'
+import { TokenRow } from '@/components/wallet/token-row'
+import { toUnits } from '@/lib/format'
+import { useBalances, usePrice, useProtection } from '@/lib/queries'
+import { tokenIdentity } from '@/lib/tokens'
+import { useSheets } from '@/lib/wallet/sheets'
+import { useWallet } from '@/lib/wallet/wallet-context'
+
+/** Home: the money, its protection, and every action one tap away (the reference's Home, in Kannuki's words). */
+export function Home() {
+  const { account, net, wallet } = useWallet()
+  const sheets = useSheets()
+  const balances = useBalances(net, account?.qor1, account?.evm)
+  const price = usePrice()
+  const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
+  const [hideBackupCard, setHideBackupCard] = useState(false)
+
+  const rows = (balances.data ?? []).map((b) => ({ ...b, total: b.main + b.evm }))
+  const qorUsd = price.data?.qor?.usd ?? null
+  const qor = rows.find((r) => r.denom === 'uqor')
+  const totalUsd = balances.data ? (qor && qorUsd !== null ? toUnits(qor.total, 6) * qorUsd : 0) : null
+  const empty = balances.data !== undefined && rows.every((r) => r.total === 0n)
+  const changePct = price.data?.qor?.changePct ?? null
+  const changeUsd =
+    totalUsd !== null && changePct !== null ? totalUsd - totalUsd / (1 + changePct / 100) : null
+
+  return (
+    <div className="space-y-6 px-4 py-6">
+      {balances.isError && (
+        <div className="rounded-2xl bg-error-muted px-4 py-3 text-sm font-medium text-error">
+          QoreChain isn’t answering right now.{' '}
+          {balances.data ? 'Showing the last balances we saw.' : 'Retrying…'}
+        </div>
+      )}
+      {protection.data === 'none' && !empty && (
+        <button
+          type="button"
+          onClick={() => sheets.open('protect')}
+          className="flex w-full items-center gap-3 rounded-3xl bg-warning-muted p-4 text-left"
+        >
+          <GateMark className="size-6 shrink-0 text-warning" barClassName="fill-warning/40" />
+          <span className="flex-1">
+            <span className="block font-semibold text-warning">Not protected yet</span>
+            <span className="block text-sm text-warning">
+              Your 12 words alone can still move this account.
+            </span>
+          </span>
+          <span className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+            Protect now
+          </span>
+        </button>
+      )}
+
+      {empty ? (
+        <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center">
+          <GateMark className="size-14" />
+          <h2 className="mt-4 text-[22px] font-semibold">Fund your wallet</h2>
+          <p className="mt-1 text-muted-foreground">Get test QOR to try everything, free.</p>
+          <button
+            type="button"
+            onClick={() => sheets.open('add-funds')}
+            className="mt-6 h-14 w-full rounded-full bg-primary text-[17px] font-semibold text-primary-foreground"
+          >
+            Add funds
+          </button>
+        </div>
+      ) : (
+        <HeroBalance
+          value={totalUsd}
+          changeUsd={changeUsd}
+          changePct={changePct}
+          loading={balances.isLoading || price.isLoading}
+        />
+      )}
+
+      <div className="grid grid-cols-4 gap-2">
+        <ActionTile label="Send" Icon={ArrowUpRight} disabled />
+        <ActionTile label="Receive" Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
+        <ActionTile label="Swap" Icon={ArrowLeftRight} disabled />
+        <ActionTile label="Scan" Icon={ScanLine} disabled />
+      </div>
+
+      {wallet && !wallet.backupSavedAt && !hideBackupCard && (
+        <div className="relative flex items-center gap-4 rounded-3xl border p-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2">
+            <KeyRound className="size-5" />
+          </span>
+          <button type="button" onClick={() => sheets.open('backup')} className="flex-1 text-left">
+            <span className="block font-semibold">Save your backup</span>
+            <span className="block text-sm text-muted-foreground">
+              Write down your 12 words and backup code. Mainnet needs it.
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Hide for now"
+            onClick={() => setHideBackupCard(true)}
+            className="self-start text-muted-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
+      <section>
+        <h2 className="px-2 pb-1 text-[15px] font-semibold">Tokens</h2>
+        {balances.isLoading ? (
+          <div className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface" />
+            ))}
+          </div>
+        ) : (
+          rows
+            .filter((r) => r.total > 0n || r.denom === 'uqor')
+            .map((r) => (
+              <TokenRow
+                key={r.denom}
+                token={tokenIdentity(r.denom, r.symbol)}
+                amount={r.total}
+                decimals={r.decimals}
+                priceUsd={r.denom === 'uqor' ? qorUsd : null}
+                changePct={r.denom === 'uqor' ? changePct : null}
+                onClick={() => sheets.open('asset', { denom: r.denom })}
+              />
+            ))
+        )}
+      </section>
+    </div>
+  )
+}

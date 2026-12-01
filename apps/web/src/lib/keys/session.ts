@@ -8,6 +8,10 @@ import { assertLock, createLock } from './passkey'
 import { kekFromPrf, type LockMeta, newBrowserKek, newSalt, seal, unseal } from './seal'
 import { type StoredWallet, saveWallet } from './store'
 
+export function toHex(bytes: Uint8Array): string {
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 export async function openSecrets(wallet: StoredWallet): Promise<WalletSecrets> {
   const lock = wallet.lock
   if (lock.kind === 'passkey') {
@@ -47,9 +51,12 @@ export async function createWallet(opts: {
   lock: 'passkey' | 'browser'
   network: NetworkId
   label?: string
-  restore?: WalletSecrets
+  /** Secrets made earlier (step-by-step setup) or typed in (restore). */
+  secrets?: WalletSecrets
+  /** The 12 words and backup code were shown and checked (or typed in). */
+  backupSaved?: boolean
 }): Promise<NewWallet> {
-  const secrets = opts.restore ?? newWalletSecrets()
+  const secrets = opts.secrets ?? newWalletSecrets()
   let meta: LockMeta
   let kek: CryptoKey
   let browserKey: CryptoKey | undefined
@@ -69,10 +76,18 @@ export async function createWallet(opts: {
     createdAt: new Date().toISOString(),
     lock: await seal(secrets, kek, meta),
     browserKey,
-    accounts: [{ index: 0, name: 'Account 1', qor1: account.cosmos, evm: account.evm }],
+    accounts: [
+      {
+        index: 0,
+        name: 'Account 1',
+        qor1: account.cosmos,
+        evm: account.evm,
+        pqPublicKeyHex: toHex(account.pqc.publicKey),
+      },
+    ],
     activeIndex: 0,
     network: opts.network,
-    backupSavedAt: opts.restore ? new Date().toISOString() : undefined,
+    backupSavedAt: opts.backupSaved ? new Date().toISOString() : undefined,
   }
   await saveWallet(wallet)
   return { wallet, secrets, account }

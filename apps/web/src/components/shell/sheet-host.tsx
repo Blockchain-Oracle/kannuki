@@ -1,0 +1,41 @@
+'use client'
+
+import { AccountsSheet } from '@/features/accounts/accounts-sheet'
+import { AssetSheet } from '@/features/asset/asset-sheet'
+import { AddFundsSheet } from '@/features/home/add-funds-sheet'
+import { NetworkSheet } from '@/features/network/network-sheet'
+import { ReceiveSheet } from '@/features/receive/receive-sheet'
+import { BackupSheet } from '@/features/security/backup-sheet'
+import { ProtectSheet } from '@/features/security/protect-sheet'
+import { useSheets } from '@/lib/wallet/sheets'
+import { ResponsiveSheet } from './responsive-sheet'
+
+const TITLES: Record<string, string> = {
+  receive: 'Receive',
+  'add-funds': 'Add funds',
+  accounts: 'Accounts',
+  network: 'Network',
+  asset: 'Asset',
+  backup: 'Save your backup',
+  protect: 'Protect this account',
+}
+
+/** Renders whichever sheet is open (one at a time). */
+export function SheetHost() {
+  const { name, params, close } = useSheets()
+  return (
+    <ResponsiveSheet
+      open={name !== null}
+      onOpenChange={(o) => !o && close()}
+      title={name ? TITLES[name] : 'Sheet'}
+    >
+      {name === 'receive' && <ReceiveSheet onClose={close} />}
+      {name === 'add-funds' && <AddFundsSheet onClose={close} />}
+      {name === 'accounts' && <AccountsSheet onClose={close} />}
+      {name === 'network' && <NetworkSheet onClose={close} />}
+      {name === 'asset' && <AssetSheet denom={params.denom ?? 'uqor'} onClose={close} />}
+      {name === 'backup' && <BackupSheet onClose={close} />}
+      {name === 'protect' && <ProtectSheet onClose={close} />}
+    </ResponsiveSheet>
+  )
+}

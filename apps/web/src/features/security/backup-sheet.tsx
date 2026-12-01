@@ -1,0 +1,108 @@
+'use client'
+
+import { KeyRound } from 'lucide-react'
+import { useState } from 'react'
+import { SheetHeader } from '@/components/shell/sheet-header'
+import { Notice, PrimaryButton } from '@/features/start/ui'
+import type { WalletSecrets } from '@/lib/chain/account'
+import { PasskeyError } from '@/lib/keys/passkey'
+import { openSecrets } from '@/lib/keys/session'
+import { useWallet } from '@/lib/wallet/wallet-context'
+
+/** Show the 12 words and backup code (behind Face ID), check one group, and mark the backup saved. */
+export function BackupSheet({ onClose }: { onClose: () => void }) {
+  const { wallet, update } = useWallet()
+  const [secrets, setSecrets] = useState<WalletSecrets | null>(null)
+  const [check, setCheck] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function reveal() {
+    if (!wallet) return
+    setBusy(true)
+    setError(null)
+    try {
+      setSecrets(await openSecrets(wallet))
+    } catch (e) {
+      setError(
+        e instanceof PasskeyError && e.kind === 'cancelled' ? 'Face ID was closed.' : 'The lock didn’t open.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const groups = secrets?.backupCode.split('-') ?? []
+  const last = groups[groups.length - 1] ?? ''
+  const ok = Boolean(secrets) && check.trim().toUpperCase() === last
+
+  return (
+    <>
+      <SheetHeader
+        title="Save your backup"
+        onClose={() => {
+          setSecrets(null)
+          onClose()
+        }}
+      />
+      <div className="flex flex-1 flex-col px-5 pb-8">
+        {!secrets ? (
+          <>
+            <KeyRound className="size-10" />
+            <p className="mt-4 text-[17px]">
+              Write down your 12 words and your backup code, and keep them in different places. Together they
+              restore this wallet on any device.
+            </p>
+          </>
+        ) : (
+          <>
+            <ol className="grid grid-cols-3 gap-2">
+              {secrets.mnemonic.split(' ').map((w, i) => (
+                <li // biome-ignore lint/suspicious/noArrayIndexKey: the 12 words are a fixed, ordered list (a word can repeat)
+                  key={`${i}-${w}`}
+                  className="rounded-xl bg-surface px-3 py-2.5 text-[15px]"
+                >
+                  <span className="mr-1.5 text-muted-foreground tabular">{i + 1}</span>
+                  {w}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 text-sm text-muted-foreground">Backup code</p>
+            <p className="mt-1 rounded-2xl bg-surface p-4 font-mono text-[15px] break-all">
+              {secrets.backupCode}
+            </p>
+            <label className="mt-4 block">
+              <span className="text-sm text-muted-foreground">Type the backup code’s last group</span>
+              <input
+                value={check}
+                onChange={(e) => setCheck(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                className="mt-1 h-12 w-full rounded-xl bg-surface px-4 font-mono text-[17px] outline-none focus:ring-2 focus:ring-ring"
+              />
+            </label>
+          </>
+        )}
+        <div className="mt-auto space-y-3 pt-8">
+          {error && <Notice tone="error">{error}</Notice>}
+          {!secrets ? (
+            <PrimaryButton busy={busy} onClick={reveal}>
+              Show with Face ID
+            </PrimaryButton>
+          ) : (
+            <PrimaryButton
+              disabled={!ok}
+              onClick={async () => {
+                await update({ backupSavedAt: new Date().toISOString() })
+                setSecrets(null)
+                onClose()
+              }}
+            >
+              I saved them
+            </PrimaryButton>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}

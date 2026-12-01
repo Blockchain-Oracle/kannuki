@@ -79,7 +79,7 @@ export function Gallery() {
               decimals={6}
               priceUsd={0.0412}
               changePct={3.85}
-              chip="Stake"
+              chip="Earn"
             />
             <TokenRow token={tokenIdentity(FUSD)} amount={40_399313n} decimals={6} priceUsd={null} />
             <TokenRow
