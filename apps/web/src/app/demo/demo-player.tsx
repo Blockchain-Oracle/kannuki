@@ -4,8 +4,8 @@ import { ArrowUpRight, Play } from 'lucide-react'
 /** The demo video and its chapters: a chapter plays the video from that moment; its arrow opens the real page. */
 import type { Route } from 'next'
 import Link from 'next/link'
-import { useRef } from 'react'
-import { DEMO_FILE, DEMO_POSTER, DEMO_YOUTUBE_ID } from '@/lib/demo'
+import { useEffect, useRef, useState } from 'react'
+import { DEMO_FILE, DEMO_FILE_PHONE, DEMO_POSTER, DEMO_POSTER_PHONE, DEMO_YOUTUBE_ID } from '@/lib/demo'
 
 export interface Step {
   at: string
@@ -20,9 +20,14 @@ const seconds = (at: string) => {
 
 export function DemoPlayer({ steps }: { steps: Step[] }) {
   const video = useRef<HTMLVideoElement>(null)
+  // Phones get the cut recorded at phone width; it's tall, so it sits in a narrower frame.
+  const [phone, setPhone] = useState(false)
+  useEffect(() => setPhone(window.matchMedia('(max-width: 640px)').matches), [])
   return (
     <>
-      <div className="mt-8 aspect-video w-full overflow-hidden rounded-3xl border bg-black">
+      <div
+        className={`mt-8 w-full overflow-hidden rounded-3xl border bg-black ${phone && !DEMO_YOUTUBE_ID ? 'mx-auto aspect-[780/1848] max-w-[360px]' : 'aspect-video'}`}
+      >
         {DEMO_YOUTUBE_ID ? (
           <iframe
             className="size-full"
@@ -36,8 +41,9 @@ export function DemoPlayer({ steps }: { steps: Step[] }) {
           <video
             ref={video}
             className="size-full"
-            src={DEMO_FILE}
-            poster={DEMO_POSTER}
+            key={phone ? 'phone' : 'wide'}
+            src={phone ? DEMO_FILE_PHONE : DEMO_FILE}
+            poster={phone ? DEMO_POSTER_PHONE : DEMO_POSTER}
             controls
             playsInline
             preload="metadata"
