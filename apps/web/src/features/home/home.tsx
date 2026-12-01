@@ -80,7 +80,7 @@ export function Home() {
       )}
 
       <div className="grid grid-cols-4 gap-2">
-        <ActionTile label="Send" Icon={ArrowUpRight} disabled />
+        <ActionTile label="Send" Icon={ArrowUpRight} onClick={() => sheets.open('send')} disabled={empty} />
         <ActionTile label="Receive" Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
         <ActionTile label="Swap" Icon={ArrowLeftRight} disabled />
         <ActionTile label="Scan" Icon={ScanLine} disabled />

@@ -13,6 +13,7 @@ export type SheetName =
   | 'protect'
   | 'qorex'
   | 'self-test'
+  | 'send'
 
 interface SheetState {
   name: SheetName | null

@@ -9,6 +9,7 @@ import { ReceiveSheet } from '@/features/receive/receive-sheet'
 import { BackupSheet } from '@/features/security/backup-sheet'
 import { ProtectSheet } from '@/features/security/protect-sheet'
 import { SelfTestSheet } from '@/features/security/self-test-sheet'
+import { SendSheet } from '@/features/send/send-sheet'
 import { useSheets } from '@/lib/wallet/sheets'
 import { ResponsiveSheet } from './responsive-sheet'
 
@@ -22,6 +23,7 @@ const TITLES: Record<string, string> = {
   protect: 'Protect this account',
   qorex: 'Bring funds from QoreX',
   'self-test': 'Test your protection',
+  send: 'Send',
 }
 
 /** Renders whichever sheet is open (one at a time). */
@@ -42,6 +44,7 @@ export function SheetHost() {
       {name === 'protect' && <ProtectSheet onClose={close} />}
       {name === 'qorex' && <QorexSheet onClose={close} />}
       {name === 'self-test' && <SelfTestSheet onClose={close} />}
+      {name === 'send' && <SendSheet denom={params.denom} onClose={close} />}
     </ResponsiveSheet>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDownLeft, ExternalLink } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { PriceChart } from '@/components/wallet/price-chart'
@@ -83,13 +83,23 @@ export function AssetSheet({ denom, onClose }: { denom: string; onClose: () => v
           </div>
         </section>
 
-        <button
-          type="button"
-          onClick={() => sheets.open('receive')}
-          className="flex h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl bg-surface text-[15px] font-medium hover:bg-surface-2"
-        >
-          <ArrowDownLeft className="size-5" strokeWidth={1.75} /> Receive
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => sheets.open('send', { denom })}
+            disabled={total === 0n}
+            className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-surface text-[15px] font-medium hover:bg-surface-2 disabled:opacity-40"
+          >
+            <ArrowUpRight className="size-5" strokeWidth={1.75} /> Send
+          </button>
+          <button
+            type="button"
+            onClick={() => sheets.open('receive')}
+            className="flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-surface text-[15px] font-medium hover:bg-surface-2"
+          >
+            <ArrowDownLeft className="size-5" strokeWidth={1.75} /> Receive
+          </button>
+        </div>
 
         <section>
           <h3 className="text-[15px] font-semibold">Token details</h3>
