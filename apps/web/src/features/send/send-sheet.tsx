@@ -10,6 +10,7 @@ import { ArrowUpDown, Check, ExternalLink, ShieldCheck, ShieldX, UserPlus } from
 import { useEffect, useMemo, useState } from 'react'
 import { FundArt } from '@/components/brand/fund-art'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ReviewDetails } from '@/components/wallet/review-details'
 import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
@@ -488,6 +489,21 @@ export function SendSheet({
               </span>
             </div>
           </div>
+          {!useAllowance && (
+            <ReviewDetails
+              gas={gas}
+              lines={[
+                ...(needsConvert > 0n
+                  ? [
+                      `Move ${formatAmount(needsConvert, decimals)} ${token.symbol} from the EVM side to the main side`,
+                    ]
+                  : []),
+                recipient.kind === 'ibc'
+                  ? `Send ${amountLabel} to ${shortAddress(recipient.address)} on ${recipient.chain} (IBC ${recipient.channel})`
+                  : `Send ${amountLabel} to ${shortAddress(recipient.qor1)}`,
+              ]}
+            />
+          )}
           {useAllowance ? (
             <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
               <ShieldCheck className="size-4 text-success" /> From your daily allowance:{' '}

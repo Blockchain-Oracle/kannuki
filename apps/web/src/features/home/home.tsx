@@ -11,14 +11,16 @@ import { TokenRow } from '@/components/wallet/token-row'
 import { vaultOf } from '@/lib/chain/reads'
 import { formatAmount, toUnits } from '@/lib/format'
 import { useT } from '@/lib/i18n'
+import { usePrefs } from '@/lib/prefs'
 import { useBalances, usePrice, useProtection } from '@/lib/queries'
-import { tokenIdentity } from '@/lib/tokens'
+import { isTestToken, tokenIdentity } from '@/lib/tokens'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Home: the money, its protection, and every action one tap away (the reference's Home, in Kannuki's words). */
 export function Home() {
   const { account, net, wallet } = useWallet()
+  const [prefs] = usePrefs()
   const sheets = useSheets()
   const t = useT()
   const balances = useBalances(net, account?.qor1, account?.evm)
@@ -148,7 +150,8 @@ export function Home() {
           </div>
         ) : (
           rows
-            .filter((r) => r.total > 0n || r.denom === 'uqor')
+            .filter((r) => r.denom === 'uqor' || r.total > 0n || prefs.showEmptyTokens)
+            .filter((r) => prefs.showTestTokens || !isTestToken(r.denom))
             .map((r) => (
               <TokenRow
                 key={r.denom}

@@ -11,6 +11,40 @@ import { deleteWallet } from '@/lib/keys/store'
 import { CURRENCIES, LANGUAGES, usePrefs } from '@/lib/prefs'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
+function Toggle({
+  label,
+  sub,
+  on,
+  onChange,
+}: {
+  label: string
+  sub?: string
+  on: boolean
+  onChange: (v: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="flex w-full items-center gap-4 rounded-2xl bg-surface p-4 text-left"
+    >
+      <span className="flex-1">
+        <span className="block font-semibold">{label}</span>
+        {sub && <span className="block text-sm text-muted-foreground">{sub}</span>}
+      </span>
+      <span
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-primary' : 'bg-surface-2'}`}
+      >
+        <span
+          className={`absolute top-1 size-5 rounded-full bg-background shadow transition-transform ${on ? 'translate-x-6' : 'translate-x-1'}`}
+        />
+      </span>
+    </button>
+  )
+}
+
 /** Settings: appearance, and removing this wallet from this browser (two steps; the chain keeps the money). */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { theme, setTheme } = useTheme()
@@ -96,6 +130,46 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 {bps / 100}%
               </button>
             ))}
+          </div>
+        </section>
+        <section>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Security</h3>
+          <div className="mt-2">
+            <Toggle
+              label={wallet?.lock.kind === 'browser' ? 'Lock the wallet on open' : 'Ask Face ID to open'}
+              sub="Balances are public on QoreChain anyway; this keeps them off a shared screen."
+              on={prefs.lockOnOpen}
+              onChange={(v) => setPrefs({ lockOnOpen: v })}
+            />
+          </div>
+        </section>
+        <section>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Assets</h3>
+          <div className="mt-2 space-y-2">
+            <Toggle
+              label="Show tokens with no balance"
+              on={prefs.showEmptyTokens}
+              onChange={(v) => setPrefs({ showEmptyTokens: v })}
+            />
+            <Toggle
+              label="Show test tokens"
+              sub="fUSD, fETH and fBTC from the Developer Fest"
+              on={prefs.showTestTokens}
+              onChange={(v) => setPrefs({ showTestTokens: v })}
+            />
+          </div>
+        </section>
+        <section>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Transactions
+          </h3>
+          <div className="mt-2">
+            <Toggle
+              label="Open details on every review"
+              sub="Sequence, gas, both signatures and every message, as the chain gets them"
+              on={prefs.showDetails}
+              onChange={(v) => setPrefs({ showDetails: v })}
+            />
           </div>
         </section>
         <section>

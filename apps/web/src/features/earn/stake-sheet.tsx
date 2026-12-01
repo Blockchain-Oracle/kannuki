@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ExternalLink, ShieldX } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ReviewDetails } from '@/components/wallet/review-details'
 import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
@@ -314,6 +315,7 @@ export function StakeSheet({
             {mode === 'move' && <Row label="Wait" value="None: it keeps earning" />}
             <Row label="Network fee" value={`${formatAmount(fee, 6)} QOR`} />
           </div>
+          {built && <ReviewDetails gas={built.gas} msgs={built.msgs} />}
           {lock > 0 && apr.data && (
             <p className="mt-3 text-sm text-muted-foreground">
               Unlocking early costs {(apr.data.earlyPenaltyBps / 100).toFixed(0)}% of the locked stake and the

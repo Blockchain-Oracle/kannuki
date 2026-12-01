@@ -44,3 +44,8 @@ export function tokenIdentity(denom: string, fallbackSymbol?: string, ibcBase?: 
   const sym = fallbackSymbol ?? denom.split('/').pop() ?? denom
   return { symbol: sym.toUpperCase().slice(0, 8), name: sym, logo: null, testToken: true }
 }
+
+/** The Developer Fest's test tokens (fUSD, fETH, fBTC), on either side. */
+export function isTestToken(denom: string): boolean {
+  return FEST_TOKENS.some((t) => `erc20:${t.address}`.toLowerCase() === denom.toLowerCase())
+}

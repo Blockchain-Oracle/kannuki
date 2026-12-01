@@ -21,6 +21,13 @@ function amount(c: Coin | undefined): string {
   return `${c.amount} ${c.denom.length > 16 ? `${c.denom.slice(0, 14)}…` : c.denom}`
 }
 
+/** The same sentences for messages not yet signed (the review's details), from their encoded bytes. */
+export function describeMsgs(msgs: { typeUrl: string; value: unknown }[]): string[] {
+  const reg = registry()
+  const body = TxBody.fromPartial({ messages: msgs.map((m) => reg.encodeAsAny(m)) })
+  return describeBody(TxBody.encode(body).finish())
+}
+
 export function describeBody(b0: Uint8Array): string[] {
   const body = TxBody.decode(b0)
   const reg = registry()

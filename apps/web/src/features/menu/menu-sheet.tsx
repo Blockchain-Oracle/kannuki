@@ -8,15 +8,18 @@ import {
   HelpCircle,
   LifeBuoy,
   type Lock,
+  Lock as LockIcon,
   Network,
   Settings,
   ShieldAlert,
   Smartphone,
 } from 'lucide-react'
 import Link from 'next/link'
+import { lockNow } from '@/components/shell/lock-gate'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { useNotices } from '@/features/notifications/notices'
 import { useT } from '@/lib/i18n'
+import { usePrefs } from '@/lib/prefs'
 import type { SheetName } from '@/lib/wallet/sheets'
 import { useSheets } from '@/lib/wallet/sheets'
 
@@ -63,6 +66,7 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
   const go = (n: SheetName) => () => sheets.open(n)
   const { unseen } = useNotices()
   const t = useT()
+  const [prefs] = usePrefs()
   return (
     <>
       <SheetHeader title={t('menu.title')} onClose={onClose} />
@@ -90,6 +94,16 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
         </p>
         <Item Icon={Settings} label={t('menu.settings')} onClick={go('settings')} />
         <Item Icon={LifeBuoy} label={t('menu.support')} onClick={go('support')} />
+        {prefs.lockOnOpen && (
+          <Item
+            Icon={LockIcon}
+            label="Lock"
+            onClick={() => {
+              onClose()
+              lockNow()
+            }}
+          />
+        )}
       </div>
     </>
   )

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ReviewDetails } from '@/components/wallet/review-details'
 import { TestnetOnly } from '@/components/wallet/testnet-only'
 import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
@@ -419,6 +420,18 @@ export function SwapSheet({
               side first, in the same approval.
             </p>
           )}
+          <ReviewDetails
+            gas={gasEstimate}
+            lines={[
+              ...(from.startsWith('erc20:') && q.amountIn > bal.main
+                ? [`Move ${fromToken.symbol} from the EVM side to the main side`]
+                : []),
+              ...q.route.map(
+                (p, i) =>
+                  `Swap ${tokenIdentity(q.path[i] ?? '').symbol} → ${tokenIdentity(q.path[i + 1] ?? '').symbol} on pool ${p.id}${i === q.route.length - 1 ? `, at least ${formatAmount(minOut, toToken.decimals)} ${toToken.symbol}` : ''}`,
+              ),
+            ]}
+          />
           <div className="mt-auto space-y-3 pt-8">
             {error && <Notice tone="warning">{error}</Notice>}
             {step === 'approving' && <p className="text-center text-sm text-muted-foreground">{phase}</p>}

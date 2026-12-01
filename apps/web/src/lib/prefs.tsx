@@ -13,6 +13,14 @@ export interface Prefs {
   currency: Currency
   language: Language
   slippageBps: number
+  /** Home lists tokens with no balance too (QOR always shows). */
+  showEmptyTokens: boolean
+  /** Home lists the fest's test tokens (fUSD, fETH, fBTC). */
+  showTestTokens: boolean
+  /** Ask for Face ID (or the browser lock) before showing the wallet. Off by default: balances are public on chain. */
+  lockOnOpen: boolean
+  /** Reviews open with their technical details (sequence, gas, signatures, messages). */
+  showDetails: boolean
 }
 
 export const CURRENCIES: { code: Currency; name: string }[] = [
@@ -30,7 +38,15 @@ export const LANGUAGES: { code: Language; name: string }[] = [
 ]
 
 const KEY = 'kannuki:prefs'
-const DEFAULTS: Prefs = { currency: 'USD', language: 'en', slippageBps: 50 }
+const DEFAULTS: Prefs = {
+  currency: 'USD',
+  language: 'en',
+  slippageBps: 50,
+  showEmptyTokens: false,
+  showTestTokens: true,
+  lockOnOpen: false,
+  showDetails: false,
+}
 const subscribers = new Set<() => void>()
 let snapshot: Prefs | null = null
 

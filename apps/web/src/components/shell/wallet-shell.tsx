@@ -11,6 +11,7 @@ import { MODAL_SHEETS, SheetProvider, useSheets } from '@/lib/wallet/sheets'
 import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { AppHeader } from './app-header'
 import { BottomTabs } from './bottom-tabs'
+import { LockGate } from './lock-gate'
 import { PhoneBanner } from './phone-banner'
 import { SheetModal, SheetPage } from './sheet-host'
 
@@ -146,10 +147,12 @@ export function WalletShell({ children }: { children: ReactNode }) {
     )
   }
   return (
-    <SheetProvider>
-      <VoiceProvider>
-        <Frame>{children}</Frame>
-      </VoiceProvider>
-    </SheetProvider>
+    <LockGate>
+      <SheetProvider>
+        <VoiceProvider>
+          <Frame>{children}</Frame>
+        </VoiceProvider>
+      </SheetProvider>
+    </LockGate>
   )
 }
