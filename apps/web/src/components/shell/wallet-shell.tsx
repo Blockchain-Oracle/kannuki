@@ -56,7 +56,18 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col lg:max-w-[820px]">
       {/* Wide screens: the brand on top and a wide column, as the reference's expanded view (not its narrow panel). */}
-      <Link href="/app" aria-label="Kannuki home" className="hidden justify-center pt-8 pb-5 lg:flex">
+      <Link
+        href="/app"
+        aria-label="Kannuki home"
+        onClick={(e) => {
+          // Same path, so a router push wouldn't close an open flow: close it (back) instead of stacking entries.
+          if (sheets.name && window.location.pathname === '/app') {
+            e.preventDefault()
+            sheets.close()
+          }
+        }}
+        className="hidden justify-center pt-8 pb-5 lg:flex"
+      >
         <Logo size="lg" />
       </Link>
       {page ? (
