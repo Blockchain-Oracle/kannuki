@@ -154,7 +154,7 @@ function Content({
     case 'install':
       return <InstallSheet onClose={close} />
     case 'contacts':
-      return <ContactsSheet onClose={close} />
+      return <ContactsSheet address={params.address} onClose={close} />
     case 'command':
       return <CommandSheet onClose={close} />
     case 'lock':
@@ -166,7 +166,7 @@ function Content({
     case 'swap':
       return <SwapSheet from={params.from} to={params.to} amount={params.amount} onClose={close} />
     case 'scan':
-      return <ScanSheet onClose={close} />
+      return <ScanSheet forContact={params.for === 'contact'} onClose={close} />
     case 'notifications':
       return <NotificationsSheet onClose={close} />
     case 'phone':

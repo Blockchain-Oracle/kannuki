@@ -104,13 +104,13 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Contacts on this device. */
-export function ContactsSheet({ onClose }: { onClose: () => void }) {
+export function ContactsSheet({ onClose, address: scanned }: { onClose: () => void; address?: string }) {
   const qc = useQueryClient()
   const sheets = useSheets()
   const q = useQuery({ queryKey: ['contacts'], queryFn: listContacts })
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(Boolean(scanned))
   const [name, setName] = useState('')
-  const [address, setAddress] = useState('')
+  const [address, setAddress] = useState(scanned ?? '')
   const parsed = parseRecipient(address)
   const target =
     parsed.ok === true
@@ -205,15 +205,24 @@ export function ContactsSheet({ onClose }: { onClose: () => void }) {
               />
             </label>
             {!address && (
-              <button
-                type="button"
-                onClick={async () =>
-                  setAddress((await navigator.clipboard.readText().catch(() => '')).trim())
-                }
-                className="-mt-12 mr-2 ml-auto block h-8 rounded-full bg-surface-2 px-3 text-xs font-semibold"
-              >
-                Paste
-              </button>
+              <div className="-mt-12 mr-2 ml-auto flex w-fit gap-1">
+                <button
+                  type="button"
+                  onClick={async () =>
+                    setAddress((await navigator.clipboard.readText().catch(() => '')).trim())
+                  }
+                  className="h-8 rounded-full bg-surface-2 px-3 text-xs font-semibold"
+                >
+                  Paste
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sheets.open('scan', { for: 'contact' })}
+                  className="h-8 rounded-full bg-surface-2 px-3 text-xs font-semibold"
+                >
+                  Scan
+                </button>
+              </div>
             )}
             {problem && <p className="text-sm text-error">{problem} Paste a qor1… or 0x… address.</p>}
             <div className="flex gap-2">

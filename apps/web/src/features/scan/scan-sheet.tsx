@@ -53,7 +53,7 @@ async function makeDetector(): Promise<Detector> {
 
 type CameraState = 'starting' | 'scanning' | 'denied' | 'none'
 
-export function ScanSheet({ onClose }: { onClose: () => void }) {
+export function ScanSheet({ onClose, forContact }: { onClose: () => void; forContact?: boolean }) {
   const { net, account, withActive } = useWallet()
   const withLock = useWithLock()
   const sheets = useSheets()
@@ -135,8 +135,11 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
     const r = readPaymentCode(raw)
     if (!r) return setInvalid(raw.length > 80 ? `${raw.slice(0, 80)}…` : raw)
     setInvalid(null)
-    const contact = contacts.data?.find((c) => c.address === r.to)
-    void contact
+    // Scanning for a contact's address: hand it back to the contact form instead of starting a payment.
+    if (forContact) {
+      sheets.open('contacts', { address: r.to })
+      return
+    }
     const denom = r.denom
     const amount = r.amount && denom ? parseAmount(r.amount, decimalsOf(denom)) : null
     // A request in a token you don't have enough of, payable with QOR through a pool: offer to pay with QOR.
@@ -307,7 +310,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
   // ---------------------------------------------------------------- scanner
   return (
     <>
-      <SheetHeader title="Scan to pay" onClose={onClose} />
+      <SheetHeader title={forContact ? 'Scan an address' : 'Scan to pay'} onClose={onClose} />
       <div className="flex flex-1 flex-col px-5 pb-8">
         <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-3xl bg-surface">
           <video
