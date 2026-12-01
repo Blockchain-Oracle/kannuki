@@ -4,11 +4,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Layers, PiggyBank } from 'lucide-react'
 import { stakingSummary, vaultOf } from '@/lib/chain/reads'
 import { formatAmount } from '@/lib/format'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Earn: QOR staked with validators, and the savings vault (24 h wait on big withdrawals). */
 export function Earn() {
   const { net, account } = useWallet()
+  const sheets = useSheets()
   const staking = useQuery({
     queryKey: ['staking', net.id, account?.qor1],
     queryFn: () => stakingSummary(net, account?.qor1 ?? ''),

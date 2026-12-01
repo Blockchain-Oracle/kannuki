@@ -2,6 +2,7 @@
 
 import { AccountsSheet } from '@/features/accounts/accounts-sheet'
 import { AssetSheet } from '@/features/asset/asset-sheet'
+import { VaultSheet } from '@/features/earn/vault-sheet'
 import { AddFundsSheet } from '@/features/home/add-funds-sheet'
 import { QorexSheet } from '@/features/home/qorex-sheet'
 import { NetworkSheet } from '@/features/network/network-sheet'
@@ -24,6 +25,7 @@ const TITLES: Record<string, string> = {
   qorex: 'Bring funds from QoreX',
   'self-test': 'Test your protection',
   send: 'Send',
+  vault: 'Savings vault',
 }
 
 /** Renders whichever sheet is open (one at a time). */
@@ -45,6 +47,7 @@ export function SheetHost() {
       {name === 'qorex' && <QorexSheet onClose={close} />}
       {name === 'self-test' && <SelfTestSheet onClose={close} />}
       {name === 'send' && <SendSheet denom={params.denom} onClose={close} />}
+      {name === 'vault' && <VaultSheet onClose={close} />}
     </ResponsiveSheet>
   )
 }

@@ -14,6 +14,7 @@ export type SheetName =
   | 'qorex'
   | 'self-test'
   | 'send'
+  | 'vault'
 
 interface SheetState {
   name: SheetName | null
