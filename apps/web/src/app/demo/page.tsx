@@ -11,6 +11,13 @@ export const metadata: Metadata = {
 
 const STEPS: { at: string; what: string; href: string }[] = [
   { at: '0:00', what: 'The problem: seed phrases get phished', href: '/' },
+  { at: '0:20', what: 'Our public wallet: its 12 words are on the page', href: '/rob-me' },
+  { at: '0:25', what: 'Rob it with the words: refused by QoreChain, pqc 21', href: '/rob-me' },
+  { at: '0:39', what: 'Why: key two is random, behind your Face ID, registered first', href: '/docs/how-it-works' },
+  { at: '0:51', what: 'The wallet around it: receive, swap, stake, vault, allowance, phone approval', href: '/app' },
+  { at: '1:12', what: 'Ask Kannuki: say or type what you want; you approve', href: '/app?sheet=command' },
+] = [
+  { at: '0:00', what: 'The problem: seed phrases get phished', href: '/' },
   { at: '0:18', what: 'Our public wallet: its 12 words are on the page', href: '/rob-me' },
   { at: '0:23', what: 'Rob it with the words: refused by QoreChain, pqc 21', href: '/rob-me' },
   {
@@ -47,7 +54,7 @@ export default function Page() {
         </nav>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-16">
-        <h1 className="font-display text-[40px] leading-none sm:text-[56px]">Kannuki in two minutes</h1>
+        <h1 className="font-display text-[40px] leading-none sm:text-[56px]">Kannuki in 90 seconds</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
           Recorded on kannuki.xyz against QoreChain testnet: the refusals are the chain’s real answers.
         </p>

@@ -70,7 +70,7 @@ Kannuki splits the two keys where it matters. **Key one is your 12 words. Key tw
 ## Demo video
 
 <p align="center">
-  <a href="https://kannuki.xyz/rob-me"><img src=".github/assets/demo-cover.png" alt="Kannuki demo: a wallet whose seed phrase can't empty it" width="85%"></a>
+  <a href="https://kannuki.xyz/demo"><img src=".github/assets/demo-cover.png" alt="Kannuki demo: a wallet whose seed phrase can't empty it" width="85%"></a>
 </p>
 
 Follow the proof yourself in two minutes: [Two minutes for judges](https://kannuki.xyz/docs/judges).
