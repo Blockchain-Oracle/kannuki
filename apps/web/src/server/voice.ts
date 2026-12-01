@@ -9,7 +9,7 @@ import 'server-only'
 const API = 'https://api.elevenlabs.io'
 const REQUEST_TIMEOUT_MS = 20_000
 const VOICE_LLM = 'claude-haiku-5-5'
-/** v4 Turbo: the model ElevenLabs recommends for agents (low latency, multilingual). Same voice as Hikiuke's default. */
+/** v4 Turbo: the model ElevenLabs recommends for agents (low latency, multilingual). */
 const TTS = { model_id: 'eleven_v4_turbo' }
 const TURN = { turn_timeout: 8, silence_end_call_timeout: 40, turn_eagerness: 'normal' }
 const ASR_KEYWORDS = ['Kannuki', 'QOR', 'QoreChain', 'fUSD', 'fETH', 'fBTC']

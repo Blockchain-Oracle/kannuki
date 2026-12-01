@@ -1,0 +1,26 @@
+flowchart LR
+  subgraph Device["Your browser (keys never leave)"]
+    W["Wallet app<br/>key one: 12 words"]
+    K["Key two: ML-DSA-87<br/>sealed by your passkey"]
+  end
+  P["Your phone (optional)<br/>key two, its own Face ID"]
+  subgraph Server["Kannuki server (can't move money)"]
+    S["Starter funds"]
+    R["Allowance relayer"]
+    M["Encrypted phone mailbox"]
+    A["Ask Kannuki: Claude + ElevenLabs"]
+  end
+  subgraph Chain["QoreChain"]
+    N["Native lane: hybrid check<br/>refuses words alone (pqc 21)"]
+    E["EVM lane: SavingsVault<br/>pqcVerify + pqcKeyStatus"]
+    X["AMM · staking · abstract accounts"]
+  end
+  W -- "both signatures" --> N
+  K -. "unlocks with Face ID" .-> W
+  W <-. "B0 to sign / signature" .-> M
+  M <-.-> P
+  W --> A
+  R --> N
+  S --> N
+  N --> E
+  N --> X

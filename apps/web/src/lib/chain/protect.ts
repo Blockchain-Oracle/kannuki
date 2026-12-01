@@ -29,13 +29,15 @@ export async function ensureProtected(
   net: Network,
   account: UnifiedAccount,
   onPhase?: Parameters<typeof signAndSend>[3]['onPhase'],
+  /** Gas limit for the registration (297k used on testnet; the default keeps headroom). */
+  gas: number = GAS.registerKey,
 ): Promise<ProtectResult> {
   const state = await lockState(net, account)
   if (state === 'ours') return { state: 'protected', hash: null }
   if (state === 'other') return { state: 'other-key' }
   if (!(await accountSequence(net, account.cosmos))) return { state: 'needs-funds' }
   const outcome = await signAndSend(net, account, [registerKeyTwo(net, account)], {
-    gas: GAS.registerKey,
+    gas,
     mode: 'classical',
     onPhase,
   })

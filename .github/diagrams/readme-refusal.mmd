@@ -1,0 +1,13 @@
+sequenceDiagram
+  autonumber
+  actor You
+  participant App as Kannuki (your browser)
+  participant Chain as QoreChain
+  actor Thief as Someone with your 12 words
+  You->>App: Send 5 QOR (Face ID)
+  App->>Chain: tx signed by key one + key two (ML-DSA-87)
+  Chain-->>App: included, pqc_hybrid_verify = verified
+  Thief->>Chain: tx signed by key one + the key two derived from the words
+  Chain-->>Thief: refused at CheckTx, pqc 21 (no block, no fee)
+  Thief->>Chain: rotate the account's key two
+  Chain-->>Thief: refused: rotation needs the old key two too

@@ -43,10 +43,10 @@ if (cmd === 'new') {
     net,
     deployer,
     [bankSend(deployer.cosmos, owner.cosmos, [{ denom: 'uqor', amount: uqor }])],
-    { gas: GAS.bankSend },
+    { gas: Number(process.env.FUND_GAS ?? GAS.bankSend) },
   )
   console.log(`fund: ${fund.status} ${'hash' in fund ? fund.hash : ''}`)
-  const p = await ensureProtected(net, owner)
+  const p = await ensureProtected(net, owner, undefined, Number(process.env.REGISTER_GAS ?? GAS.registerKey))
   console.log(`protect: ${p.state} ${'hash' in p ? p.hash : ''}`)
 } else {
   console.log('usage: new <robme.env> | fund <robme.env> <deployer.env> <uqor>')

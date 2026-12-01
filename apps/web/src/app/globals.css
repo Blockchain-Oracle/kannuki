@@ -1,16 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Docs (/docs): Fumadocs reads the shadcn tokens below, so the docs wear the same MetaMask colours. */
+/* Docs (/docs): Fumadocs reads the shadcn tokens below, so the docs wear the app's own colours. */
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Colour tokens taken from MetaMask's published design tokens (@metamask/design-tokens 13.0.0, semantic
- * light/dark themes), checked against Abu's own screenshots (#000 canvas, #18181b sections, #222226 subsections).
- * shadcn's variable names, MetaMask's values. See context/design/DESIGN.md.
+ * Kannuki's colour tokens (shadcn variable names): near-black canvas with grey sections in dark, white with light grey
+ * sections in light; lime for success, coral for errors, amber for warnings, periwinkle for links. See the design notes.
  */
 @theme inline {
   --color-background: var(--background);
@@ -57,7 +56,7 @@
   --radius-4xl: 28px;
 }
 
-/* Light (MetaMask light theme) */
+/* Light theme */
 :root {
   --background: #ffffff;
   --foreground: #131416;
@@ -95,7 +94,7 @@
   --sheet-shadow: 0 8px 30px rgb(10 13 19 / 0.12);
 }
 
-/* Dark (MetaMask dark theme) */
+/* Dark theme */
 .dark {
   --background: #000000;
   --foreground: #ffffff;
