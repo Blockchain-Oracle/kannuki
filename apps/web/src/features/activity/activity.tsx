@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FileCode2, Layers, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 import { shortAddress } from '@/lib/chain/account'
 import { history } from '@/lib/chain/reads'
 import { formatAmount, formatWhen } from '@/lib/format'
@@ -20,20 +21,58 @@ const KIND = {
   other: { Icon: Layers, title: 'Transaction' },
 } as const
 
+type Filter = 'all' | 'sent' | 'received' | 'swap' | 'stake' | 'more'
+const FILTERS: { id: Filter; label: string; kinds: (keyof typeof KIND)[] }[] = [
+  { id: 'all', label: 'All', kinds: [] },
+  { id: 'sent', label: 'Sent', kinds: ['sent'] },
+  { id: 'received', label: 'Received', kinds: ['received'] },
+  { id: 'swap', label: 'Swaps', kinds: ['swap'] },
+  { id: 'stake', label: 'Staking', kinds: ['stake'] },
+  { id: 'more', label: 'Other', kinds: ['protected', 'contract', 'other'] },
+]
+
 /** Every transaction of this account, newest first, each with the chain's proof that both keys signed. */
 export function Activity() {
   const t = useT()
   const { net, account } = useWallet()
   const sheets = useSheets()
+  const [filter, setFilter] = useState<Filter>('all')
   const q = useQuery({
     queryKey: ['history', net.id, account?.qor1],
     queryFn: () => history(net, account?.qor1 ?? ''),
     enabled: Boolean(account),
     refetchInterval: 10_000,
   })
+  const all = q.data ?? []
+  const kinds = FILTERS.find((f) => f.id === filter)?.kinds ?? []
+  const rows = filter === 'all' ? all : all.filter((x) => kinds.includes(x.kind))
   return (
     <div className="px-4 py-6">
       <h1 className="px-2 text-[28px] font-semibold">{t('activity.title')}</h1>
+      {all.length > 0 && (
+        <div
+          className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-6 pb-1"
+          role="tablist"
+          aria-label="Filter activity"
+        >
+          {FILTERS.map((f) => {
+            const n = f.id === 'all' ? all.length : all.filter((x) => f.kinds.includes(x.kind)).length
+            if (f.id !== 'all' && n === 0) return null
+            return (
+              <button
+                key={f.id}
+                type="button"
+                role="tab"
+                aria-selected={filter === f.id}
+                onClick={() => setFilter(f.id)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === f.id ? 'bg-primary text-primary-foreground' : 'bg-surface text-muted-foreground hover:text-foreground'}`}
+              >
+                {f.label} <span className="font-normal opacity-70">{n}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
       <div className="mt-4">
         {q.isLoading ? (
           <div className="space-y-2">
@@ -41,9 +80,9 @@ export function Activity() {
               <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface" />
             ))}
           </div>
-        ) : q.data && q.data.length > 0 ? (
+        ) : rows.length > 0 ? (
           <ul>
-            {q.data.map((t) => {
+            {rows.map((t) => {
               const { Icon, title } = KIND[t.kind]
               const coin = t.coins[0]
               const token = coin ? tokenIdentity(coin.denom) : null
