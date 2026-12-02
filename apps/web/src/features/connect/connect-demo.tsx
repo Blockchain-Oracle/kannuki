@@ -10,28 +10,11 @@ import { ArrowLeftRight, Check, Copy, ExternalLink, Loader2, LogOut, Play, X } f
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  createPublicClient,
-  createWalletClient,
-  custom,
-  defineChain,
-  erc20Abi,
-  formatUnits,
-  getAddress,
-  type Hex,
-  parseUnits,
-  verifyMessage,
-} from 'viem'
+import type { Hex } from 'viem'
 import { BrandMark } from '@/components/brand/brand-mark'
 import { Code } from '@/components/code'
 import { NetworkLogo } from '@/components/wallet/network-logo'
-import { shortAddress } from '@/lib/chain/account'
-import { ammSwapExactIn, bankSend } from '@/lib/chain/msgs'
 import { FEST_TOKENS, NETWORKS, QOR } from '@/lib/chain/network'
-import { keyTwoStatus, quoteExactIn } from '@/lib/chain/reads'
-import { registry } from '@/lib/chain/registry'
-import { stakeMsgs, validators } from '@/lib/chain/staking'
-import { listPools } from '@/lib/chain/swap'
 import type {
   ConnectedAccount,
   KannukiProvider,
@@ -39,11 +22,11 @@ import type {
   SignedMessage,
   TransactionResult,
 } from '@/lib/connect/protocol'
-import { verifySignedMessage } from '@/lib/connect/sign'
 
 /** The public rob-me wallet: a real address to pay a cent of test QOR to, in both its forms. */
 const PAY_TO = 'qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926'
-const PAY_TO_EVM = getAddress('0x753cd4119246d2a7a46c4f6baa45d6fa6e436be0')
+/** The same account's 0x form, lower-case (an address written in lower case needs no checksum). */
+const PAY_TO_EVM = '0x753cd4119246d2a7a46c4f6baa45d6fa6e436be0' as Hex
 const fUSD = FEST_TOKENS[0]
 const FUSD_DENOM = `erc20:${fUSD.address}`
 
@@ -55,13 +38,15 @@ interface Announced {
 const kannuki = (): KannukiProvider | null =>
   (window as unknown as { kannuki?: KannukiProvider }).kannuki ?? null
 
-const chainOf = (network: 'testnet' | 'mainnet') =>
-  defineChain({
-    id: NETWORKS[network].evmChainId,
-    name: network === 'mainnet' ? 'QoreChain' : 'QoreChain Testnet',
-    nativeCurrency: { name: 'QOR', symbol: 'QOR', decimals: 18 },
-    rpcUrls: { default: { http: [NETWORKS[network].evm[0] as string] } },
-  })
+/** An address, shortened for a row: the first and last few characters. */
+const shortAddress = (a: string, head = 10, tail = 6) =>
+  a.length > head + tail + 1 ? `${a.slice(0, head)}…${a.slice(-tail)}` : a
+const qor = (wei: bigint) =>
+  (Number(wei / 10n ** 12n) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 4 })
+
+// Loaded on demand: the page itself stays light, and each request pulls in only what it needs.
+const chainReads = () => import('@/lib/chain/reads')
+const evmLibrary = () => import('viem')
 
 const CARD = 'rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10'
 const RUN =
@@ -228,7 +213,8 @@ export function ConnectDemo() {
     setProtectedOnChain(null)
     setBalance(null)
     if (!account) return
-    keyTwoStatus(NETWORKS[account.network], account.qor1)
+    chainReads()
+      .then((m) => m.keyTwoStatus(NETWORKS[account.network], account.qor1))
       .then((k) =>
         setProtectedOnChain(
           Boolean(k.registered && k.publicKeyHex?.toLowerCase() === account.pqcPublicKey.toLowerCase()),
@@ -300,6 +286,7 @@ export function ConnectDemo() {
       const p = kannuki()
       if (!p || !account) return
       const s: SignedMessage = await p.request({ method: 'kannuki_signMessage', params: { message } })
+      const { verifySignedMessage } = await import('@/lib/connect/sign')
       const checks = verifySignedMessage(s)
       put('signin', {
         tone: 'good',
@@ -311,6 +298,7 @@ export function ConnectDemo() {
         ],
       })
       // Is the key that signed the one QoreChain has on record for this account?
+      const { keyTwoStatus } = await chainReads()
       const k = await keyTwoStatus(NETWORKS[account.network], account.qor1).catch(() => null)
       const onChain = Boolean(k?.registered && k.publicKeyHex?.toLowerCase() === s.pqcPublicKey.toLowerCase())
       put('signin', {
@@ -343,11 +331,20 @@ export function ConnectDemo() {
       const p = kannuki()
       if (!p || !account) return
       const n = NETWORKS[account.network]
+      const [{ stakeMsgs, validators }, { ammSwapExactIn, bankSend }, { registry }] = await Promise.all([
+        import('@/lib/chain/staking'),
+        import('@/lib/chain/msgs'),
+        import('@/lib/chain/registry'),
+      ])
       const first = (await validators(n))[0]
       if (!first) throw new Error('QoreChain returned no validators just now.')
       const stake = stakeMsgs(account.qor1, first.address, 1_000_000n, 0).msgs
       let msgs = stake
       if (preset === 'swap') {
+        const [{ listPools }, { quoteExactIn }] = await Promise.all([
+          import('@/lib/chain/swap'),
+          chainReads(),
+        ])
         const pool = (await listPools(n)).find(
           (x) => [x.a, x.b].includes(QOR.denom) && [x.a, x.b].includes(FUSD_DENOM),
         )
@@ -376,7 +373,21 @@ export function ConnectDemo() {
     run('call', async () => {
       const provider = mine.current?.provider
       if (!provider || !account) return
-      const chain = chainOf(account.network)
+      const {
+        createPublicClient,
+        createWalletClient,
+        custom,
+        defineChain,
+        erc20Abi,
+        formatUnits,
+        parseUnits,
+      } = await evmLibrary()
+      const chain = defineChain({
+        id: NETWORKS[account.network].evmChainId,
+        name: account.network === 'mainnet' ? 'QoreChain' : 'QoreChain Testnet',
+        nativeCurrency: { name: 'QOR', symbol: 'QOR', decimals: 18 },
+        rpcUrls: { default: { http: [NETWORKS[account.network].evm[0] as string] } },
+      })
       const me = account.evm as Hex
       const spender = PAY_TO_EVM
       const wallet = createWalletClient({ account: me, chain, transport: custom(provider) })
@@ -423,6 +434,7 @@ export function ConnectDemo() {
         method: 'personal_sign',
         params: [message, account.evm],
       })) as Hex
+      const { verifyMessage } = await evmLibrary()
       const ok = await verifyMessage({ address: account.evm as Hex, message, signature })
       put('evm', {
         tone: 'good',
@@ -515,11 +527,7 @@ export function ConnectDemo() {
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted-foreground">Balance</dt>
-                <dd className="font-medium tabular">
-                  {balance === null
-                    ? '…'
-                    : `${Number(formatUnits(balance, 18)).toLocaleString('en-US', { maximumFractionDigits: 4 })} QOR`}
-                </dd>
+                <dd className="font-medium tabular">{balance === null ? '…' : `${qor(balance)} QOR`}</dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted-foreground">Second key on QoreChain</dt>
