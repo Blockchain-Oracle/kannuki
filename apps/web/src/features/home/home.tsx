@@ -62,7 +62,13 @@ export function Home() {
       ? [...tokenRows].sort((x, y) =>
           tokenIdentity(x.denom, x.symbol).symbol.localeCompare(tokenIdentity(y.denom, y.symbol).symbol),
         )
-      : tokenRows
+      : [...tokenRows].sort((x, y) => {
+          const usd = (r: (typeof tokenRows)[number]) =>
+            r.denom === 'uqor' && qorUsd !== null ? (Number(r.total) / 10 ** r.decimals) * qorUsd : null
+          const [a, b] = [usd(x), usd(y)]
+          if (a !== null || b !== null) return (b ?? -1) - (a ?? -1)
+          return Number(y.total) / 10 ** y.decimals - Number(x.total) / 10 ** x.decimals
+        })
 
   return (
     <div className="flex flex-col gap-5 px-4 py-6 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start lg:px-6">
@@ -205,36 +211,61 @@ export function Home() {
 
       {/* Right column on desktop. */}
       <div className="contents lg:block lg:space-y-5">
-        <section
-          className={`hidden rounded-[28px] p-6 lg:block ${protectedNow ? 'bg-success-muted' : 'bg-warning-muted'}`}
-        >
-          <GateMark
-            className={`size-8 ${protectedNow ? 'text-success' : 'text-warning'}`}
-            barClassName={protectedNow ? 'fill-success' : 'fill-warning/40'}
-          />
-          <h2
-            className={`mt-3 font-display text-[30px] leading-none ${protectedNow ? 'text-success' : 'text-warning'}`}
-          >
-            {protectedNow ? t('security.protected') : t('home.notProtected')}
-          </h2>
-          <p className="mt-2 text-sm">
-            {protectedNow
-              ? 'Every transaction needs your 12 words and your second key. The chain refuses the words alone.'
-              : empty
-                ? 'Nothing to do: your second key registers itself the moment the first QOR arrives.'
-                : t('home.notProtected.body')}
-          </p>
-          {/* With nothing in the wallet the one action is Add funds, in the card beside this one. */}
-          {(protectedNow || !empty) && (
-            <button
-              type="button"
-              onClick={() => sheets.open(protectedNow ? 'self-test' : 'protect')}
-              className={`mt-4 h-10 rounded-full px-5 text-sm font-semibold ${protectedNow ? 'bg-background text-foreground' : 'bg-primary text-primary-foreground'}`}
+        {protection.data === undefined ? (
+          <section className="hidden rounded-[28px] bg-surface p-6 lg:block" aria-busy="true">
+            <GateMark className="size-8 text-muted-foreground" barClassName="fill-surface-2" />
+            <div className="mt-4 h-7 w-40 animate-pulse rounded-full bg-surface-2" />
+            <p className="mt-3 text-sm text-muted-foreground">Reading this account’s lock from QoreChain…</p>
+          </section>
+        ) : protection.data === 'other' ? (
+          <section className="hidden rounded-[28px] bg-warning-muted p-6 lg:block">
+            <GateMark className="size-8 text-warning" barClassName="fill-warning/40" />
+            <h2 className="mt-3 font-display text-[26px] leading-tight text-warning">
+              A different lock is on chain
+            </h2>
+            <p className="mt-2 text-sm">
+              This account already has a second key registered, and it isn’t the one on this device. Restore
+              with the backup code that belongs to it.
+            </p>
+            <Link
+              href={'/app/security' as Route}
+              className="mt-4 inline-flex h-10 items-center rounded-full bg-background px-5 text-sm font-semibold"
             >
-              {protectedNow ? 'Test your protection' : t('home.protectNow')}
-            </button>
-          )}
-        </section>
+              Open Security
+            </Link>
+          </section>
+        ) : (
+          <section
+            className={`hidden rounded-[28px] p-6 lg:block ${protectedNow ? 'bg-success-muted' : 'bg-warning-muted'}`}
+          >
+            <GateMark
+              className={`size-8 ${protectedNow ? 'text-success' : 'text-warning'}`}
+              barClassName={protectedNow ? 'fill-success' : 'fill-warning/40'}
+            />
+            <h2
+              className={`mt-3 font-display text-[30px] leading-none ${protectedNow ? 'text-success' : 'text-warning'}`}
+            >
+              {protectedNow ? t('security.protected') : t('home.notProtected')}
+            </h2>
+            <p className="mt-2 text-sm">
+              {protectedNow
+                ? 'Every transaction needs your 12 words and your second key. The chain refuses the words alone.'
+                : empty
+                  ? 'Nothing to do: your second key registers itself the moment the first QOR arrives.'
+                  : t('home.notProtected.body')}
+            </p>
+            {/* With nothing in the wallet the one action is Add funds, in the card beside this one. */}
+            {(protectedNow || !empty) && (
+              <button
+                type="button"
+                onClick={() => sheets.open(protectedNow ? 'self-test' : 'protect')}
+                className={`mt-4 h-10 rounded-full px-5 text-sm font-semibold ${protectedNow ? 'bg-background text-foreground' : 'bg-primary text-primary-foreground'}`}
+              >
+                {protectedNow ? 'Test your protection' : t('home.protectNow')}
+              </button>
+            )}
+          </section>
+        )}
 
         {net.testnetOnlyFeatures && !empty && (
           <div className="flex items-center gap-4 rounded-3xl bg-surface p-5 lg:rounded-[28px]">

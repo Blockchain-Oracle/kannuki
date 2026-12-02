@@ -37,7 +37,7 @@ export function Security() {
   return (
     <div className="px-4 py-6 lg:px-8">
       <h1 className="px-2 text-[28px] font-semibold lg:px-0">{t('security.title')}</h1>
-      <div className="mt-4 space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:items-start lg:gap-5 lg:space-y-0">
+      <div className="mt-4 space-y-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-5 lg:space-y-0">
         <div className="space-y-4">
           {lockChangeUnfinished(wallet) && (
             <button
@@ -77,8 +77,8 @@ export function Security() {
                 <div className="min-w-0 flex-1">
                   <dt className="text-xs text-muted-foreground">Key one</dt>
                   <dd className="text-sm font-semibold">Your 12 words</dd>
+                  <dd className="text-xs font-medium text-muted-foreground">Sealed on this device</dd>
                 </div>
-                <span className="text-xs font-semibold text-muted-foreground">Sealed on this device</span>
               </div>
               <div className="flex items-center gap-3 rounded-2xl bg-background/70 px-4 py-3">
                 <Fingerprint className="size-5 shrink-0" />
@@ -91,10 +91,16 @@ export function Security() {
                         ? 'Behind your Face ID'
                         : 'Locked to this browser'}
                   </dd>
+                  <dd className={`text-xs font-semibold ${prot ? 'text-success' : 'text-warning'}`}>
+                    {prot
+                      ? 'Registered on QoreChain'
+                      : p.data === 'other'
+                        ? 'A different key is registered on QoreChain'
+                        : p.data === undefined
+                          ? 'Checking QoreChain…'
+                          : 'Not registered yet'}
+                  </dd>
                 </div>
-                <span className={`text-xs font-semibold ${prot ? 'text-success' : 'text-warning'}`}>
-                  {prot ? 'Registered on QoreChain' : 'Not registered yet'}
-                </span>
               </div>
             </dl>
             {!prot && p.data !== 'other' && (

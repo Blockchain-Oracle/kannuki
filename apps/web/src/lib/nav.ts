@@ -45,21 +45,33 @@ interface ExtensionApi {
 }
 const ext = (): ExtensionApi | null => (globalThis as unknown as { chrome?: ExtensionApi }).chrome ?? null
 
-/** Extension only: the same place in a full tab (needed for a new passkey, the camera and the microphone). */
-export function openFullTab(path: string = appPath()) {
+/** Extension only: the same place, with its open flow, in a full tab (a new passkey, the camera and the microphone need one). */
+export function openFullTab(path: string = appPath() + appSearch()) {
   const api = ext()
   if (!api) return
   api.tabs.create({ url: api.runtime.getURL(`/app.html#${path}`) })
   if (extensionSurface() === 'popup') window.close()
 }
 
-/** Extension popup only: keep the wallet open beside the page. */
-export async function openSidePanel() {
+let windowId: number | undefined
+/** Extension only: learn this window's id ahead of time. Chrome opens the side panel only inside the click itself. */
+export function primeExtension() {
+  void ext()
+    ?.windows.getCurrent()
+    .then((w) => {
+      windowId = w.id
+    })
+}
+
+/** Where the popup was when it handed over to the side panel (read once by the panel; extension pages share storage). */
+export const HANDOFF_KEY = 'kannuki:handoff'
+
+/** Extension popup only: keep the wallet, and whatever flow is open, beside the page. Call straight from a click. */
+export function openSidePanel() {
   const api = ext()
-  if (!api) return
-  const win = await api.windows.getCurrent()
-  if (win.id !== undefined) await api.sidePanel.open({ windowId: win.id })
-  window.close()
+  if (!api || windowId === undefined) return
+  localStorage.setItem(HANDOFF_KEY, JSON.stringify({ to: appPath() + appSearch(), at: Date.now() }))
+  void api.sidePanel.open({ windowId }).then(() => window.close())
 }
 
 /** The origin that links shared with other people or devices must use (never an extension address). */

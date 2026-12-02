@@ -8,7 +8,13 @@ import { NetworkChip } from '@/components/wallet/network-chip'
 import { ProtectedBadge } from '@/components/wallet/protected-badge'
 import type { NetworkId } from '@/lib/chain/network'
 import { useT } from '@/lib/i18n'
-import { type ExtensionSurface, extensionSurface, openFullTab, openSidePanel } from '@/lib/nav'
+import {
+  type ExtensionSurface,
+  extensionSurface,
+  openFullTab,
+  openSidePanel,
+  primeExtension,
+} from '@/lib/nav'
 
 /** The wallet header: which account, its address, whether it's protected, which network; search and the menu. */
 export function AppHeader({
@@ -38,7 +44,10 @@ export function AppHeader({
   const t = useT()
   // In the extension's popup and side panel: move this wallet to the side panel or a full tab.
   const [surface, setSurface] = useState<ExtensionSurface | null>(null)
-  useEffect(() => setSurface(extensionSurface()), [])
+  useEffect(() => {
+    setSurface(extensionSurface())
+    primeExtension()
+  }, [])
   return (
     <header className="sticky top-0 z-20 border-b bg-background/95 px-4 pt-3 pb-3 backdrop-blur">
       <div className="flex items-center justify-between gap-3">

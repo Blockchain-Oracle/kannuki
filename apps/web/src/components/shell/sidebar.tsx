@@ -83,6 +83,12 @@ export function Sidebar({
               <li key={href}>
                 <Link
                   href={href}
+                  onClick={(e) => {
+                    if (here && sheets.name) {
+                      e.preventDefault()
+                      sheets.close()
+                    }
+                  }}
                   aria-current={here ? 'page' : undefined}
                   className={`flex h-11 items-center gap-3 rounded-full px-4 text-[15px] font-semibold transition-colors ${active ? 'bg-sidebar-active text-sidebar-active-foreground' : 'text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground'}`}
                 >

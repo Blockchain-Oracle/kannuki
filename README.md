@@ -318,7 +318,7 @@ Making a wallet needs a passkey-capable browser (or "Lock to this browser"); fun
 - Swap, the savings vault, the daily allowance and IBC sends are testnet only: mainnet doesn't run those modules yet. Send, receive and stake work on mainnet.
 - Phone approval needs the phone's approvals page open while you approve (no push notifications).
 - Base staking rewards on testnet are fees only (inflation is 0); the tier bonuses come from the chain's tier pool.
-- The extension isn't on the Chrome Web Store: you load it unpacked ([five steps](https://kannuki.xyz/docs/extension)). It keeps its own wallet, separate from the site's (restore with the 12 words and backup code to use the same account). It was walked in Chrome with a virtual passkey; with real authenticators its popup and side panel are untested, and the full tab is always there. Scanning and voice open the full tab; "Bring funds from QoreX" works on the site only.
+- The extension isn't on the Chrome Web Store: you load it unpacked ([five steps](https://kannuki.xyz/docs/extension)). It keeps its own wallet, separate from the site's (restore with the 12 words and backup code to use the same account). It was walked in Chrome with a virtual passkey; with real authenticators its popup and side panel are untested, and the full tab is always there. Scanning and talking move to the full tab (the camera and microphone can only ask there); "Bring funds from QoreX" works on the site only.
 
 ## Credits and licence
 

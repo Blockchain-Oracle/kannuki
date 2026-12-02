@@ -21,6 +21,7 @@ import {
 } from 'react'
 import { balanceSummary, findDenom, matchRecipient } from '@/lib/command/resolve'
 import { listContacts } from '@/lib/contacts'
+import { extensionSurface, openFullTab } from '@/lib/nav'
 import { useBalances, usePrice, useProtection } from '@/lib/queries'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -62,6 +63,12 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   const start = useCallback(async (): Promise<StartResult> => {
     if (session) return 'started'
+    // The extension's popup and side panel can't ask for the microphone: carry on in a full tab.
+    const surface = extensionSurface()
+    if (surface && surface !== 'tab') {
+      openFullTab()
+      return 'unavailable'
+    }
     try {
       const probe = await navigator.mediaDevices.getUserMedia({ audio: true })
       for (const t of probe.getTracks()) t.stop()
