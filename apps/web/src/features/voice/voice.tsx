@@ -27,7 +27,7 @@ import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 type CallState = 'connecting' | 'listening' | 'speaking'
-export type StartResult = 'started' | 'unavailable' | 'mic-blocked' | 'busy'
+export type StartResult = 'started' | 'unavailable' | 'mic-blocked' | 'busy' | 'handed-over'
 
 interface VoiceValue {
   active: boolean
@@ -66,8 +66,9 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     // The extension's popup and side panel can't ask for the microphone: carry on in a full tab.
     const surface = extensionSurface()
     if (surface && surface !== 'tab') {
-      openFullTab()
-      return 'unavailable'
+      // The tab opens on Ask with one clear button: Chrome wants a tap in that tab before it opens the microphone.
+      openFullTab('/app?sheet=command&talk=1')
+      return 'handed-over'
     }
     try {
       const probe = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -278,15 +279,22 @@ function Call({
   return null
 }
 
-/** The call pill: top centre on a phone (above the full-height drawer), above the tabs on a wide screen. */
-export function VoicePill() {
+/**
+ * The call pill: one small bar, never part of the page's flow. On a phone it floats top centre (above the
+ * full-height drawer). On the laptop layout it sits inside the main card, bottom left, and when a panel is open on
+ * the right it stays narrower than the space beside it, so it never covers the panel's buttons.
+ */
+export function VoicePill({ desktop, beside }: { desktop?: boolean; beside?: boolean }) {
   const v = useVoice()
   if (!v.active && !v.notice) return null
+  const place = desktop
+    ? `absolute bottom-5 left-5 z-[25] ${beside ? 'max-w-[min(440px,calc(100%-480px))]' : 'max-w-[min(440px,calc(100%-40px))]'}`
+    : 'fixed inset-x-0 top-[max(6px,env(safe-area-inset-top))] z-[60] mx-auto max-w-[min(440px,calc(100vw-24px))]'
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 top-[max(6px,env(safe-area-inset-top))] z-[60] mx-auto flex w-fit max-w-[min(440px,calc(100vw-24px))] items-center gap-3 rounded-full border bg-surface py-1.5 pr-1.5 pl-4 shadow-lg lg:sticky lg:top-auto lg:bottom-24 lg:mb-3"
+      className={`${place} flex w-fit items-center gap-3 rounded-full border bg-surface py-1.5 pr-1.5 pl-4 shadow-lg`}
     >
       {v.active ? (
         <>

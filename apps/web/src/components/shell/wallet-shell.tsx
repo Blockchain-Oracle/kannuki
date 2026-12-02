@@ -105,8 +105,8 @@ function Frame({ children }: { children: ReactNode }) {
             <div className="mx-auto w-full max-w-[1180px]">{children}</div>
           </main>
           <SheetPanel />
+          <VoicePill desktop beside={panel} />
         </div>
-        <VoicePill />
         <PhoneBanner />
         <SheetModal desktop />
       </div>

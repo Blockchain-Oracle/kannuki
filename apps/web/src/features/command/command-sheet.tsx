@@ -26,6 +26,7 @@ import { TokenRow } from '@/components/wallet/token-row'
 import { useVoice } from '@/features/voice/voice'
 import { findDenom, matchRecipient } from '@/lib/command/resolve'
 import { listContacts } from '@/lib/contacts'
+import { extensionSurface } from '@/lib/nav'
 import { useBalances, usePrice } from '@/lib/queries'
 import { tokenIdentity } from '@/lib/tokens'
 import { Lock } from '@/lib/wallet/lock-label'
@@ -90,6 +91,9 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
     staleTime: 60_000,
   })
   const typingOff = typing.data === false
+  // In the extension's popup or side panel, talking continues in a full tab.
+  const surface = extensionSurface()
+  const popup = surface !== null && surface !== 'tab'
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<Answer | null>(null)
@@ -139,6 +143,8 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
     const r = await voice.start()
     setCalling(false)
     if (r === 'started') return onClose()
+    // The extension's popup handed over to a full tab (the popup itself is closing).
+    if (r === 'handed-over') return
     if (r === 'mic-blocked')
       return setAnswer({
         reply: 'Your microphone is blocked. Allow it for this site in the browser, then try again.',
@@ -234,6 +240,23 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
     <>
       <SheetHeader title="Ask Kannuki" onClose={onClose} />
       <div className="flex flex-1 flex-col px-4 pb-8">
+        {/* Came here from the extension's popup to talk: one clear tap, because Chrome opens the microphone only
+            after a tap in this tab. */}
+        {sheets.params.talk === '1' && !answer && (
+          <div className="mb-5 rounded-3xl bg-surface p-4">
+            <p className="text-[15px]">
+              Chrome keeps the microphone out of the extension’s popup, so Kannuki opened here.
+            </p>
+            <button
+              type="button"
+              onClick={() => void talk()}
+              disabled={calling}
+              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[17px] font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              <Mic className="size-5" /> {calling ? 'Starting…' : 'Start talking'}
+            </button>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -360,7 +383,9 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">Talk to Kannuki</span>
                 <span className="block text-sm text-muted-foreground">
-                  English, French, Turkish or Pidgin
+                  {popup
+                    ? 'Opens in a tab: Chrome keeps the microphone out of the popup'
+                    : 'English, French, Turkish or Pidgin'}
                 </span>
               </span>
               <ChevronRight className="size-4 text-muted-foreground" />
