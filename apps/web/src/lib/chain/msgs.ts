@@ -31,7 +31,10 @@ export function registerKeyTwo(net: Network, account: UnifiedAccount): EncodeObj
 }
 
 export function bankSend(from: string, to: string, amount: Coin[]): EncodeObject {
-  return msg.bank.send({ fromAddress: from, toAddress: to, amount })
+  // The chain refuses a send whose coins aren't in denom order ("invalid coins"): `erc20:…` sorts before `uqor`.
+  // Sorted here, once, so no caller can get it wrong (the starter grant did, the day its treasury first held fUSD).
+  const sorted = [...amount].sort((a, b) => (a.denom < b.denom ? -1 : a.denom > b.denom ? 1 : 0))
+  return msg.bank.send({ fromAddress: from, toAddress: to, amount: sorted })
 }
 
 /** Send to another Cosmos chain over IBC (timeout 10 minutes, in nanoseconds as the module wants). */
