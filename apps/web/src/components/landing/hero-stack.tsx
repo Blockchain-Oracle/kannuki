@@ -15,7 +15,7 @@ import { RefusalStage } from './refusal-stage'
 const CARD =
   'rounded-[32px] bg-background p-6 text-foreground shadow-[0_24px_60px_rgb(14_16_22/0.14)] dark:ring-1 dark:ring-white/10'
 
-function PriceCard() {
+export function PriceCard() {
   const price = usePrice()
   const fiat = useFiat()
   const pct = price.data?.qor?.changePct ?? null
