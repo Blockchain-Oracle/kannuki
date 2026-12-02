@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
 import { BrandMark } from '@/components/brand/brand-mark'
+import { Code } from '@/components/code'
 import { LandingNav } from '@/components/landing/landing-nav'
 import { ConnectDemo } from '@/features/connect/connect-demo'
 
@@ -91,9 +92,12 @@ export default function Page() {
         </section>
 
         <section className="mt-16 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-          <div className="rounded-[32px] bg-foreground p-6 text-background sm:p-8">
+          <div className="rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10">
             <h2 className="text-[22px] leading-tight font-medium tracking-tight">Add it to your app</h2>
-            <pre className="mt-4 overflow-x-auto font-mono text-[13px] leading-relaxed">{FIND}</pre>
+            <p className="mt-1.5 mb-4 text-[15px] text-muted-foreground">
+              No package to install. Two ways to find it.
+            </p>
+            <Code code={FIND} title="find-kannuki.ts" />
           </div>
           <div className="rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10">
             <h2 className="text-[22px] leading-tight font-medium tracking-tight">

@@ -23,6 +23,7 @@ import {
   verifyMessage,
 } from 'viem'
 import { BrandMark } from '@/components/brand/brand-mark'
+import { Code } from '@/components/code'
 import { NetworkLogo } from '@/components/wallet/network-logo'
 import { shortAddress } from '@/lib/chain/account'
 import { ammSwapExactIn, bankSend } from '@/lib/chain/msgs'
@@ -124,6 +125,14 @@ await publicClient.waitForTransactionReceipt({ hash })
   params: [message, address],
 })
 await verifyMessage({ address, message, signature }) // true`,
+}
+
+const FILES: Record<ActionId, string> = {
+  signin: 'sign-in.ts',
+  pay: 'pay.ts',
+  tx: 'transaction.ts',
+  call: 'contract-call.ts',
+  evm: 'evm-sign-in.ts',
 }
 
 function Mark({ ok }: { ok: boolean | null }) {
@@ -662,9 +671,9 @@ export function ConnectDemo() {
           </div>
         )}
 
-        <pre className="mt-5 overflow-x-auto rounded-3xl bg-foreground p-5 font-mono text-[13px] leading-relaxed text-background">
-          {CODE[tab]}
-        </pre>
+        <div className="mt-5">
+          <Code code={CODE[tab]} title={FILES[tab]} />
+        </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" onClick={active.go} disabled={!account || busy !== null} className={RUN}>
