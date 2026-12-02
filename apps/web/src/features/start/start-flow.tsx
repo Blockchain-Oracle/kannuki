@@ -38,6 +38,7 @@ import { accountSequence } from '@/lib/chain/tx'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { createWallet } from '@/lib/keys/session'
 import { leaveTo, SITE, siteOrigin } from '@/lib/nav'
+import { useLockName } from '@/lib/wallet/lock-label'
 import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { Notice, OptionRow, PrimaryButton, SecondaryButton, StartFrame } from './ui'
 
@@ -56,6 +57,7 @@ type SetupPhase = 'funds' | 'waiting' | 'protecting' | 'needs-funds' | 'error'
 const net = NETWORKS.testnet
 
 export function StartFlow() {
+  const lock = useLockName()
   const router = useRouter()
   const { setWallet, wallet: existing, status, lookOnly } = useWallet()
   // One wallet creation at a time (two buttons racing would write two different wallets to the same record).
@@ -149,35 +151,33 @@ export function StartFlow() {
   if (step.name === 'welcome') {
     return (
       <StartFrame progress={0.1}>
-        <h1 className="font-display text-[34px] leading-[1.05]">Choose how to start</h1>
-        <p className="mt-3 text-[17px] text-muted-foreground">
-          Your second key stays behind your Face ID, never in your 12 words.
-        </p>
+        <h1 className="font-display text-[34px] leading-[1.05]">Make your wallet</h1>
+        <p className="mt-3 text-[17px] text-muted-foreground">About ten seconds. Nothing to install.</p>
         <div className="mt-7 space-y-3">
           <div className="rounded-3xl bg-surface p-5">
-            <p className="text-[17px] font-semibold">Quick start</p>
+            <p className="text-[17px] font-semibold">New wallet</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              One Face ID and you’re in. Your 12 words and backup code are sealed here; save them from Home.
+              One tap with {lock} and you’re in. You write down your backup afterwards, from Home.
             </p>
             <PrimaryButton className="mt-4" busy={busy} onClick={() => makeWallet('passkey')}>
               Create my wallet
             </PrimaryButton>
           </div>
           <OptionRow
-            title="Step by step"
-            line="See your 12 words and backup code first."
+            title="Show me my 12 words first"
+            line="The careful way: write everything down before the wallet opens."
             disabled={busy}
             onClick={() => setStep({ name: 'words', secrets: newWalletSecrets() })}
           />
           <OptionRow
-            title="I have a Kannuki wallet"
-            line="Restore it with your 12 words and backup code."
+            title="I already have a Kannuki wallet"
+            line="Bring it back with your 12 words and backup code."
             disabled={busy}
             onClick={() => setStep({ name: 'restore' })}
           />
           <OptionRow
             title="Just looking"
-            line="Look around our public wallet first."
+            line="Open our public wallet. Nothing to set up."
             disabled={busy}
             onClick={() => {
               sessionStorage.setItem(LOOK_KEY, '1')

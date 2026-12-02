@@ -13,6 +13,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { GateMark } from '@/components/brand/gate-mark'
+import { ProtectionSteps } from '@/components/wallet/protection-steps'
 import { allowanceState } from '@/lib/chain/allowance'
 import { formatAmount, formatWhen } from '@/lib/format'
 import { useT } from '@/lib/i18n'
@@ -37,6 +38,8 @@ export function Security() {
   const prot = p.data === 'protected'
   // Same words as Home: with nothing in the wallet there is nothing to register with yet.
   const empty = balances.data?.every((b) => b.main + b.evm === 0n) ?? false
+  /** Nothing in the account yet: not at risk, just waiting for its first QOR. */
+  const onTheWay = p.data === 'none' && empty
   return (
     <div className="px-4 py-6 lg:px-8">
       <h1 className="px-2 text-[28px] font-semibold lg:px-0">{t('security.title')}</h1>
@@ -59,24 +62,39 @@ export function Security() {
             </button>
           )}
           <div
-            className={`rounded-3xl p-5 lg:rounded-[28px] lg:p-7 ${prot ? 'bg-success-muted' : 'bg-warning-muted'}`}
+            className={`rounded-3xl p-5 lg:rounded-[28px] lg:p-7 ${prot ? 'bg-success-muted' : onTheWay ? 'bg-surface' : 'bg-warning-muted'}`}
           >
-            <GateMark
-              className={`size-8 ${prot ? 'text-success' : 'text-warning'}`}
-              barClassName={prot ? 'fill-success' : 'fill-warning/40'}
-            />
-            <p className={`mt-3 text-[22px] font-semibold ${prot ? 'text-success' : 'text-warning'}`}>
-              {prot ? 'Protected' : p.data === 'other' ? 'A different lock is on chain' : 'Not protected yet'}
+            {!onTheWay && (
+              <GateMark
+                className={`size-8 ${prot ? 'text-success' : 'text-warning'}`}
+                barClassName={prot ? 'fill-success' : 'fill-warning/40'}
+              />
+            )}
+            <p
+              className={`text-[22px] font-semibold ${onTheWay ? '' : `mt-3 ${prot ? 'text-success' : 'text-warning'}`}`}
+            >
+              {prot
+                ? 'Protected'
+                : p.data === 'other'
+                  ? 'A different lock is on chain'
+                  : onTheWay
+                    ? 'One step from protected'
+                    : 'Not protected yet'}
             </p>
-            <p className="mt-1 text-sm">
+            <p className={`mt-1 text-sm ${onTheWay ? 'text-muted-foreground' : ''}`}>
               {prot
                 ? 'Every transaction needs your 12 words and your second key. The chain refuses the words alone.'
                 : p.data === 'other'
                   ? 'This account already has a second key registered, and it isn’t the one on this device.'
                   : empty
-                    ? 'Nothing to do yet: your second key registers itself the moment the first QOR arrives.'
+                    ? 'Your second key registers itself the moment your first QOR arrives. Nothing else to do.'
                     : 'Your 12 words alone can still move this account until the second key is registered.'}
             </p>
+            {p.data === 'none' && (
+              <div className="mt-5">
+                <ProtectionSteps funded={!empty} protectedNow={false} />
+              </div>
+            )}
             {/* The two keys this account answers to, and where each one is. */}
             <dl className="mt-5 space-y-2">
               <div className="flex items-center gap-3 rounded-2xl bg-background/70 px-4 py-3">
@@ -105,7 +123,7 @@ export function Security() {
                         ? 'A different key is registered on QoreChain'
                         : p.data === undefined
                           ? 'Checking QoreChain…'
-                          : 'Not registered yet'}
+                          : 'Registers with your first QOR'}
                   </dd>
                 </div>
               </div>

@@ -59,7 +59,7 @@ Kannuki splits the two keys where it matters. **Key one is your 12 words. Key tw
 
 **One journey that proves it:**
 
-1. Ada opens [kannuki.xyz/app](https://kannuki.xyz/app) and, under **Quick start**, presses **Create my wallet**. One Face ID makes the wallet; starter test QOR arrives and key two registers as the account's first transaction. The header says **Protected**.
+1. Ada opens [kannuki.xyz/app](https://kannuki.xyz/app) and presses **Create my wallet**. One Face ID makes the wallet; starter test QOR arrives and key two registers as the account's first transaction. The header says **Protected**.
 2. She sends 5 QOR. The review says it's signed with both keys; the receipt links the transaction, where the explorer shows `pqc_hybrid_verify: verified`.
 3. A scammer phishes her 12 words and tries to send everything, then to change her lock, then to open an EVM window. **All three are refused by QoreChain** (`pqc` 21 at CheckTx: no block, no fee). She can watch the same attacks in **Security → Test your protection**, or on the public wallet at [/rob-me](https://kannuki.xyz/rob-me), whose words are printed on the page.
 
@@ -187,7 +187,7 @@ const hash = await walletClient.writeContract({ address: fUSD, abi: erc20Abi, fu
 
 | Capability | What you can do | Code |
 |---|---|---|
-| Quick start / step by step / restore | One Face ID to a funded, protected wallet; or the full ceremony; restore from words + backup code | [`start-flow.tsx`](apps/web/src/features/start/start-flow.tsx) |
+| New wallet / words first / restore | One Face ID to a funded, protected wallet; or the full ceremony; restore from words + backup code | [`start-flow.tsx`](apps/web/src/features/start/start-flow.tsx) |
 | No passkey here | "Lock to this browser" or "Use your phone": never a dead end | [`session.ts`](apps/web/src/lib/keys/session.ts) |
 | Test your protection | Your own words attack your own account, live | [`self-test-sheet.tsx`](apps/web/src/features/security/self-test-sheet.tsx) |
 | Change lock | New key two and backup code for every account, resumable | [`lock-sheet.tsx`](apps/web/src/features/security/lock-sheet.tsx), [`rotate.ts`](apps/web/src/lib/keys/rotate.ts) |

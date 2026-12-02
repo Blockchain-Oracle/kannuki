@@ -10,6 +10,7 @@ import { GateMark } from '@/components/brand/gate-mark'
 import { ActionTile } from '@/components/wallet/action-tile'
 import { HeroBalance } from '@/components/wallet/hero-balance'
 import { PriceChart } from '@/components/wallet/price-chart'
+import { ProtectionSteps } from '@/components/wallet/protection-steps'
 import { TokenRow } from '@/components/wallet/token-row'
 import { history, vaultOf } from '@/lib/chain/reads'
 import { formatAmount, formatWhen, toUnits } from '@/lib/format'
@@ -234,6 +235,17 @@ export function Home() {
               Open Security
             </Link>
           </section>
+        ) : !protectedNow && empty ? (
+          // On its way: nothing is at risk yet, so no warning; just where it stands and what happens next.
+          <section className="hidden rounded-[28px] bg-surface p-6 lg:block">
+            <h2 className="font-display text-[26px] leading-tight">One step from protected</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Your second key registers itself the moment your first QOR arrives. Nothing else to do.
+            </p>
+            <div className="mt-6">
+              <ProtectionSteps funded={false} protectedNow={false} />
+            </div>
+          </section>
         ) : (
           <section
             className={`hidden rounded-[28px] p-6 lg:block ${protectedNow ? 'bg-success-muted' : 'bg-warning-muted'}`}
@@ -250,20 +262,20 @@ export function Home() {
             <p className="mt-2 text-sm">
               {protectedNow
                 ? 'Every transaction needs your 12 words and your second key. The chain refuses the words alone.'
-                : empty
-                  ? 'Nothing to do: your second key registers itself the moment the first QOR arrives.'
-                  : t('home.notProtected.body')}
+                : t('home.notProtected.body')}
             </p>
-            {/* With nothing in the wallet the one action is Add funds, in the card beside this one. */}
-            {(protectedNow || !empty) && (
-              <button
-                type="button"
-                onClick={() => sheets.open(protectedNow ? 'self-test' : 'protect')}
-                className={`mt-4 h-10 rounded-full px-5 text-sm font-semibold ${protectedNow ? 'bg-background text-foreground' : 'bg-primary text-primary-foreground'}`}
-              >
-                {protectedNow ? 'Test your protection' : t('home.protectNow')}
-              </button>
+            {!protectedNow && (
+              <div className="mt-5">
+                <ProtectionSteps funded protectedNow={false} />
+              </div>
             )}
+            <button
+              type="button"
+              onClick={() => sheets.open(protectedNow ? 'self-test' : 'protect')}
+              className={`mt-4 h-10 rounded-full px-5 text-sm font-semibold ${protectedNow ? 'bg-background text-foreground' : 'bg-primary text-primary-foreground'}`}
+            >
+              {protectedNow ? 'Test your protection' : t('home.protectNow')}
+            </button>
           </section>
         )}
 

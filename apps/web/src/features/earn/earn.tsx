@@ -100,9 +100,7 @@ export function Earn() {
               {pos.data ? formatAmount(staked, 6) : '—'} <span className="text-[20px]">QOR</span>
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              {rewards > 0n
-                ? `${formatAmount(rewards, 6)} QOR in rewards`
-                : 'Rewards build up as blocks are made.'}
+              {rewards > 0n ? `${formatAmount(rewards, 6)} QOR in rewards` : 'No rewards yet'}
               {locks.data && locks.data.claimable > 0n
                 ? ` · ${formatAmount(locks.data.claimable, 6)} QOR tier bonus`
                 : ''}
@@ -112,18 +110,27 @@ export function Earn() {
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <Lock className="size-4" /> Lock it for a bonus
                 </p>
-                <ul className="mt-2 divide-y rounded-2xl bg-background">
-                  {tiers.map((tier) => (
-                    <li key={tier.months} className="flex items-center justify-between px-4 py-3">
-                      <span className="text-[15px]">{tier.months} months</span>
-                      <span className="text-[17px] font-semibold tabular">
-                        +{(tier.bonusBps / 100).toFixed(1)}%
-                      </span>
-                    </li>
-                  ))}
+                {/* The longer the lock, the taller the step: the bonus as a staircase, read from QoreChain. */}
+                <ul className="mt-3 flex items-end gap-2">
+                  {tiers.map((tier) => {
+                    const top = Math.max(...tiers.map((x) => x.bonusBps), 1)
+                    return (
+                      <li key={tier.months} className="flex-1">
+                        <div
+                          className="flex flex-col justify-between rounded-2xl bg-background p-3.5"
+                          style={{ height: `${72 + (tier.bonusBps / top) * 72}px` }}
+                        >
+                          <span className="text-[22px] leading-none font-semibold tracking-tight tabular">
+                            +{(tier.bonusBps / 100).toFixed(1)}%
+                          </span>
+                          <span className="text-sm text-muted-foreground">{tier.months} months</span>
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Read from QoreChain. At least 10 QOR; you choose when you stake.
+                  From 10 QOR. You pick the lock when you stake.
                 </p>
               </div>
             )}
