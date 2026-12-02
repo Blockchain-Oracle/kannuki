@@ -68,7 +68,12 @@ const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => Number
 
 /** Every allowance key this wallet linked that the chain still accepts (renewals and old browsers included). */
 async function liveKeys(net: Network, qor1: string): Promise<string[]> {
-  const linked = await fetchAuthenticators({ rest: net.rest[0], address: qor1 })
+  // An account that never linked a key has no record at all: QoreChain answers 404, which means "none", not a
+  // failure. Any other error still stops the caller, so a renewal never goes ahead without revoking the old key.
+  const linked = await fetchAuthenticators({ rest: net.rest[0], address: qor1 }).catch((e: unknown) => {
+    if (e instanceof Error && /HTTP 404/.test(e.message)) return []
+    throw e
+  })
   const now = Date.now() / 1000
   return linked
     .filter((a) => a.label === LABEL && a.scheme === 'ed25519' && !a.revoked && Number(a.expiryUnix) > now)
@@ -123,6 +128,52 @@ export async function allowanceState(net: Network, qor1: string): Promise<Allowa
   }
 }
 
+/**
+ * The link transaction on its own: a fresh allowance key with its spending rule, and the revocation of any older
+ * key in the same transaction (so only one key is ever live). No storage is touched: the caller keeps or drops the key.
+ */
+export async function allowanceLink(
+  net: Network,
+  owner: UnifiedAccount,
+  limits: { perTx: bigint; daily: bigint },
+) {
+  const seed = ed25519.utils.randomPrivateKey()
+  const proof = signAuthenticatorLinkEd25519({
+    chainId: net.chainId,
+    account: owner.cosmos,
+    privateKey: seed,
+  })
+  const expiryUnix = Math.floor(Date.now() / 1000) + ALLOWANCE_DAYS * 86_400
+  const msgs = linkAuthenticatorMsgs({
+    owner: owner.cosmos,
+    chainId: net.chainId,
+    scheme: 'ed25519',
+    pubkey: proof.pubkey,
+    possessionProof: proof.possessionProof,
+    permissions: ['send'],
+    expiryUnix,
+    label: LABEL,
+    spendingRule: {
+      id: RULE_ID,
+      enabled: true,
+      perTxLimit: limits.perTx,
+      dailyLimit: limits.daily,
+      allowedDenoms: ['uqor'],
+      denomLimits: [
+        { denom: 'uqor', perTxLimit: limits.perTx.toString(), dailyLimit: limits.daily.toString() },
+      ],
+    },
+  })
+  const older = await liveKeys(net, owner.cosmos)
+  return {
+    seed,
+    pubkey: proof.pubkey,
+    expiryUnix,
+    msgs: [...revokeAll(owner.cosmos, older), ...msgs],
+    gas: GAS.linkAuthenticator + older.length * GAS.revokeAuthenticator,
+  }
+}
+
 /** Link (or renew) the allowance: one owner transaction, under Face ID (the caller runs it inside withActive). */
 export async function linkAllowance(
   net: Network,
@@ -130,57 +181,26 @@ export async function linkAllowance(
   limits: { perTx: bigint; daily: bigint },
   onPhase?: Parameters<typeof signAndSend>[3]['onPhase'],
 ): Promise<TxOutcome> {
-  const seed = ed25519.utils.randomPrivateKey()
+  const link = await allowanceLink(net, owner, limits)
   try {
-    const proof = signAuthenticatorLinkEd25519({
-      chainId: net.chainId,
-      account: owner.cosmos,
-      privateKey: seed,
-    })
-    const expiryUnix = Math.floor(Date.now() / 1000) + ALLOWANCE_DAYS * 86_400
-    const msgs = linkAuthenticatorMsgs({
-      owner: owner.cosmos,
-      chainId: net.chainId,
-      scheme: 'ed25519',
-      pubkey: proof.pubkey,
-      possessionProof: proof.possessionProof,
-      permissions: ['send'],
-      expiryUnix,
-      label: LABEL,
-      spendingRule: {
-        id: RULE_ID,
-        enabled: true,
-        perTxLimit: limits.perTx,
-        dailyLimit: limits.daily,
-        allowedDenoms: ['uqor'],
-        denomLimits: [
-          { denom: 'uqor', perTxLimit: limits.perTx.toString(), dailyLimit: limits.daily.toString() },
-        ],
-      },
-    })
-    // Renewing replaces the key: older ones are revoked in the same transaction, so only one key is ever live.
-    const older = await liveKeys(net, owner.cosmos)
-    const outcome = await signAndSend(net, owner, [...revokeAll(owner.cosmos, older), ...msgs], {
-      gas: GAS.linkAuthenticator + older.length * GAS.revokeAuthenticator,
-      onPhase,
-    })
+    const outcome = await signAndSend(net, owner, link.msgs, { gas: link.gas, onPhase })
     if (outcome.status === 'included') {
-      const sealed = await sealSeed(seed)
+      const sealed = await sealSeed(link.seed)
       await set(
         keyId(net, owner.cosmos),
         {
-          pubHex: hex(proof.pubkey),
+          pubHex: hex(link.pubkey),
           ...sealed,
           perTx: limits.perTx.toString(),
           daily: limits.daily.toString(),
-          expiryUnix,
+          expiryUnix: link.expiryUnix,
         } satisfies StoredKey,
         store(),
       )
     }
     return outcome
   } finally {
-    seed.fill(0)
+    link.seed.fill(0)
   }
 }
 

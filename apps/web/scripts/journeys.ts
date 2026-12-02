@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { unifiedAccountFromSeed } from '@qorechain/sdk'
 import { encodeFunctionData, erc20Abi, type Hex, hexToBytes, parseUnits } from 'viem'
 import { newWalletSecrets, protectedAccount, seedOnlyAccount } from '../src/lib/chain/account'
-import { linkAllowance } from '../src/lib/chain/allowance'
+import { allowanceLink } from '../src/lib/chain/allowance'
 import { bankSend, evmCall } from '../src/lib/chain/msgs'
 import { FEST_TOKENS, GAS, NETWORKS, QOR } from '../src/lib/chain/network'
 import { ensureProtected } from '../src/lib/chain/protect'
@@ -195,10 +195,13 @@ await step('Contract call on the native lane', async () => {
 })
 
 await step('Daily allowance', async () => {
+  // The wallet keeps the allowance key in the browser; here only the on-chain link matters, so the key is dropped.
+  const link = await allowanceLink(net, owner, { perTx: uqor(1), daily: uqor(3) })
   say(
     'Daily allowance linked: 1 QOR a payment, 3 QOR a day (abstract-account key with a spending rule)',
-    await linkAllowance(net, owner, { perTx: uqor(1), daily: uqor(3) }),
+    await signAndSend(net, owner, link.msgs, { gas: link.gas }),
   )
+  link.seed.fill(0)
 })
 
 await step('The 12 words alone', async () => {
