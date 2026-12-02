@@ -1,6 +1,6 @@
 ---
 title: Connect an app
-description: How any app finds Kannuki's extension, connects, signs in with both keys, pays, signs any QoreChain transaction and calls contracts from ordinary EVM code.
+description: How any app finds Kannuki's extension, connects, signs in with both keys, pays, asks for QoreChain transactions (send, swap, stake, contract calls) and calls contracts from ordinary EVM code.
 icon: Plug
 ---
 
@@ -25,7 +25,7 @@ the [live example](/connect).
 | Your app already speaks | Use | What you get |
 |---|---|---|
 | Nothing yet | `window.kannuki.request({ method, params })` | Everything on this page |
-| QoreChain's own wallet (`signAndBroadcast`) | `window.kannuki.native` | The same call, same request and result shape |
+| QoreChain's own wallet (`signAndBroadcast`) | `window.kannuki.native` | `enable`, `getKey` and `signAndBroadcast` with the same request shape; the result has `txHash` and `code` |
 | Ethereum wallets (viem, wagmi, ethers) | The EIP-1193 provider, found through EIP-6963 | Connect, switch network, sign in, send contract calls |
 
 ## Find it
@@ -95,7 +95,7 @@ const two = pqcVerify(hexToBytes(signed.pqcPublicKey), bytes, hexToBytes(signed.
 
 Kannuki's own check is [`sign.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/web/src/lib/connect/sign.ts).
 
-## Any QoreChain transaction
+## QoreChain transactions
 
 `kannuki_signAndBroadcast` takes a list of messages, each protobuf-encoded by whatever you already use
 (`@qorechain/sdk`, cosmjs, your own encoder). `value` may be a `Uint8Array`, an array of numbers, base64 or 0x-hex.
@@ -113,20 +113,35 @@ const result = await window.kannuki.request({
 ```
 
 <Shots>
-  <Shot name="ext-approve-tx" alt="The transaction request window listing each step in plain words" caption="The wallet decodes the bytes itself and says what each step does; it never takes the app’s word for it." />
+  <Shot name="ext-approve-tx" alt="The transaction request window listing each step in plain words" caption="The wallet decodes the bytes itself and says what each step does, with the full addresses; it never takes the app’s word for it." />
   <Shot name="ext-approve-call" alt="The contract call window" caption="A contract call from EVM code: what it does, the fee, and that no EVM window opens." />
 </Shots>
 
-What the extension does with it:
+A site can ask for the messages whose whole effect the window can say in plain words, by exact type:
 
-- **Decodes every message itself** with QoreChain's registry and shows each one in plain words, with QoreChain's own
-  read-back of the same bytes under Details. A message it can't decode is not signed.
-- **Sets the fee** from Kannuki's fixed table (the whole gas limit is charged on QoreChain); `gasLimit` can raise it,
-  never lower it.
+| What | Message |
+|---|---|
+| Send QOR or a token | `/cosmos.bank.v1beta1.MsgSend` |
+| Send to another chain | `/ibc.applications.transfer.v1.MsgTransfer` (with an empty IBC memo) |
+| Swap | `/qorechain.amm.v1.MsgSwapExactIn`, `MsgSwapExactOut` |
+| Stake, unstake, move, claim | `/cosmos.staking.v1beta1.MsgDelegate`, `MsgUndelegate`, `MsgBeginRedelegate`, `/cosmos.distribution.v1beta1.MsgWithdrawDelegatorReward` |
+| Lock a stake, claim its bonus | `/qorechain.stakingtier.v1.MsgLockDelegation`, `MsgClaimBonus` |
+| Move a token to the main side | `/cosmos.evm.erc20.v1.MsgConvertERC20` (to the account itself) |
+| Call an EVM contract | `/qorechain.crossvm.v1.MsgCrossVMCall` (EVM target, nothing attached, not queued) |
+
+What the extension does with them:
+
+- **Decodes every message itself** with QoreChain's registry and shows each step in plain words with its full
+  addresses, and QoreChain's own read-back of the same bytes under Details.
+- **Sets the fee** from Kannuki's fixed table, with the EVM's own estimate for contract calls (the whole gas limit is
+  charged on QoreChain); `gasLimit` can raise it, never lower it. A contract call that would fail isn't sent.
 - **Signs with both keys** and broadcasts. Several messages go in one transaction: all of them land or none does.
-- **Refuses what no site may ask for:** changing or registering keys, the daily-allowance keys, permission for someone
-  else to act for the account (authz, fee grants), and opening or closing an EVM window. Those happen only inside the
-  wallet.
+- **Refuses everything else before the person is asked.** That covers anything about who controls the account:
+  registering, rotating or migrating keys, EVM delegation, opening or closing an EVM window, the daily-allowance keys,
+  permission for someone else to act (authz, fee grants), where staking rewards go; and anything that wraps other
+  messages (proposals, `MsgExec`). It also refuses a message written for another account, a contract call with money
+  attached, an IBC transfer carrying forwarding instructions, and a token conversion to someone else. The rules are in
+  [`requests.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/web/src/lib/connect/requests.ts).
 
 Code written for QoreChain's own wallet can pass Kannuki instead:
 
@@ -184,6 +199,7 @@ What follows from that:
   transport is the provider, as above, and waiting for the receipt works.
 - A call that **carries QOR** (`value` and `data` together) and **publishing a contract** both need a window, so
   Kannuki refuses them with `4200` and says why.
+- An approval is answered only to the page load that asked: if the tab has moved on, the answer is dropped.
 - Before asking the person, Kannuki runs the EVM's own gas estimate. If the call would fail it says so and won't send
   it, because the fee would be charged anyway.
 - Contract calls are on testnet. QoreChain has `MsgCrossVMCall` switched off on mainnet today.

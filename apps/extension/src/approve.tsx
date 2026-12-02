@@ -19,7 +19,6 @@ import { ReviewDetails } from '@/components/wallet/review-details'
 import { Notice, PrimaryButton, SecondaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { shortAddress } from '@/lib/chain/account'
-import { describeMsgs } from '@/lib/chain/describe'
 import { bankSend, evmCall } from '@/lib/chain/msgs'
 import { FEST_TOKENS, feeFor, GAS, type NetworkId, QOR } from '@/lib/chain/network'
 import { signAndSend, type TxOutcome } from '@/lib/chain/tx'
@@ -35,6 +34,7 @@ import {
   type TransactionResult,
 } from '@/lib/connect/protocol'
 import {
+  cleanMemo,
   crossVmGas,
   describeCall,
   readEvmTransaction,
@@ -77,7 +77,23 @@ export function ApproveRequest() {
 
   useEffect(() => {
     if (!id) return setReq(null)
-    takePending(id).then((r) => setReq(r && Date.now() - r.at < TEN_MINUTES ? r : null))
+    takePending(id).then((r) => {
+      if (r && Date.now() - r.at >= TEN_MINUTES) {
+        // Too old to act on: tell the site, so its request doesn't wait forever.
+        void chrome.tabs
+          .sendMessage(r.tabId, {
+            kind: 'kannuki-result',
+            id: r.pageId,
+            doc: r.doc,
+            origin: r.origin,
+            error: { code: 4001, message: 'The request waited too long and was closed. Ask again.' },
+          })
+          .catch(() => {})
+        void dropPending(r.id)
+        return setReq(null)
+      }
+      setReq(r)
+    })
   }, [id])
 
   // Closing the window without choosing declines the request, so the site isn't left waiting.
@@ -85,7 +101,13 @@ export function ApproveRequest() {
     if (!req) return
     const decline = () => {
       if (answered.current) return
-      void chrome.tabs.sendMessage(req.tabId, { kind: 'kannuki-result', id: req.pageId, error: ERR.rejected })
+      void chrome.tabs.sendMessage(req.tabId, {
+        kind: 'kannuki-result',
+        id: req.pageId,
+        doc: req.doc,
+        origin: req.origin,
+        error: ERR.rejected,
+      })
       void dropPending(req.id)
     }
     window.addEventListener('pagehide', decline)
@@ -96,7 +118,13 @@ export function ApproveRequest() {
     if (!req) return
     answered.current = true
     await chrome.tabs
-      .sendMessage(req.tabId, { kind: 'kannuki-result', id: req.pageId, ...body })
+      .sendMessage(req.tabId, {
+        kind: 'kannuki-result',
+        id: req.pageId,
+        doc: req.doc,
+        origin: req.origin,
+        ...body,
+      })
       .catch(() => {})
     await dropPending(req.id)
     window.close()
@@ -105,7 +133,7 @@ export function ApproveRequest() {
   const tell = (event: string, data: unknown) =>
     req
       ? chrome.tabs
-          .sendMessage(req.tabId, { kind: 'kannuki-event', event, data, origin: req.origin })
+          .sendMessage(req.tabId, { kind: 'kannuki-event', event, data, origin: req.origin, doc: req.doc })
           .catch(() => {})
       : Promise.resolve()
 
@@ -304,7 +332,7 @@ export function ApproveRequest() {
           <Row k="From" v={`${account.name} · ${shortAddress(account.qor1)}`} />
           <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} />
           <Row k="Network" v={networkName} />
-          {p.memo ? <Row k="Note" v={String(p.memo).slice(0, 80)} /> : null}
+          {cleanMemo(p.memo) ? <Row k="Note from the site" v={cleanMemo(p.memo) ?? ''} /> : null}
         </dl>
         <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
           <KeyRound className="mt-0.5 size-4 shrink-0" /> Signed with both keys. QoreChain checks both.
@@ -327,7 +355,7 @@ export function ApproveRequest() {
                     [bankSend(acct.cosmos, qor1, [{ denom: QOR.denom, amount: amount.toString() }])],
                     {
                       gas: GAS.bankSend,
-                      memo: p.memo ? String(p.memo).slice(0, 80) : undefined,
+                      memo: cleanMemo(p.memo),
                     },
                   ),
                 )
@@ -533,18 +561,35 @@ function TransactionRequestView({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const p = (site.params ?? {}) as Partial<TransactionRequest>
-  const read = useMemo(() => readTransaction(p.messages, p.gasLimit), [p.messages, p.gasLimit])
-  const lines = useMemo(() => {
-    if (!read.ok) return []
-    try {
-      return describeMsgs(read.msgs)
-    } catch {
-      return read.msgs.map((m) => `A ${m.typeUrl.split('.').pop()} message`)
-    }
-  }, [read])
-  const memo = p.memo ? String(p.memo).slice(0, 120) : undefined
-  const fee = read.ok ? BigInt(feeFor(read.gas).amount[0]?.amount ?? '0') : 0n
-  const bad = read.ok ? blocked : read.reason
+  const qor1 = account?.qor1 ?? ''
+  const read = useMemo(
+    () => readTransaction(p.messages, p.gasLimit, { qor1 }),
+    [p.messages, p.gasLimit, qor1],
+  )
+  const calls = read.ok ? read.calls : []
+  // Contract calls are sized by the EVM's own estimate (no signature needed). A call that would fail isn't sent.
+  const callGas = useQuery({
+    queryKey: ['connect-tx-gas', net.id, account?.evm, calls.map((c) => c.to + c.data).join('|')],
+    queryFn: () => Promise.all(calls.map((c) => crossVmGas(net, account?.evm ?? '', c.to, c.data))),
+    enabled: Boolean(account) && calls.length > 0 && net.testnetOnlyFeatures,
+    staleTime: 20_000,
+  })
+  const wouldFail = Boolean(callGas.data?.some((g) => g === null))
+  const sizing = calls.length > 0 && net.testnetOnlyFeatures && !callGas.data
+  const extra = (callGas.data ?? []).reduce<number>(
+    (sum, g) => sum + Math.max((g ?? 0) - GAS.crossVmCall, 0),
+    0,
+  )
+  const gas = read.ok ? Math.min(3_000_000, read.gas + extra) : 0
+  const memo = cleanMemo(p.memo)
+  const fee = BigInt(feeFor(gas).amount[0]?.amount ?? '0')
+  const bad = !read.ok
+    ? read.reason
+    : calls.length > 0 && !net.testnetOnlyFeatures
+      ? 'Contract calls are on testnet only for now: QoreChain has them switched off on mainnet.'
+      : wouldFail
+        ? 'A contract call in this request would fail right now, so sending it would only cost the fee.'
+        : blocked
   return (
     <Shell site={site}>
       <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
@@ -558,31 +603,36 @@ function TransactionRequestView({
       {read.ok && (
         <>
           <ol className="mt-4 space-y-2">
-            {lines.map((line, i) => (
+            {read.steps.map((step, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: the messages' own order
               <li key={i} className="flex items-start gap-3 rounded-2xl bg-surface p-3.5">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-foreground text-xs font-bold text-background">
                   {i + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-semibold">{line}</span>
-                  <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                    {read.msgs[i]?.typeUrl.split('.').pop()}
-                  </span>
+                  <span className="block text-[15px] font-semibold">{step.line}</span>
+                  {step.detail && (
+                    <span className="block font-mono text-[11px] break-all text-muted-foreground">
+                      {step.detail}
+                    </span>
+                  )}
+                  {step.warning && (
+                    <span className="mt-1 block text-xs font-medium text-warning">{step.warning}</span>
+                  )}
                 </span>
               </li>
             ))}
           </ol>
           <dl className="mt-3 divide-y rounded-2xl bg-surface text-sm">
             <Row k="From" v={`${account?.name} · ${shortAddress(account?.qor1 ?? '')}`} />
-            <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} />
+            <Row k="Network fee" v={sizing ? 'Working it out…' : `${formatAmount(fee, QOR.decimals)} QOR`} />
             <Row
               k="Network"
               v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'}
             />
-            {memo ? <Row k="Note" v={memo} /> : null}
+            {memo ? <Row k="Note from the site" v={memo} /> : null}
           </dl>
-          <ReviewDetails gas={read.gas} msgs={read.msgs} />
+          <ReviewDetails gas={gas} msgs={read.msgs} />
         </>
       )}
       <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
@@ -593,15 +643,13 @@ function TransactionRequestView({
         {bad && <Notice tone="warning">{bad}</Notice>}
         <PrimaryButton
           busy={busy}
-          disabled={!read.ok || Boolean(bad)}
+          disabled={!read.ok || Boolean(bad) || sizing}
           onClick={async () => {
             if (!read.ok) return
             setBusy(true)
             setError(null)
             try {
-              const out = await withActive((acct) =>
-                signAndSend(net, acct, read.msgs, { gas: read.gas, memo }),
-              )
+              const out = await withActive((acct) => signAndSend(net, acct, read.msgs, { gas, memo }))
               onDone(
                 out.status === 'included'
                   ? { status: 'included', hash: out.hash, height: out.height, gasUsed: out.gasUsed }

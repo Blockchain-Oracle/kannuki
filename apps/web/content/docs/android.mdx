@@ -1,0 +1,60 @@
+---
+title: Android app
+description: Kannuki as an Android app, installed from kannuki.xyz. The same wallet and the same passkeys as in your phone's browser.
+icon: Smartphone
+---
+
+Kannuki has an Android app. It is small on purpose: it opens the wallet at kannuki.xyz full screen, inside your
+phone's own browser engine, so the wallet in the app **is** the wallet you see in Chrome on that phone, with the same
+passkey and the same second key.
+
+<AndroidDownload />
+
+## Install it
+
+<Steps>
+<Step>
+### Download the APK
+
+On your Android phone, open [kannuki.xyz/docs/android](https://kannuki.xyz/docs/android) and press **Download for
+Android**.
+</Step>
+<Step>
+### Allow the install
+
+Open the downloaded file. Android asks once whether your browser may install apps: allow it for this install. Kannuki
+isn't on Google Play, so this step is how any app from outside the store is installed.
+</Step>
+<Step>
+### Open Kannuki
+
+It opens straight into the wallet, with no address bar. If you already made a wallet in Chrome on this phone, it is
+there. If not, **Create my wallet** takes one fingerprint.
+</Step>
+</Steps>
+
+## What it is, exactly
+
+- **A Trusted Web Activity.** Android's own way to run a website as an app. The app holds no keys and no wallet code of
+  its own: it shows kannuki.xyz, and Android checks that the app and the site belong together
+  ([the site's statement](https://kannuki.xyz/.well-known/assetlinks.json) names the app's signing key).
+- **The same keys model.** Your second key is still made on the phone and sealed behind its fingerprint or face
+  unlock, never in your 12 words. Nothing about how Kannuki protects you changes in the app.
+- **Your default browser runs it.** With Chrome as the default, the app shares Chrome's wallet. With another default
+  browser, the app uses that browser's storage instead, so a wallet made in Chrome won't be there: restore it with
+  your 12 words and backup code.
+- **Updates are instant.** Because the app shows the live site, it is always the current version.
+
+## iPhone
+
+There is no iPhone app in a store. In Safari, press **Share**, then **Add to Home Screen**: Kannuki gets its own icon
+and opens full screen. An iPhone keeps a Home Screen app's storage apart from Safari's, so make or restore your wallet
+from the icon you'll use.
+
+## Honest limits
+
+- The app isn't on Google Play; you install the APK from this page.
+- It needs a browser on the phone that supports Trusted Web Activities (Chrome does). Without one it opens the site in
+  a browser tab instead.
+- Passkeys need a screen lock and a Google account on the phone. Without them, Kannuki offers **Lock to this browser**
+  instead, and the 12 words alone still can't move anything.

@@ -451,7 +451,7 @@ function SitesCard() {
       group="more"
       Icon={PlugZap}
       label="Apps connect and sign"
-      line="It shows up in an app’s wallet list. Sign in, pay or sign any transaction, each in its own window."
+      line="It shows up in an app’s wallet list. Sign in, pay, swap or stake there, each in its own window."
       href="/connect"
     >
       <p className="flex items-center gap-2 text-sm text-muted-foreground">

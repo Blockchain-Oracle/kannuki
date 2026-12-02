@@ -74,7 +74,7 @@ type Outcome =
 const ACTIONS = [
   { id: 'signin', label: 'Sign in' },
   { id: 'pay', label: 'Pay' },
-  { id: 'tx', label: 'Any transaction' },
+  { id: 'tx', label: 'Transaction' },
   { id: 'call', label: 'Contract call' },
   { id: 'evm', label: 'EVM sign-in' },
 ] as const
@@ -100,7 +100,7 @@ const CODE: Record<ActionId, string> = {
   params: { to: 'qor1…', amount: '0.01', memo: 'Order 42' },
 })
 // { status: 'included', hash } or { status: 'refused', reason }`,
-  tx: `// Any QoreChain message, protobuf-encoded however you like.
+  tx: `// Send, swap, stake, contract calls: protobuf-encoded however you like.
 const result = await window.kannuki.request({
   method: 'kannuki_signAndBroadcast',
   params: {
@@ -442,7 +442,7 @@ export function ConnectDemo() {
     tx: {
       go: anyTransaction,
       label: 'Ask Kannuki to sign it',
-      title: 'Sign any QoreChain transaction',
+      title: 'Ask for a QoreChain transaction',
       blurb:
         'Stake, swap, several steps at once: the app sends the messages, the wallet decodes them itself and says what each does.',
     },

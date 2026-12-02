@@ -6,6 +6,7 @@
 import type { EncodeObject } from '@qorechain/sdk'
 import { decodeFunctionData, erc20Abi, formatUnits, type Hex, hexToBytes, isAddress, isHex } from 'viem'
 import { shortAddress } from '@/lib/chain/account'
+import { describeMsgs } from '@/lib/chain/describe'
 import { FEST_TOKENS, GAS, type Network } from '@/lib/chain/network'
 import { registry } from '@/lib/chain/registry'
 import { evmRpc } from '@/lib/chain/rest'
@@ -22,75 +23,156 @@ export function messageBytes(value: EncodedMessage['value']): Uint8Array {
 }
 
 /**
- * What a site may never ask Kannuki to sign: anything that changes who holds the account (its keys, its allowance
- * keys, permission for someone else to act) or opens its EVM side. Those happen only inside the wallet.
+ * What a site may ask Kannuki to sign: only the messages whose whole effect the approval window can say in plain
+ * words, by their exact type. Everything else is refused before the person is asked, which covers anything that
+ * changes who controls the account (its keys, its EVM delegation or window, its allowance keys, permission for someone
+ * else to act, where its rewards go) and anything that wraps other messages (authz, proposals).
  */
-const NEVER = [
-  'MsgRegisterPQCKey',
-  'MsgRegisterPQCKeyV2',
-  'MsgRotatePQCKey',
-  'MsgOpenEVMWindow',
-  'MsgCloseEVMWindow',
-  'MsgRegisterAuthenticator',
-  'MsgUpdateSpendingRules',
-  'MsgRevokeAuthenticator',
-  'MsgExecuteCosmos',
-  'MsgGrant',
-  'MsgRevoke',
-  'MsgExec',
-  'MsgGrantAllowance',
-  'MsgEthereumTx',
-]
-
-const GAS_BY_TYPE: Record<string, number> = {
-  MsgSend: GAS.bankSend,
-  MsgTransfer: GAS.ibcTransfer,
-  MsgSwapExactIn: GAS.ammSwap,
-  MsgSwapExactOut: GAS.ammSwap,
-  MsgDelegate: GAS.delegate,
-  MsgUndelegate: GAS.undelegate,
-  MsgBeginRedelegate: GAS.redelegate,
-  MsgWithdrawDelegatorReward: GAS.claimRewards,
-  MsgLockDelegation: GAS.lockDelegation,
-  MsgClaimBonus: GAS.claimBonus,
-  MsgConvertERC20: GAS.convertErc20,
-  MsgCrossVMCall: GAS.crossVmCall,
+const ALLOWED: Record<string, { gas: number; signer?: string }> = {
+  '/cosmos.bank.v1beta1.MsgSend': { gas: GAS.bankSend, signer: 'fromAddress' },
+  '/ibc.applications.transfer.v1.MsgTransfer': { gas: GAS.ibcTransfer, signer: 'sender' },
+  '/qorechain.amm.v1.MsgSwapExactIn': { gas: GAS.ammSwap, signer: 'sender' },
+  '/qorechain.amm.v1.MsgSwapExactOut': { gas: GAS.ammSwap, signer: 'sender' },
+  '/cosmos.staking.v1beta1.MsgDelegate': { gas: GAS.delegate, signer: 'delegatorAddress' },
+  '/cosmos.staking.v1beta1.MsgUndelegate': { gas: GAS.undelegate, signer: 'delegatorAddress' },
+  '/cosmos.staking.v1beta1.MsgBeginRedelegate': { gas: GAS.redelegate, signer: 'delegatorAddress' },
+  '/cosmos.distribution.v1beta1.MsgWithdrawDelegatorReward': {
+    gas: GAS.claimRewards,
+    signer: 'delegatorAddress',
+  },
+  '/qorechain.stakingtier.v1.MsgLockDelegation': { gas: GAS.lockDelegation, signer: 'delegator' },
+  '/qorechain.stakingtier.v1.MsgClaimBonus': { gas: GAS.claimBonus },
+  '/cosmos.evm.erc20.v1.MsgConvertERC20': { gas: GAS.convertErc20, signer: 'sender' },
+  '/qorechain.crossvm.v1.MsgCrossVMCall': { gas: GAS.crossVmCall, signer: 'sender' },
 }
-const GAS_UNKNOWN = 400_000
 const GAS_CEILING = 3_000_000
 
-export type ReadTransaction = { ok: true; msgs: EncodeObject[]; gas: number } | { ok: false; reason: string }
+/** One step of a requested transaction, as the approval window shows it. */
+export interface Step {
+  /** One plain sentence. */
+  line: string
+  /** The addresses and limits behind the sentence, in full. */
+  detail?: string
+  warning?: string
+  type: string
+}
 
-/** Decode a site's messages with QoreChain's own registry, refuse the ones no site may ask for, and size the fee. */
-export function readTransaction(messages: unknown, gasLimit?: number | string): ReadTransaction {
+export type ReadTransaction =
+  | { ok: true; msgs: EncodeObject[]; gas: number; steps: Step[]; calls: { to: Hex; data: Hex }[] }
+  | { ok: false; reason: string }
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '')
+const hexOf = (bytes: Uint8Array) =>
+  `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}` as Hex
+
+/**
+ * Decode a site's messages with QoreChain's own registry, refuse everything outside the allowed list or written
+ * for another account, and say what each step does. `me` is the account that will sign.
+ */
+export function readTransaction(
+  messages: unknown,
+  gasLimit: number | string | undefined,
+  me: { qor1: string },
+): ReadTransaction {
   if (!Array.isArray(messages) || messages.length === 0)
     return { ok: false, reason: 'The site sent no messages to sign.' }
   if (messages.length > 8)
-    return { ok: false, reason: 'The site sent more messages than Kannuki signs at once.' }
+    return { ok: false, reason: 'The site sent more steps than Kannuki signs at once.' }
   const reg = registry()
   const msgs: EncodeObject[] = []
+  const steps: Step[] = []
+  const calls: { to: Hex; data: Hex }[] = []
   let gas = 0
   for (const m of messages as EncodedMessage[]) {
-    const type = String(m?.typeUrl ?? '')
-      .split('.')
-      .pop() as string
-    if (!type) return { ok: false, reason: 'A message has no type.' }
-    if (NEVER.includes(type))
-      return { ok: false, reason: `A site can’t ask for this (${type}). Do it inside Kannuki.` }
-    try {
-      const value = reg.decode({ typeUrl: m.typeUrl, value: messageBytes(m.value) })
-      msgs.push({ typeUrl: m.typeUrl, value })
-    } catch {
+    const typeUrl = str(m?.typeUrl)
+    const type = typeUrl.split('.').pop() || 'message'
+    const rule = ALLOWED[typeUrl]
+    if (!rule)
       return {
         ok: false,
-        reason: `Kannuki doesn’t know this kind of message (${type}), so it won’t sign it.`,
+        reason: `A site can’t ask Kannuki to sign this (${type}). It signs payments, swaps, staking and contract calls for sites; anything about your keys or who controls the account happens only inside Kannuki.`,
       }
+    let value: Record<string, unknown>
+    try {
+      value = reg.decode({ typeUrl, value: messageBytes(m.value) }) as Record<string, unknown>
+    } catch {
+      return { ok: false, reason: `Kannuki couldn’t read a ${type} message, so it won’t sign it.` }
     }
-    gas += GAS_BY_TYPE[type] ?? GAS_UNKNOWN
+    if (rule.signer && str(value[rule.signer]) !== me.qor1)
+      return { ok: false, reason: 'This transaction is written for a different account.' }
+    const msg: EncodeObject = { typeUrl, value }
+    let line: string
+    try {
+      line = describeMsgs([msg])[0] ?? `A ${type} message`
+    } catch {
+      line = `A ${type} message`
+    }
+    const step: Step = { line, type }
+
+    if (type === 'MsgSend') step.detail = `To ${str(value.toAddress)}`
+    if (type === 'MsgTransfer') {
+      // An IBC memo can carry forwarding instructions that move the money on from where it lands.
+      if (str(value.memo))
+        return {
+          ok: false,
+          reason:
+            'This transfer to another chain carries forwarding instructions. Kannuki doesn’t sign those for a site.',
+        }
+      step.detail = `To ${str(value.receiver)} through ${str(value.sourceChannel)}`
+    }
+    if (type === 'MsgDelegate' || type === 'MsgUndelegate')
+      step.detail = `Validator ${str(value.validatorAddress)}`
+    if (type === 'MsgBeginRedelegate')
+      step.detail = `From ${str(value.validatorSrcAddress)} to ${str(value.validatorDstAddress)}`
+    if (type === 'MsgLockDelegation') step.detail = `Validator ${str(value.validator)}`
+    if (type === 'MsgSwapExactIn' || type === 'MsgSwapExactOut') step.detail = `Pool ${String(value.poolId)}`
+    if (type === 'MsgConvertERC20') {
+      if (str(value.receiver) !== me.qor1)
+        return {
+          ok: false,
+          reason: 'This moves a token to someone else’s account. Kannuki won’t sign that for a site.',
+        }
+      step.detail = `Token ${str(value.contractAddress)}`
+    }
+    if (type === 'MsgCrossVMCall') {
+      // Only a plain call into an EVM contract: nothing attached, nothing queued for later.
+      const to = str(value.targetContract)
+      const payload = value.payload instanceof Uint8Array ? value.payload : new Uint8Array()
+      const funds = Array.isArray(value.funds) ? value.funds : []
+      if (str(value.targetVm).toLowerCase() !== 'evm' || !isAddress(to))
+        return { ok: false, reason: 'Kannuki only sends calls to EVM contracts for a site.' }
+      if (funds.length > 0)
+        return {
+          ok: false,
+          reason: 'This contract call has money attached. Kannuki won’t sign that for a site.',
+        }
+      if (value.async)
+        return {
+          ok: false,
+          reason: 'This contract call is set to run later. Kannuki won’t sign that for a site.',
+        }
+      if (payload.length === 0) return { ok: false, reason: 'This contract call is empty.' }
+      const call = describeCall(to as Hex, hexOf(payload))
+      step.line = call.line
+      step.warning = call.warning
+      step.detail = `Contract ${to} · ${call.fn}`
+      calls.push({ to: to as Hex, data: hexOf(payload) })
+    }
+    msgs.push(msg)
+    steps.push(step)
+    gas += rule.gas
   }
   const asked = Number(gasLimit)
   if (Number.isFinite(asked) && asked > gas) gas = Math.min(Math.ceil(asked), GAS_CEILING)
-  return { ok: true, msgs, gas }
+  return { ok: true, msgs, gas, steps, calls }
+}
+
+/** A site's note, safe to show: one line, no invisible direction or control characters, 120 characters at most. */
+export function cleanMemo(memo: unknown): string | undefined {
+  if (typeof memo !== 'string' || !memo) return undefined
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping exactly these
+  const plain = memo.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')
+  return plain.replace(/\s+/g, ' ').trim().slice(0, 120) || undefined
 }
 
 /** An EVM app's eth_sendTransaction, as Kannuki will carry it out. */
@@ -144,39 +226,46 @@ export interface CallSummary {
 
 const UNLIMITED = 2n ** 255n
 
-/** Say what a contract call does when it's one Kannuki can read (the test tokens' transfer and approve). */
+/**
+ * Say what a contract call does, only when the contract is a token Kannuki knows (the test tokens) and the call is a
+ * transfer or an approval. Any other contract could give those names to anything, so it gets the plain warning.
+ */
 export function describeCall(to: Hex, data: Hex): CallSummary {
   const token = FEST_TOKENS.find((t) => t.address.toLowerCase() === to.toLowerCase())
   const selector = data.slice(0, 10)
-  try {
-    const { functionName, args } = decodeFunctionData({ abi: erc20Abi, data })
-    const symbol = token?.symbol ?? 'tokens'
-    const units = (v: bigint) => (token ? formatUnits(v, token.decimals) : v.toString())
-    if (functionName === 'transfer') {
-      const [dest, amount] = args as [Hex, bigint]
-      return { fn: 'transfer', line: `Send ${units(amount)} ${symbol} to ${shortAddress(dest)}` }
-    }
-    if (functionName === 'approve') {
-      const [spender, amount] = args as [Hex, bigint]
-      return amount >= UNLIMITED
-        ? {
-            fn: 'approve',
-            line: `Let ${shortAddress(spender)} spend your ${symbol}`,
-            warning: 'No limit: it could take all of this token, now or later.',
-          }
-        : amount === 0n
-          ? { fn: 'approve', line: `Stop ${shortAddress(spender)} spending your ${symbol}` }
-          : { fn: 'approve', line: `Let ${shortAddress(spender)} spend up to ${units(amount)} ${symbol}` }
-    }
-    if (functionName === 'transferFrom') {
-      const [from, dest, amount] = args as [Hex, Hex, bigint]
-      return {
-        fn: 'transferFrom',
-        line: `Move ${units(amount)} ${symbol} from ${shortAddress(from)} to ${shortAddress(dest)}`,
+  if (token) {
+    try {
+      const { functionName, args } = decodeFunctionData({ abi: erc20Abi, data })
+      const units = (v: bigint) => formatUnits(v, token.decimals)
+      if (functionName === 'transfer') {
+        const [dest, amount] = args as [Hex, bigint]
+        return { fn: 'transfer', line: `Send ${units(amount)} ${token.symbol} to ${shortAddress(dest)}` }
       }
+      if (functionName === 'approve') {
+        const [spender, amount] = args as [Hex, bigint]
+        return amount >= UNLIMITED
+          ? {
+              fn: 'approve',
+              line: `Let ${shortAddress(spender)} spend your ${token.symbol}`,
+              warning: 'No limit: it could take all of this token, now or later.',
+            }
+          : amount === 0n
+            ? { fn: 'approve', line: `Stop ${shortAddress(spender)} spending your ${token.symbol}` }
+            : {
+                fn: 'approve',
+                line: `Let ${shortAddress(spender)} spend up to ${units(amount)} ${token.symbol}`,
+              }
+      }
+      if (functionName === 'transferFrom') {
+        const [from, dest, amount] = args as [Hex, Hex, bigint]
+        return {
+          fn: 'transferFrom',
+          line: `Move ${units(amount)} ${token.symbol} from ${shortAddress(from)} to ${shortAddress(dest)}`,
+        }
+      }
+    } catch {
+      // a call on the token that isn't a transfer or an approval
     }
-  } catch {
-    // not an ERC-20 call Kannuki can read
   }
   return {
     fn: selector,

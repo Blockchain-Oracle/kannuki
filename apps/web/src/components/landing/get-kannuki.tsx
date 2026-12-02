@@ -87,6 +87,13 @@ export function GetKannuki() {
             <BrandMark name="chrome" className="size-4" /> Get the Chrome extension{' '}
             <ArrowRight className="size-4" />
           </Link>
+          <Link
+            href={'/docs/android' as Route}
+            className="mt-2 flex h-12 items-center justify-center gap-2 rounded-full bg-surface text-[15px] font-semibold hover:bg-surface-2"
+          >
+            <BrandMark name="android" className="size-4" /> Get the Android app{' '}
+            <ArrowRight className="size-4" />
+          </Link>
         </div>
       )}
     </div>

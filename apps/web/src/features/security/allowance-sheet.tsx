@@ -5,9 +5,10 @@
  * the chain itself enforces (UTC day). Turn on, see what's left today, renew before the 30-day stop, or freeze.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Snowflake, Wallet } from 'lucide-react'
+import { CalendarClock, ExternalLink, Snowflake } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ArcDial } from '@/components/wallet/arc-dial'
 import { TestnetOnly } from '@/components/wallet/testnet-only'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
@@ -62,6 +63,10 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
   const perTxBase = parseAmount(perTx, 6)
   const dailyBase = parseAmount(daily, 6)
   const valid = Boolean(perTxBase && dailyBase && perTxBase <= dailyBase)
+  const dailyNumber = Number(daily) || 0
+  const perTxNumber = Number(perTx) || 0
+  /** The dial's reach; a typed amount can go past it. */
+  const DIAL_MAX = 20
   const s = state.data
 
   function explain(o: TxOutcome | null, okText: string, nothingLeftIsOk = false) {
@@ -108,62 +113,98 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
       <div className="flex flex-1 flex-col px-5 pb-8">
         {s?.on ? (
           <>
-            <p className="text-sm text-muted-foreground">Left today (UTC)</p>
-            <p className="font-display text-[44px] leading-none tabular">
-              {left === null ? '—' : formatAmount(left, 6)} <span className="text-[22px]">QOR</span>
+            {/* What is left today, as the same dial that set it. */}
+            <ArcDial
+              label="Left today"
+              unit="QOR"
+              value={left === null ? 0 : Number(left) / 1e6}
+              text={left === null ? '—' : formatAmount(left, 6)}
+              max={Number(s.daily) / 1e6}
+              minLabel="0"
+              maxLabel={`${formatAmount(s.daily, 6)} a day`}
+            />
+            <dl className="mt-5 divide-y rounded-2xl bg-surface text-sm">
+              <div className="flex items-center justify-between px-4 py-3">
+                <dt className="text-muted-foreground">Spent today</dt>
+                <dd className="font-medium tabular">
+                  {spent.data !== undefined ? `${formatAmount(spent.data, 6)} QOR` : '…'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3">
+                <dt className="text-muted-foreground">Each payment up to</dt>
+                <dd className="font-medium tabular">{formatAmount(s.perTx, 6)} QOR</dd>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3">
+                <dt className="flex items-center gap-2 text-muted-foreground">
+                  <CalendarClock className="size-4" /> Runs for
+                </dt>
+                <dd className="font-medium">{s.daysLeft} more days</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Resets at midnight UTC. QoreChain ends every allowance after 30 days; renewing is one approval.
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {spent.data !== undefined
-                ? `${formatAmount(spent.data, 6)} spent of ${formatAmount(s.daily, 6)} QOR today`
-                : 'Reading today’s payments…'}{' '}
-              · up to {formatAmount(s.perTx, 6)} QOR a payment
-            </p>
-            <div className="mt-5 rounded-2xl bg-surface p-4 text-sm">
-              <p>
-                Stops in <span className="font-semibold">{s.daysLeft} days</span>. The chain ends every
-                allowance after 30 days; renewing takes one Face ID.
-              </p>
-              {relay.data && !relay.data.available && (
-                <p className="mt-2 text-warning">{CONDITIONS['relayer-unavailable']?.copy}</p>
-              )}
-            </div>
+            {relay.data && !relay.data.available && (
+              <p className="mt-2 text-sm text-warning">{CONDITIONS['relayer-unavailable']?.copy}</p>
+            )}
           </>
         ) : (
           <>
-            <Wallet className="size-10" />
-            <p className="mt-4 text-[17px]">
-              Pay small amounts without Face ID. The chain itself holds the limits: nobody, Kannuki included,
-              can spend more.
+            <p className="text-[17px]">
+              Small payments with no Face ID. QoreChain holds the limit, so nobody can spend past it.
             </p>
-            {protection.data !== 'protected' && (
-              <Notice tone="warning">
-                Protect this account first: the allowance is linked by a protected account.
-              </Notice>
-            )}
-            <label className="mt-6 block">
-              <span className="text-sm font-medium">Up to, per payment (QOR)</span>
+            <div className="mt-5">
+              <ArcDial
+                label="Each day, up to"
+                unit="QOR"
+                value={Math.min(dailyNumber, DIAL_MAX)}
+                text={daily}
+                onText={(t) => {
+                  if (/^\d*\.?\d{0,2}$/.test(t)) setDaily(t)
+                }}
+                min={1}
+                max={DIAL_MAX}
+                step={0.5}
+                minLabel="1"
+                maxLabel={`${DIAL_MAX} QOR`}
+                onChange={(v) => {
+                  setDaily(String(v))
+                  // A payment can never be bigger than the day.
+                  if (perTxNumber > v) setPerTx(String(v))
+                }}
+              />
+            </div>
+            <div className="mt-6 rounded-2xl bg-surface p-4">
+              <div className="flex items-baseline justify-between">
+                <label htmlFor="allowance-per-payment" className="text-sm font-medium">
+                  Each payment, up to
+                </label>
+                <span className="text-[17px] font-semibold tabular">{perTx || '0'} QOR</span>
+              </div>
               <input
-                value={perTx}
+                id="allowance-per-payment"
+                type="range"
+                min={0.5}
+                max={Math.max(dailyNumber, 0.5)}
+                step={0.5}
+                value={Math.min(perTxNumber, Math.max(dailyNumber, 0.5))}
                 onChange={(e) => setPerTx(e.target.value)}
-                inputMode="decimal"
-                className="mt-1 h-12 w-full rounded-xl bg-surface px-4 text-[17px] outline-none focus:ring-2 focus:ring-ring"
+                className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-surface-2 accent-foreground"
               />
-            </label>
-            <label className="mt-4 block">
-              <span className="text-sm font-medium">Up to, per day (QOR)</span>
-              <input
-                value={daily}
-                onChange={(e) => setDaily(e.target.value)}
-                inputMode="decimal"
-                className="mt-1 h-12 w-full rounded-xl bg-surface px-4 text-[17px] outline-none focus:ring-2 focus:ring-ring"
-              />
-            </label>
+            </div>
             {!valid && (
-              <p className="mt-2 text-sm text-error">The per-payment cap can’t be above the daily limit.</p>
+              <p className="mt-2 text-sm text-error">A payment can’t be bigger than the day’s limit.</p>
+            )}
+            {protection.data !== 'protected' && (
+              <div className="mt-3">
+                <Notice tone="warning">
+                  Protect this account first: only a protected account can set one.
+                </Notice>
+              </div>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              The day resets at midnight UTC. A key made in this browser signs these payments; it can only
-              send QOR, up to these limits, for 29 days.
+              Resets at midnight UTC and runs for 29 days. The key that signs these lives in this browser and
+              can only send QOR within these limits.
             </p>
           </>
         )}

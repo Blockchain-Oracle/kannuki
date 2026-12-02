@@ -14,6 +14,7 @@ import {
   liveNetwork,
   NETWORK_KEY,
   type SentCall,
+  saveCall,
   savePending,
   sentCall,
   setConnected,
@@ -55,7 +56,32 @@ async function rpc(network: NetworkName, method: string, params: unknown): Promi
 const hex = (n: number) => `0x${n.toString(16)}`
 
 /** The receipt an EVM app waits for, for a call Kannuki sent on the native lane (which has no EVM receipt). */
-async function receiptFor(c: SentCall): Promise<unknown> {
+async function receiptFor(sent: SentCall): Promise<unknown> {
+  let c = sent
+  // Sent but not yet seen in a block when the app was answered: ask QoreChain what became of it.
+  if (c.status === 'unknown') {
+    for (const url of NETWORKS[c.network].rest) {
+      try {
+        const res = await fetch(`${url}/cosmos/tx/v1beta1/txs/${c.nativeHash}`)
+        if (!res.ok) continue
+        const r = (
+          (await res.json()) as { tx_response?: { code?: number; height?: string; gas_used?: string } }
+        ).tx_response
+        if (r?.height) {
+          c = {
+            ...c,
+            status: r.code ? 'failed' : 'included',
+            height: Number(r.height),
+            gasUsed: Number(r.gas_used ?? 0),
+          }
+          await saveCall(c)
+        }
+        break
+      } catch {
+        // try the next endpoint
+      }
+    }
+  }
   if (c.status === 'unknown' || c.height === undefined) return null
   const block = await rpc(c.network, 'eth_getBlockByNumber', [hex(c.height), false])
   const blockHash =
@@ -79,12 +105,14 @@ async function receiptFor(c: SentCall): Promise<unknown> {
 }
 
 async function handle(
-  msg: { id: number; method: string; params: unknown },
+  msg: { id: number; doc?: string; method: string; params: unknown },
   sender: chrome.runtime.MessageSender,
 ): Promise<Answer> {
   const origin = sender.origin ?? (sender.url ? new URL(sender.url).origin : '')
   const tabId = sender.tab?.id
   if (!origin || tabId === undefined) return { error: ERR.unsupported }
+  const doc = msg.doc
+  if (typeof doc !== 'string' || !doc) return { error: ERR.unsupported }
   const method = msg.method
   const params = msg.params
   const first = (Array.isArray(params) ? params[0] : params) as Record<string, unknown> | null | undefined
@@ -154,6 +182,7 @@ async function handle(
     pageId: msg.id,
     tabId,
     origin,
+    doc,
     favicon: sender.tab?.favIconUrl,
     method: method as AskMethod,
     params,

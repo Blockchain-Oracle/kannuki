@@ -96,7 +96,19 @@ export default defineContentScript({
         if (!a) throw fail('This site is not connected to Kannuki. Call enable() first.', 4100)
         return { name: a.name, bech32Address: a.qor1, evmAddress: a.evm, pqcPublicKey: a.pqcPublicKey }
       },
-      async signAndBroadcast(req: { messages: unknown; memo?: string; gasLimit?: number | string }) {
+      async signAndBroadcast(req: {
+        chainId?: string
+        messages: unknown
+        memo?: string
+        gasLimit?: number | string
+      }) {
+        // Written for one network: never sign it on the other.
+        if (req?.chainId !== undefined) {
+          const want = NETWORK_OF[req.chainId]
+          if (!want) throw fail('Kannuki only works on QoreChain.', 4902)
+          const a = (await request({ method: 'kannuki_accounts' })) as Account | null
+          if (a && a.network !== want) throw fail(`Kannuki is on ${a.network}. Switch network first.`, 4901)
+        }
         const r = (await request({
           method: 'kannuki_signAndBroadcast',
           params: { messages: req?.messages, memo: req?.memo, gasLimit: req?.gasLimit },

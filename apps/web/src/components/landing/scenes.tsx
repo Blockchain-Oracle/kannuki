@@ -30,7 +30,7 @@ const SCENES = [
   {
     eyebrow: 'For apps',
     title: 'Apps ask. You see who, and what.',
-    body: 'Kannuki shows up in an app’s own wallet list. Sign in, pay, sign any transaction: each opens its own window, signed with both keys.',
+    body: 'Kannuki shows up in an app’s own wallet list. Sign in, pay, swap, stake, call a contract: each opens its own window, signed with both keys.',
     link: { label: 'See an app use it', href: '/connect' },
     Visual: ConnectStage,
   },

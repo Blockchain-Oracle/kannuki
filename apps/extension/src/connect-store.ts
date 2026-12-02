@@ -8,6 +8,8 @@ export interface PendingRequest {
   tabId: number
   /** Where the request came from, as Chrome reports it (never taken from the page). */
   origin: string
+  /** The one page load that asked. The answer goes to that load only, never to whatever the tab shows next. */
+  doc: string
   favicon?: string
   method: AskMethod
   params: unknown

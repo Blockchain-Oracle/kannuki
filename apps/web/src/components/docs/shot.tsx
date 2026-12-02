@@ -71,3 +71,19 @@ export function ExtensionDownload() {
     </div>
   )
 }
+
+/** The Android app's download, as the page's main action. */
+export function AndroidDownload() {
+  return (
+    <div className="not-prose my-6 flex flex-wrap items-center gap-3">
+      <a
+        href="/downloads/kannuki.apk"
+        download
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground"
+      >
+        <BrandMark name="android" className="size-4" /> Download for Android
+      </a>
+      <span className="text-sm text-muted-foreground">A 1 MB APK, for Android 7 and newer.</span>
+    </div>
+  )
+}

@@ -11,6 +11,7 @@ import { ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { describeMsgs } from '@/lib/chain/describe'
 import { readbackFor } from '@/lib/chain/readback'
+import { registry } from '@/lib/chain/registry'
 import { accountSequence } from '@/lib/chain/tx'
 import { usePrefs } from '@/lib/prefs'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -42,16 +43,22 @@ export function ReviewDetails({
       return lines ?? []
     }
   }, [msgs, lines])
+  // A fingerprint of the exact bytes, so one request's read-back is never shown under another that reads alike.
+  const fingerprint = useMemo(() => {
+    try {
+      return (msgs ?? [])
+        .map(
+          (m) =>
+            `${m.typeUrl}:${Array.from(registry().encodeAsAny(m).value, (b) => b.toString(16)).join('')}`,
+        )
+        .join('|')
+    } catch {
+      return 'unreadable'
+    }
+  }, [msgs])
   // The chain's own rendering of these messages: a second opinion beside ours. Shown only when it answers.
   const readback = useQuery({
-    queryKey: [
-      'readback',
-      net.id,
-      account?.qor1,
-      gas,
-      msgs?.map((m) => m.typeUrl).join(','),
-      described.join('|'),
-    ],
+    queryKey: ['readback', net.id, account?.qor1, gas, fingerprint, described.join('|')],
     queryFn: () => readbackFor(net, account?.qor1 ?? '', msgs ?? [], gas),
     enabled: open && Boolean(account) && Boolean(msgs?.length),
     staleTime: 20_000,

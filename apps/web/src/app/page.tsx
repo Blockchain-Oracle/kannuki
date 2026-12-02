@@ -140,9 +140,17 @@ export default function Landing() {
             <div className="relative">
               <h3 className={H3}>On your phone</h3>
               <p className="mt-2 text-[17px] text-muted-foreground">
-                Safari or Chrome. Add it to your Home Screen.
+                An Android app, or straight from Safari and Chrome. The same wallet either way.
               </p>
-              <OpenWallet className="mt-6" />
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <OpenWallet />
+                <Link
+                  href={'/docs/android' as Route}
+                  className={`${PILL} border bg-background hover:bg-surface`}
+                >
+                  <BrandMark name="android" className="size-4" /> Get the Android app
+                </Link>
+              </div>
             </div>
             <div className="relative mx-auto mt-10 h-[230px] w-[270px] overflow-hidden rounded-t-[42px] border-[9px] border-b-0 border-foreground bg-background">
               <Shot name="home-phone" className="w-full" />
@@ -274,7 +282,7 @@ export default function Landing() {
               <img src="/icon-512.png" alt="" className="mx-auto size-[72px] rounded-[18px]" />
               <h2 className="mt-6 text-[40px] leading-none font-medium tracking-[-0.04em]">Get Kannuki</h2>
               <p className="mt-3 text-[17px] text-muted-foreground">
-                In your browser, on your phone, or in Chrome’s toolbar.
+                In your browser, as an Android app, or in Chrome’s toolbar.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
                 <OpenWallet />
@@ -304,6 +312,9 @@ export default function Landing() {
           </Link>
           <Link href={'/docs/extension' as Route} className="hover:text-foreground">
             Extension
+          </Link>
+          <Link href={'/docs/android' as Route} className="hover:text-foreground">
+            Android app
           </Link>
           <Link href={'/connect' as Route} className="hover:text-foreground">
             For apps

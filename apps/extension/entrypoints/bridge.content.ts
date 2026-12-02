@@ -9,6 +9,8 @@ export default defineContentScript({
   matches: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
   runAt: 'document_start',
   main() {
+    // This page load's own name. An answer or an event carrying another name (the tab moved on) is dropped.
+    const DOC = crypto.randomUUID()
     const answer = (id: number, body: { result?: unknown; error?: { code: number; message: string } }) =>
       window.postMessage({ target: 'kannuki-page', id, ...body }, window.location.origin)
 
@@ -18,7 +20,7 @@ export default defineContentScript({
       if (m?.target !== 'kannuki-bridge' || typeof m.id !== 'number' || typeof m.method !== 'string') return
       const id = m.id
       chrome.runtime
-        .sendMessage({ kind: 'kannuki-request', id, method: m.method, params: m.params })
+        .sendMessage({ kind: 'kannuki-request', id, doc: DOC, method: m.method, params: m.params })
         .then((r: { pending?: boolean; result?: unknown; error?: { code: number; message: string } }) => {
           // A request that needs the person's approval is answered later, from the approval window.
           if (!r?.pending) answer(id, r ?? { error: { code: 4900, message: 'Kannuki did not answer.' } })
@@ -37,17 +39,19 @@ export default defineContentScript({
         event?: string
         data?: unknown
         origin?: string
+        doc?: string
       }) => {
-        if (m?.kind === 'kannuki-result' && typeof m.id === 'number')
+        // Meant for another site, or for a page this tab has since left.
+        if (m?.origin && m.origin !== window.location.origin) return
+        if (m?.doc && m.doc !== DOC) return
+        // An approval's answer always names the page load it belongs to.
+        if (m?.kind === 'kannuki-result' && typeof m.id === 'number' && m.doc === DOC)
           answer(m.id, { result: m.result, error: m.error })
-        // An event meant for one site only (its accounts) names that site; a network change goes to every page.
-        if (m?.kind === 'kannuki-event' && typeof m.event === 'string') {
-          if (m.origin && m.origin !== window.location.origin) return
+        if (m?.kind === 'kannuki-event' && typeof m.event === 'string')
           window.postMessage(
             { target: 'kannuki-page-event', event: m.event, data: m.data },
             window.location.origin,
           )
-        }
       },
     )
   },

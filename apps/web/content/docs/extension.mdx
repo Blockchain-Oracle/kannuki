@@ -79,8 +79,8 @@ Then **Load unpacked** on `apps/extension/.output/chrome-mv3`.
 - **Scanning a QR opens a full tab**, because the camera can only ask for permission there. Talking to Ask Kannuki
   needs the full tab for the same reason.
 - **Apps can connect to it and ask it to sign.** It shows up as an installed wallet in an app's own Connect list, and
-  apps can ask it to connect, sign in with both keys, pay, sign any QoreChain transaction, call a contract from
-  ordinary EVM code and switch network. Every request opens the extension's own window, which names the site. Chrome
+  apps can ask it to connect, sign in with both keys, pay, send, swap and stake in one approved transaction, call a
+  contract from ordinary EVM code and switch network. Every request opens the extension's own window, which names the site. Chrome
   describes this at install as access to the sites you visit; the script reads nothing from them. Try it on the
   [live example](/connect); the calls are in [Connect an app](/docs/developers/connect). Sites you've connected are
   listed in the extension under **Connected sites**, each with a Disconnect button.

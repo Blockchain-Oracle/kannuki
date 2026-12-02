@@ -5,10 +5,11 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ArchitectureDiagram, Flow, TwoKeysDiagram } from '@/components/docs/diagrams'
 import { DocsHome } from '@/components/docs/docs-home'
-import { Clip, ExtensionDownload, Shot, Shots } from '@/components/docs/shot'
+import { AndroidDownload, Clip, ExtensionDownload, Shot, Shots } from '@/components/docs/shot'
 import { source } from '@/lib/docs/source'
 
 const components = {
+  AndroidDownload,
   ...defaultMdxComponents,
   ArchitectureDiagram,
   Clip,

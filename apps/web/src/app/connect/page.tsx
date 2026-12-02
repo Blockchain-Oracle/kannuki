@@ -8,7 +8,7 @@ import { ConnectDemo } from '@/features/connect/connect-demo'
 export const metadata: Metadata = {
   title: 'Connect an app',
   description:
-    'A live app using Kannuki’s extension: it finds the wallet, connects, signs in with both keys, pays, signs any QoreChain transaction and calls a contract from ordinary EVM code.',
+    'A live app using Kannuki’s extension: it finds the wallet, connects, signs in with both keys, pays, sends a multi-step QoreChain transaction and calls a contract from ordinary EVM code.',
 }
 
 const WINDOWS = [
@@ -104,7 +104,9 @@ export default function Page() {
               <li>
                 Every signature and transaction is asked for one at a time, with the site’s address shown.
               </li>
-              <li>It can never ask to change your keys, your allowance or to open an EVM window.</li>
+              <li>
+                It can ask for payments, swaps, staking and contract calls. Nothing about your keys, ever.
+              </li>
               <li>It never gets a key. A signed message can’t be reused on another site.</li>
             </ul>
             <div className="mt-6 flex flex-wrap gap-2.5">

@@ -117,7 +117,21 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
           </p>
         </div>
         <div className="rounded-3xl bg-surface p-4">
-          <p className="font-semibold">Android and desktop (Chrome)</p>
+          <p className="font-semibold">Android</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Kannuki has an Android app: the same wallet, full screen, with its own icon.
+          </p>
+          <a
+            href="/docs/android"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+          >
+            <BrandMark name="android" className="size-4" /> Get the Android app
+          </a>
+        </div>
+        <div className="rounded-3xl bg-surface p-4">
+          <p className="font-semibold">Desktop (Chrome)</p>
           <p className="mt-1 text-sm text-muted-foreground">Open the browser menu, then “Install app”.</p>
         </div>
       </div>
