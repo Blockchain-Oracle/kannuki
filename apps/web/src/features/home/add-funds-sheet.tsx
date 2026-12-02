@@ -71,7 +71,7 @@ function Row({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full items-center gap-4 rounded-2xl px-3 py-3.5 text-left transition-colors hover:bg-hover disabled:opacity-40"
+      className="flex w-full items-center gap-4 rounded-2xl px-3 py-3.5 text-left transition-colors hover:bg-hover disabled:opacity-60"
     >
       {media}
       <span className="min-w-0 flex-1">
@@ -119,48 +119,52 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
     setBusy(false)
   }
 
+  // The row that works goes first: while Kannuki's starter account is empty, QoreChain's faucet leads.
+  const starterRow = testnet && (
+    <Row
+      media={
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2">
+          <GateMark className="size-5" />
+        </span>
+      }
+      title="Get free test QOR"
+      sub={
+        starter.data?.available
+          ? `${formatAmount(BigInt(starter.data.grantUqor ?? '0'), 6)} QOR from Kannuki’s starter account`
+          : 'The starter account is empty right now'
+      }
+      onClick={claim}
+      disabled={busy || !starter.data?.available}
+    />
+  )
+  const faucetRow = testnet && (
+    <Row
+      media={<Logos srcs={['/tokens/qor.png']} />}
+      title="QoreChain faucet"
+      sub="Copies your address and opens QoreChain’s own faucet (sign in there)"
+      external
+      onClick={async () => {
+        // Open first (inside the tap), then say honestly whether the copy worked.
+        window.open('https://dashboard.qorechain.io/faucet', '_blank', 'noopener')
+        const copied = await navigator.clipboard
+          ?.writeText(account.qor1)
+          .then(() => true)
+          .catch(() => false)
+        setNote(
+          copied
+            ? { tone: 'success', text: 'Your address is copied: paste it on the faucet page.' }
+            : { tone: 'warning', text: `Copy this address onto the faucet page: ${account.qor1}` },
+        )
+      }}
+    />
+  )
+
   return (
     <>
       <SheetHeader title="Add funds" onClose={onClose} />
       <div className="space-y-1 px-3 pb-8">
-        {testnet && (
-          <Row
-            media={
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2">
-                <GateMark className="size-5" />
-              </span>
-            }
-            title="Get free test QOR"
-            sub={
-              starter.data?.available
-                ? `${formatAmount(BigInt(starter.data.grantUqor ?? '0'), 6)} QOR from Kannuki’s starter account`
-                : 'The starter account is empty right now'
-            }
-            onClick={claim}
-            disabled={busy || !starter.data?.available}
-          />
-        )}
-        {testnet && (
-          <Row
-            media={<Logos srcs={['/tokens/qor.png']} />}
-            title="QoreChain faucet"
-            sub="Copies your address and opens QoreChain’s own faucet (sign in there)"
-            external
-            onClick={async () => {
-              // Open first (inside the tap), then say honestly whether the copy worked.
-              window.open('https://dashboard.qorechain.io/faucet', '_blank', 'noopener')
-              const copied = await navigator.clipboard
-                ?.writeText(account.qor1)
-                .then(() => true)
-                .catch(() => false)
-              setNote(
-                copied
-                  ? { tone: 'success', text: 'Your address is copied: paste it on the faucet page.' }
-                  : { tone: 'warning', text: `Copy this address onto the faucet page: ${account.qor1}` },
-              )
-            }}
-          />
-        )}
+        {starter.data?.available === false ? faucetRow : starterRow}
+        {starter.data?.available === false ? starterRow : faucetRow}
         <Row
           media={
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2">
