@@ -198,7 +198,7 @@ Every screen of the live product on QoreChain testnet, photographed on 2 Dec 202
 ## Demo video
 
 <p align="center">
-  <a href="https://youtu.be/j79M19SUClM"><img src=".github/assets/demo-video-cover.jpg" alt="The demo: my seed phrase is public, my money is still here. Kannuki, the QoreChain wallet a stolen seed phrase can't empty." width="85%"></a>
+  <a href="https://youtu.be/j79M19SUClM"><img src=".github/assets/demo-video-cover.jpg" alt="The demo: three tries with my own seed phrase, each one refused by QoreChain (pqc 21)." width="85%"></a>
 </p>
 
 **[The demo](https://youtu.be/j79M19SUClM)** (2:42, the main video): the wallet robs itself with its own 12 words and QoreChain refuses all three tries, then how the lock works, a real send beside QoreChain's explorer, the Chrome extension signing in to an app with both keys, and the rest of the wallet.
