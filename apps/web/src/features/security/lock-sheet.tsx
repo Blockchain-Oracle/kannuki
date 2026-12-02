@@ -8,6 +8,7 @@
 import { Check, ExternalLink, KeyRound, Loader2, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { CodeEndCheck, codeEndMatches } from '@/components/wallet/code-end-check'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { protectedAccount } from '@/lib/chain/account'
@@ -54,7 +55,6 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
   if (!wallet) return null
   const resuming = lockChangeUnfinished(wallet)
   const groups = change?.secrets.backupCode.split('-') ?? []
-  const last = groups[groups.length - 1] ?? ''
 
   async function start() {
     // Changing the lock re-derives key two from a new code here, which can't happen while key two is on the phone.
@@ -221,16 +221,12 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
               Write it down on paper, away from your 12 words. Without it, a new device can’t get your second
               key back.
             </p>
-            <label className="mt-5 block">
-              <span className="text-sm text-muted-foreground">Type its last group to confirm</span>
-              <input
-                value={check}
-                onChange={(e) => setCheck(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                className="mt-1 h-12 w-full rounded-xl bg-surface px-4 font-mono text-[17px] outline-none focus:ring-2 focus:ring-ring"
-              />
-            </label>
+            <CodeEndCheck
+              code={change?.secrets.backupCode ?? ''}
+              value={check}
+              onChange={setCheck}
+              className="mt-5"
+            />
           </>
         )}
 
@@ -304,7 +300,10 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
             </PrimaryButton>
           )}
           {step === 'code' && (
-            <PrimaryButton disabled={check.trim().toUpperCase() !== last} onClick={moveAll}>
+            <PrimaryButton
+              disabled={!codeEndMatches(change?.secrets.backupCode ?? '', check)}
+              onClick={moveAll}
+            >
               I wrote it down: move my accounts
             </PrimaryButton>
           )}

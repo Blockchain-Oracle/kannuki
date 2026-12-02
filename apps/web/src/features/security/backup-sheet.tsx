@@ -3,6 +3,7 @@
 import { KeyRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { BackupCodeText, CodeEndCheck, codeEndMatches } from '@/components/wallet/code-end-check'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import type { WalletSecrets } from '@/lib/chain/account'
 import { PasskeyError } from '@/lib/keys/passkey'
@@ -54,15 +55,13 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const groups = secrets?.backupCode.split('-') ?? []
-  const last = groups[groups.length - 1] ?? ''
   const words = secrets?.mnemonic.split(' ') ?? []
   // With key two on the phone, this device holds only the words: the backup code is the one saved before pairing.
   const onPhone = secrets?.backupCode === KEY_TWO_ON_PHONE
   // Real money waits on this check, so it asks for more than one group: two of the 12 words (picked when the
   // screen opens) and the code's last group, each read back from the paper.
   const wordsOk = picks.every((i, n) => wordChecks[n]?.trim().toLowerCase() === words[i])
-  const ok = Boolean(secrets) && !onPhone && check.trim().toUpperCase() === last && wordsOk
+  const ok = Boolean(secrets) && !onPhone && codeEndMatches(secrets?.backupCode ?? '', check) && wordsOk
 
   return (
     <>
@@ -111,16 +110,16 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
               <>
                 <div className={checking ? 'hidden' : ''}>
                   <p className="mt-4 text-sm text-muted-foreground">Backup code</p>
-                  <p className="mt-1 rounded-2xl bg-surface p-4 font-mono text-[15px] break-all">
-                    {secrets.backupCode}
+                  <p className="mt-1 rounded-2xl bg-surface p-4 font-mono text-[15px]">
+                    <BackupCodeText code={secrets.backupCode} />
                   </p>
                   {secrets.previousBackupCode && (
                     <>
                       <p className="mt-4 text-sm text-muted-foreground">
                         Previous backup code: keep it until your lock change finishes
                       </p>
-                      <p className="mt-1 rounded-2xl bg-warning-muted p-4 font-mono text-[15px] break-all">
-                        {secrets.previousBackupCode}
+                      <p className="mt-1 rounded-2xl bg-warning-muted p-4 font-mono text-[15px]">
+                        <BackupCodeText code={secrets.previousBackupCode} />
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         Some accounts still open with this one. Finish in Security → Change lock.
@@ -150,16 +149,12 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
                       </label>
                     ))}
                   </div>
-                  <label className="mt-3 block">
-                    <span className="text-sm text-muted-foreground">Type the backup code’s last group</span>
-                    <input
-                      value={check}
-                      onChange={(e) => setCheck(e.target.value)}
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="mt-1 h-12 w-full rounded-xl bg-surface px-4 font-mono text-[17px] outline-none focus:ring-2 focus:ring-ring"
-                    />
-                  </label>
+                  <CodeEndCheck
+                    code={secrets?.backupCode ?? ''}
+                    value={check}
+                    onChange={setCheck}
+                    className="mt-3"
+                  />
                 </div>
               </>
             )}

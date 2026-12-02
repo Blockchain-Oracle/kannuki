@@ -21,6 +21,7 @@ import {
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
+import { BackupCodeText, CodeEndCheck, codeEndMatches } from '@/components/wallet/code-end-check'
 import { Qr } from '@/components/wallet/qr'
 import {
   isValidBackupCode,
@@ -546,10 +547,8 @@ function CodeStep({
   busy: boolean
   error: string | null
 }) {
-  const groups = secrets.backupCode.split('-')
   const [check, setCheck] = useState('')
-  const last = groups[groups.length - 1]
-  const ok = check.trim().toUpperCase() === last
+  const ok = codeEndMatches(secrets.backupCode, check)
   return (
     <StartFrame progress={0.75} onBack={onBack}>
       <h1 className="flex items-center gap-2 font-display text-[30px] leading-[1.1]">
@@ -559,20 +558,10 @@ function CodeStep({
         It restores your second key if you lose this device. Keep it apart from your 12 words: together they
         open everything.
       </p>
-      <p className="mt-6 rounded-2xl bg-surface p-4 font-mono text-[15px] leading-relaxed break-all">
-        {secrets.backupCode}
+      <p className="mt-6 rounded-2xl bg-surface p-4 font-mono text-[15px] leading-relaxed">
+        <BackupCodeText code={secrets.backupCode} />
       </p>
-      <label className="mt-6 block">
-        <span className="text-sm text-muted-foreground">Type its last group to check you have it</span>
-        <input
-          value={check}
-          onChange={(e) => setCheck(e.target.value)}
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          className="mt-1 h-12 w-full rounded-xl bg-surface px-4 font-mono text-[17px] outline-none focus:ring-2 focus:ring-ring"
-        />
-      </label>
+      <CodeEndCheck code={secrets.backupCode} value={check} onChange={setCheck} className="mt-6" />
       <div className="mt-auto space-y-3 pt-8">
         {error && <Notice tone="error">{error}</Notice>}
         <PrimaryButton disabled={!ok} busy={busy} onClick={onNext}>
