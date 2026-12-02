@@ -139,7 +139,7 @@ export function StakeSheet({
       setStep('review')
       setError(
         e instanceof PasskeyError && e.kind === 'cancelled'
-          ? 'Face ID was closed. Nothing was sent.'
+          ? 'The prompt was closed. Nothing was sent.'
           : e instanceof Error
             ? e.message
             : 'Nothing was sent.',

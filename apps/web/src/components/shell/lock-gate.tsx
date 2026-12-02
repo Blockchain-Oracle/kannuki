@@ -11,7 +11,7 @@ import { Notice, PrimaryButton } from '@/features/start/ui'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { openLock } from '@/lib/keys/session'
 import { usePrefs } from '@/lib/prefs'
-import { useWithLock } from '@/lib/wallet/lock-label'
+import { lockName, useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 export const UNLOCKED_KEY = 'kannuki:unlocked'
@@ -52,7 +52,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
       <h1 className="mt-6 font-display text-[36px] leading-none">Kannuki is locked</h1>
       <p className="mt-3 text-muted-foreground">
         {wallet.lock.kind === 'passkey'
-          ? 'Open it with Face ID or your fingerprint to see your wallet.'
+          ? `Open it with ${lockName()} to see your wallet.`
           : 'This browser holds the lock: open it to see your wallet.'}
       </p>
       <div className="mt-8 w-full space-y-3">
@@ -68,7 +68,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
             } catch (e) {
               setError(
                 e instanceof PasskeyError && e.kind === 'cancelled'
-                  ? 'Face ID was closed. Try again when ready.'
+                  ? 'The prompt was closed. Try again when ready.'
                   : 'The lock didn’t open. Try again.',
               )
             } finally {

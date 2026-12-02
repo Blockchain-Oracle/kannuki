@@ -11,6 +11,7 @@ import { Notice } from '@/features/start/ui'
 import { useT } from '@/lib/i18n'
 import { deleteWallet } from '@/lib/keys/store'
 import { CURRENCIES, LANGUAGES, usePrefs } from '@/lib/prefs'
+import { lockName } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 function Toggle({
@@ -156,7 +157,9 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           </h3>
           <div className="mt-2">
             <Toggle
-              label={wallet?.lock.kind === 'browser' ? 'Lock the wallet on open' : 'Ask Face ID to open'}
+              label={
+                wallet?.lock.kind === 'browser' ? 'Lock the wallet on open' : `Ask for ${lockName()} to open`
+              }
               sub="Keeps balances off a shared screen."
               on={prefs.lockOnOpen}
               onChange={(v) => {

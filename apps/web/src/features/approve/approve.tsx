@@ -26,6 +26,7 @@ import {
   readPairingFragment,
   unb64,
 } from '@/lib/pair/channel'
+import { Lock } from '@/lib/wallet/lock-label'
 
 interface PhoneRecord {
   pairing: Pairing
@@ -134,7 +135,7 @@ export function Approve() {
           e instanceof PasskeyError && (e.kind === 'no-prf' || e.kind === 'unsupported')
             ? 'This phone’s passkeys can’t lock a key. You can lock it to this browser instead.'
             : e instanceof PasskeyError && e.kind === 'cancelled'
-              ? 'Face ID was closed. Nothing was stored.'
+              ? 'The prompt was closed. Nothing was stored.'
               : 'Couldn’t lock key two on this phone.',
       })
     } finally {
@@ -210,7 +211,7 @@ export function Approve() {
         tone: 'warning',
         text:
           e instanceof PasskeyError && e.kind === 'cancelled'
-            ? 'Face ID was closed. Nothing was signed.'
+            ? 'The prompt was closed. Nothing was signed.'
             : e instanceof Error && e.message === 'unknown'
               ? 'This phone can’t read that request, so it won’t sign it. Decline it.'
               : 'That didn’t work. Try again.',
@@ -254,8 +255,8 @@ export function Approve() {
           {offer ? (
             <>
               <p className="mt-6 text-[17px]">
-                Your laptop wants to keep its second key here, locked with this phone’s Face ID. After that,
-                every payment from {offer.label} waits for your OK on this phone.
+                Your laptop wants to keep its second key here, locked with this phone’s <Lock noun />. After
+                that, every payment from {offer.label} waits for your OK on this phone.
               </p>
               <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
                 {offer.accounts.map((a) => (
@@ -272,7 +273,7 @@ export function Approve() {
             {note && <Notice tone={note.tone}>{note.text}</Notice>}
             {offer && (
               <PrimaryButton busy={busy === 'pair'} onClick={() => void keepKeyTwo('passkey')}>
-                Lock it here with Face ID
+                Lock it here with <Lock />
               </PrimaryButton>
             )}
             {offer && noPrf && (

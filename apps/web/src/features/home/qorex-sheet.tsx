@@ -7,7 +7,7 @@
  */
 import { useQueryClient } from '@tanstack/react-query'
 import { MsgSend } from 'cosmjs-types/cosmos/bank/v1beta1/tx'
-import { ArrowDownLeft, ChevronRight, ExternalLink, Link2 } from 'lucide-react'
+import { ArrowDownLeft, Check, ChevronRight, Copy, ExternalLink, Link2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice, PrimaryButton, SecondaryButton } from '@/features/start/ui'
@@ -170,7 +170,10 @@ export function QorexSheet({ onClose }: { onClose: () => void }) {
                     <Link2 className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">I have QoreX</span>
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      I have QoreX{' '}
+                      {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
+                    </span>
                     <span className="block text-[13px] text-muted-foreground">
                       {copied
                         ? 'Link copied. Open it in the browser where QoreX is.'

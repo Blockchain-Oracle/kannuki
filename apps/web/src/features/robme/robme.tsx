@@ -412,7 +412,7 @@ export function RobMe() {
                     <Fingerprint className="size-5 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <dt className="text-xs text-muted-foreground">Key two</dt>
-                      <dd className="text-sm font-semibold">Behind its owner’s Face ID</dd>
+                      <dd className="text-sm font-semibold">Behind its owner’s device lock</dd>
                     </div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-error-muted px-2.5 py-1 text-xs font-semibold text-error">
                       <X className="size-3.5" /> You don’t

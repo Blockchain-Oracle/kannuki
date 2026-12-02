@@ -107,7 +107,7 @@ export function AssetSheet({ denom, onClose }: { denom: string; onClose: () => v
         tone: 'warning',
         text:
           e instanceof PasskeyError && e.kind === 'cancelled'
-            ? 'Face ID was closed. Nothing moved.'
+            ? 'The prompt was closed. Nothing moved.'
             : 'That didn’t go through. Nothing moved.',
       })
     } finally {

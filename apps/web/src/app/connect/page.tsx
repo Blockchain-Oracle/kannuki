@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check, X } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
 import { BrandMark } from '@/components/brand/brand-mark'
@@ -27,6 +27,13 @@ const WINDOWS = [
   { shot: 'ext-approve-sign', title: 'Sign in', line: 'The exact text both keys will sign.' },
 ]
 
+const CAN: [boolean, string][] = [
+  [true, 'See your address, once you connect. You can disconnect it any time.'],
+  [true, 'Ask for a sign-in, a payment, a swap, staking or a contract call, one at a time.'],
+  [false, 'Touch your keys, your allowance or your EVM window. Ever.'],
+  [false, 'Hold a key, or reuse a signed message on another site.'],
+]
+
 const FIND = `// Find Kannuki the way you find any wallet (EIP-6963).
 window.addEventListener('eip6963:announceProvider', (e) => {
   if (e.detail.info.rdns === 'xyz.kannuki') use(e.detail.provider)
@@ -52,9 +59,8 @@ export default function Page() {
           Any app can use Kannuki
         </h1>
         <p className="mt-4 max-w-2xl text-[19px] leading-relaxed text-muted-foreground">
-          This page is an app like any other. It finds the wallets in your browser, connects to Kannuki and
-          asks it to sign. You approve each request in the extension’s own window, and a stolen seed phrase
-          still gets nothing.
+          This page is an ordinary app. It finds Kannuki in your browser and asks it to sign; you approve each
+          request in the extension’s own window.
         </p>
         <div className="mt-10">
           <ConnectDemo />
@@ -65,9 +71,10 @@ export default function Page() {
           <h2 className="text-[32px] leading-tight font-medium tracking-[-0.03em] sm:text-[40px]">
             What you approve
           </h2>
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* A swipeable row on a phone, a grid from a tablet up. */}
+          <ul className="-mx-5 mt-8 flex snap-x gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
             {WINDOWS.map((w) => (
-              <li key={w.shot}>
+              <li key={w.shot} className="w-[250px] shrink-0 snap-start sm:w-auto">
                 <div className="overflow-hidden rounded-[28px] bg-background dark:ring-1 dark:ring-white/10">
                   {/* biome-ignore lint/performance/noImgElement: a static capture of the extension's window */}
                   <img
@@ -91,27 +98,29 @@ export default function Page() {
           </ul>
         </section>
 
-        <section className="mt-16 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-          <div className="rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10">
+        <section className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <div className="min-w-0 rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10">
             <h2 className="text-[22px] leading-tight font-medium tracking-tight">Add it to your app</h2>
             <p className="mt-1.5 mb-4 text-[15px] text-muted-foreground">
               No package to install. Two ways to find it.
             </p>
             <Code code={FIND} title="find-kannuki.ts" />
           </div>
-          <div className="rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10">
+          <div className="min-w-0 rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10">
             <h2 className="text-[22px] leading-tight font-medium tracking-tight">
               What an app can and can’t do
             </h2>
-            <ul className="mt-4 space-y-2.5 text-[15px] text-muted-foreground">
-              <li>It sees an address only after you connect, and you can disconnect it any time.</li>
-              <li>
-                Every signature and transaction is asked for one at a time, with the site’s address shown.
-              </li>
-              <li>
-                It can ask for payments, swaps, staking and contract calls. Nothing about your keys, ever.
-              </li>
-              <li>It never gets a key. A signed message can’t be reused on another site.</li>
+            <ul className="mt-4 space-y-2.5 text-[15px]">
+              {CAN.map(([can, line]) => (
+                <li key={line} className="flex items-start gap-2.5">
+                  {can ? (
+                    <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                  ) : (
+                    <X className="mt-0.5 size-4 shrink-0 text-error" />
+                  )}
+                  <span className="text-muted-foreground">{line}</span>
+                </li>
+              ))}
             </ul>
             <div className="mt-6 flex flex-wrap gap-2.5">
               <Link

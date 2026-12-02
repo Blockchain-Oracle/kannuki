@@ -37,7 +37,9 @@ export function RevealSheet({ onClose }: { onClose: () => void }) {
       setWords(s.mnemonic.split(' '))
     } catch (e) {
       setError(
-        e instanceof PasskeyError && e.kind === 'cancelled' ? 'Face ID was closed.' : 'The lock didn’t open.',
+        e instanceof PasskeyError && e.kind === 'cancelled'
+          ? 'The prompt was closed.'
+          : 'The lock didn’t open.',
       )
     } finally {
       setBusy(false)

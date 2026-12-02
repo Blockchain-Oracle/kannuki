@@ -90,7 +90,7 @@ export function readTransaction(
     if (!rule)
       return {
         ok: false,
-        reason: `A site can’t ask Kannuki to sign this (${type}). It signs payments, swaps, staking and contract calls for sites; anything about your keys or who controls the account happens only inside Kannuki.`,
+        reason: `A site can’t ask for this (${type}). For sites, Kannuki signs payments, swaps, staking and contract calls: nothing about your keys.`,
       }
     let value: Record<string, unknown>
     try {

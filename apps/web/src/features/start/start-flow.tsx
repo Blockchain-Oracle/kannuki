@@ -38,7 +38,7 @@ import { accountSequence } from '@/lib/chain/tx'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { createWallet } from '@/lib/keys/session'
 import { leaveTo, SITE, siteOrigin } from '@/lib/nav'
-import { useLockName } from '@/lib/wallet/lock-label'
+import { Lock, useLockName } from '@/lib/wallet/lock-label'
 import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { Notice, OptionRow, PrimaryButton, SecondaryButton, StartFrame } from './ui'
 
@@ -261,7 +261,7 @@ export function StartFlow() {
           {error && <Notice tone="error">{error}</Notice>}
           {step.cancelled && (
             <PrimaryButton busy={busy} onClick={() => makeWallet('passkey', step.secrets, step.backupSaved)}>
-              Try Face ID again
+              Try <Lock /> again
             </PrimaryButton>
           )}
           {step.cancelled ? (
@@ -566,7 +566,7 @@ function CodeStep({
       <div className="mt-auto space-y-3 pt-8">
         {error && <Notice tone="error">{error}</Notice>}
         <PrimaryButton disabled={!ok} busy={busy} onClick={onNext}>
-          Lock it with Face ID
+          Lock it with <Lock />
         </PrimaryButton>
       </div>
     </StartFrame>
@@ -614,7 +614,7 @@ function RestoreStep({
     <StartFrame progress={0.5} onBack={onBack}>
       <h1 className="font-display text-[30px] leading-[1.1]">Restore your wallet</h1>
       <p className="mt-2 text-muted-foreground">
-        Your 12 words and your backup code. A new Face ID lock is made on this device.
+        Your 12 words and your backup code. A new <Lock noun /> lock is made on this device.
       </p>
       <label className="mt-6 block">
         <span className="text-sm text-muted-foreground">12 words</span>
@@ -649,7 +649,7 @@ function RestoreStep({
       <div className="mt-auto space-y-3 pt-8">
         {error && <Notice tone="error">{error}</Notice>}
         <PrimaryButton disabled={!wordsOk || !codeOk} busy={busy || checking} onClick={go}>
-          Restore and lock with Face ID
+          Restore and lock with <Lock />
         </PrimaryButton>
       </div>
     </StartFrame>

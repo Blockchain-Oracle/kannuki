@@ -181,7 +181,7 @@ function Call({
         openSend(denom, m.kind === 'none' ? undefined : m.to, amount)
         const who = m.kind === 'contact' ? m.name : m.kind === 'direct' ? 'that address' : null
         const missing = [!denom && 'the token', !amount && 'the amount', !who && 'who to pay'].filter(Boolean)
-        return `Send is open${who ? ` to ${who}` : ''}${amount ? ` with ${what}` : ''}.${missing.length ? ` Still to fill: ${missing.join(', ')}.` : ' They check it and approve with Face ID.'}`
+        return `Send is open${who ? ` to ${who}` : ''}${amount ? ` with ${what}` : ''}.${missing.length ? ` Still to fill: ${missing.join(', ')}.` : ' They check it and approve with their device’s lock.'}`
       },
       open_swap: (p: { from?: string; to?: string; amount?: string }) => {
         if (!net.testnetOnlyFeatures) return 'Swap is testnet only for now; say so.'

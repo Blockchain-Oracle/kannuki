@@ -211,7 +211,7 @@ export function ScanSheet({ onClose, forContact }: { onClose: () => void; forCon
     } catch (e) {
       setError(
         e instanceof PasskeyError && e.kind === 'cancelled'
-          ? 'Face ID was closed. Nothing was paid.'
+          ? 'The prompt was closed. Nothing was paid.'
           : e instanceof Error
             ? e.message
             : 'Nothing was paid.',

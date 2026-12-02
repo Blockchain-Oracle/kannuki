@@ -11,6 +11,7 @@ import { NetworkLogo } from '@/components/wallet/network-logo'
 import { shortAddress } from '@/lib/chain/account'
 import { listContacts, removeContact, saveContact } from '@/lib/contacts'
 import { parseRecipient } from '@/lib/recipients'
+import { Lock } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
 
 /** How it works: the two keys in one picture and four lines. */
@@ -31,7 +32,7 @@ export function HowSheet({ onClose }: { onClose: () => void }) {
             <GateMark className="size-6 text-success" barClassName="fill-success" />
             <p className="mt-1 font-semibold">Key two</p>
             <p className="mt-2 text-xs">
-              Made at random on your device, locked by your Face ID. Never in your words.
+              Made at random on your device, locked by your <Lock noun />. Never in your words.
             </p>
           </div>
         </div>

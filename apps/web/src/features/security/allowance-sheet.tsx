@@ -23,12 +23,14 @@ import type { TxOutcome } from '@/lib/chain/tx'
 import { formatAmount, parseAmount } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { useProtection } from '@/lib/queries'
-import { useWithLock } from '@/lib/wallet/lock-label'
+import { Lock, lockName, useWithLock } from '@/lib/wallet/lock-label'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 export function AllowanceSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
   const { net, account, withActive } = useWallet()
+  const sheets = useSheets()
   const qc = useQueryClient()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   const state = useQuery({
@@ -94,7 +96,7 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
         tone: 'warning',
         text:
           e instanceof PasskeyError && e.kind === 'cancelled'
-            ? 'Face ID was closed. Nothing changed.'
+            ? 'The prompt was closed. Nothing changed.'
             : e instanceof Error
               ? e.message
               : 'Something went wrong.',
@@ -151,7 +153,8 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <p className="text-[17px]">
-              Small payments with no Face ID. QoreChain holds the limit, so nobody can spend past it.
+              Small payments with no <Lock noun /> prompt. QoreChain holds the limit, so nobody can spend past
+              it.
             </p>
             <div className="mt-5">
               <ArcDial
@@ -198,7 +201,14 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
             {protection.data !== 'protected' && (
               <div className="mt-3">
                 <Notice tone="warning">
-                  Protect this account first: only a protected account can set one.
+                  Only a protected account can set one.{' '}
+                  <button
+                    type="button"
+                    className="font-semibold underline"
+                    onClick={() => sheets.open('protect')}
+                  >
+                    Protect this account
+                  </button>
                 </Notice>
               </div>
             )}
@@ -258,7 +268,7 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
                     withActive(async (acct) =>
                       explain(
                         await freezeAllowance(net, acct),
-                        'Frozen on chain. Every payment needs Face ID again.',
+                        `Frozen on chain. Every payment needs ${lockName()} again.`,
                         true,
                       ),
                     ),

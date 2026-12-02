@@ -21,6 +21,7 @@ import { CONDITIONS } from '@/lib/availability/conditions'
 import { shortAddress } from '@/lib/chain/account'
 import { bankSend, evmCall } from '@/lib/chain/msgs'
 import { FEST_TOKENS, feeFor, GAS, type NetworkId, QOR } from '@/lib/chain/network'
+import { validators } from '@/lib/chain/staking'
 import { signAndSend, type TxOutcome } from '@/lib/chain/tx'
 import {
   type ConnectedAccount,
@@ -164,7 +165,7 @@ export function ApproveRequest() {
         <p className="mt-2 text-muted-foreground">
           This site asked to use Kannuki, and there’s no wallet in this extension yet.
         </p>
-        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-8 pb-5">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-8 pb-5">
           <PrimaryButton
             onClick={() => {
               void reply({ error: ERR.noWallet })
@@ -193,9 +194,7 @@ export function ApproveRequest() {
     CONDITIONS[out.refusal.condition as keyof typeof CONDITIONS]?.copy ??
     `QoreChain refused it (${out.refusal.codespace} ${out.refusal.code}).`
   const unprotected =
-    protection.data === 'none' || protection.data === 'other'
-      ? 'This account isn’t protected yet. Open Kannuki to finish that first.'
-      : null
+    protection.data === 'none' || protection.data === 'other' ? 'This account isn’t protected yet.' : null
   const networkName = network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'
   const evmApp = !req.method.startsWith('kannuki_')
 
@@ -210,7 +209,7 @@ export function ApproveRequest() {
             It can’t move anything. Every signature is asked for here, one at a time.
           </Line>
         </ul>
-        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-8 pb-5">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-8 pb-5">
           <PrimaryButton
             onClick={async () => {
               await setConnected(req.origin, told)
@@ -242,7 +241,7 @@ export function ApproveRequest() {
           Both your keys sign exactly this text. It proves the account is yours and moves nothing.
         </p>
         <AccountRow name={account.name} qor1={account.qor1} />
-        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-6 pb-5">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-6 pb-5">
           {error && <Notice tone="error">{error}</Notice>}
           {(!message || tooLong) && (
             <Notice tone="warning">
@@ -337,9 +336,9 @@ export function ApproveRequest() {
         <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
           <KeyRound className="mt-0.5 size-4 shrink-0" /> Signed with both keys. QoreChain checks both.
         </p>
-        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-6 pb-5">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-6 pb-5">
           {error && <Notice tone="error">{error}</Notice>}
-          {bad && <Notice tone="warning">{bad}</Notice>}
+          {bad && <Blocked reason={bad} />}
           <PrimaryButton
             busy={busy}
             disabled={Boolean(bad) || protection.data === undefined}
@@ -406,6 +405,7 @@ export function ApproveRequest() {
         site={req}
         blocked={unprotected}
         onDecline={() => reply({ error: ERR.rejected })}
+        onRefuse={(reason) => reply({ error: { code: 4200, message: reason } })}
         onDone={(result) => reply({ result })}
       />
     )
@@ -430,7 +430,7 @@ export function ApproveRequest() {
           </span>
         </p>
         <AccountRow name={account.name} qor1={account.evm} />
-        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-6 pb-5">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-6 pb-5">
           {error && <Notice tone="error">{error}</Notice>}
           <PrimaryButton
             busy={busy}
@@ -502,8 +502,8 @@ export function ApproveRequest() {
             ? 'Mainnet uses real QOR. Send, receive and stake work there; contract calls, swaps, the vault and the daily allowance stay on testnet for now.'
             : 'Testnet uses free test QOR. Everything works there.'}
         </p>
-        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-8 pb-5">
-          {needsBackup && <Notice tone="warning">Mainnet holds real QOR: save your backup first.</Notice>}
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-8 pb-5">
+          {needsBackup && <Notice tone="warning">Save your backup before you switch.</Notice>}
           {needsBackup ? (
             <PrimaryButton
               onClick={() => {
@@ -549,11 +549,14 @@ function TransactionRequestView({
   site,
   blocked,
   onDecline,
+  onRefuse,
   onDone,
 }: {
   site: PendingRequest
   blocked: string | null
   onDecline: () => void
+  /** The request is one Kannuki never signs for a site: the app is told why. */
+  onRefuse: (reason: string) => void
   onDone: (result: TransactionResult) => void
 }) {
   const { account, net, network, withActive } = useWallet()
@@ -582,6 +585,17 @@ function TransactionRequestView({
   )
   const gas = read.ok ? Math.min(3_000_000, read.gas + extra) : 0
   const memo = cleanMemo(p.memo)
+  // Validators by the names people know them by, their addresses shortened to one line.
+  const vals = useQuery({
+    queryKey: ['validators', net.id],
+    queryFn: () => validators(net),
+    staleTime: 5 * 60_000,
+  })
+  const named = (detail: string) =>
+    detail.replace(/qorvaloper1[0-9a-z]+/g, (addr) => {
+      const v = vals.data?.find((x) => x.address === addr)
+      return `${v?.moniker ? `${v.moniker} · ` : ''}${shortAddress(addr, 14, 6)}`
+    })
   const fee = BigInt(feeFor(gas).amount[0]?.amount ?? '0')
   const bad = !read.ok
     ? read.reason
@@ -590,6 +604,17 @@ function TransactionRequestView({
       : wouldFail
         ? 'A contract call in this request would fail right now, so sending it would only cost the fee.'
         : blocked
+  if (!read.ok) {
+    return (
+      <Shell site={site}>
+        <h1 className="font-display text-[26px] leading-tight">Kannuki won’t sign this</h1>
+        <p className="mt-3 text-[15px] text-muted-foreground">{read.reason}</p>
+        <div className="sticky bottom-0 -mb-5 mt-auto bg-background pt-8 pb-5">
+          <SecondaryButton onClick={() => onRefuse(read.reason)}>Close</SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
   return (
     <Shell site={site}>
       <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
@@ -613,7 +638,7 @@ function TransactionRequestView({
                   <span className="block text-[15px] font-semibold">{step.line}</span>
                   {step.detail && (
                     <span className="block font-mono text-[11px] break-all text-muted-foreground">
-                      {step.detail}
+                      {named(step.detail)}
                     </span>
                   )}
                   {step.warning && (
@@ -638,9 +663,9 @@ function TransactionRequestView({
       <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
         <KeyRound className="mt-0.5 size-4 shrink-0" /> Signed with both keys. QoreChain checks both.
       </p>
-      <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-5 pb-5">
+      <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-5 pb-5">
         {error && <Notice tone="error">{error}</Notice>}
-        {bad && <Notice tone="warning">{bad}</Notice>}
+        {bad && <Blocked reason={bad} />}
         <PrimaryButton
           busy={busy}
           disabled={!read.ok || Boolean(bad) || sizing}
@@ -752,9 +777,9 @@ function ContractCall({
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
         Sent on QoreChain’s native lane and signed with both keys. No EVM window is opened.
       </p>
-      <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-5 pb-5">
+      <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent pt-5 pb-5">
         {error && <Notice tone="error">{error}</Notice>}
-        {bad && <Notice tone="warning">{bad}</Notice>}
+        {bad && <Blocked reason={bad} />}
         <PrimaryButton
           busy={busy}
           disabled={Boolean(bad) || !gas.data}
@@ -800,6 +825,21 @@ function ContractCall({
         </SecondaryButton>
       </div>
     </Shell>
+  )
+}
+
+/** Why the request can't be approved right now, with the way out when there is one. */
+function Blocked({ reason }: { reason: string }) {
+  const unprotected = reason === 'This account isn’t protected yet.'
+  return (
+    <Notice tone="warning">
+      {reason}{' '}
+      {unprotected && (
+        <button type="button" className="font-semibold underline" onClick={() => openInTab('/app')}>
+          Open Kannuki to finish that
+        </button>
+      )}
+    </Notice>
   )
 }
 

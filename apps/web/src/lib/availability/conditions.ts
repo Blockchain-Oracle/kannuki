@@ -3,6 +3,8 @@
  * product spec (capability-graph.yaml); screens, server routes and refusal mapping all read this one table.
  */
 
+import { nameLock } from '@/lib/wallet/lock-label'
+
 export interface Condition {
   /** One line, shown where the action would be. */
   copy: string
@@ -11,7 +13,7 @@ export interface Condition {
   fixCopy: string | null
 }
 
-export const CONDITIONS = {
+const TABLE = {
   'not-protected': {
     copy: 'Not protected yet. Your 12 words alone can still move this account.',
     fix: 'action:protect',
@@ -158,7 +160,7 @@ export const CONDITIONS = {
     fixCopy: 'Try again',
   },
   'passkey-cancelled': {
-    copy: 'Face ID was cancelled. Nothing was sent, and your details are kept.',
+    copy: 'The prompt was cancelled. Nothing was sent, and your details are kept.',
     fix: 'action:approve-with-lock',
     fixCopy: 'Try again',
   },
@@ -203,5 +205,16 @@ export const CONDITIONS = {
     fixCopy: 'Get a new quote',
   },
 } as const satisfies Record<string, Condition>
+
+/**
+ * The table as screens read it: the same lines, with the lock named the way this device names it ("Touch ID" on a
+ * Mac, "your fingerprint" on Android).
+ */
+export const CONDITIONS: typeof TABLE = new Proxy(TABLE, {
+  get(table, key) {
+    const c = (table as Record<string | symbol, Condition | undefined>)[key]
+    return c ? { ...c, copy: nameLock(c.copy), fixCopy: c.fixCopy === null ? null : nameLock(c.fixCopy) } : c
+  },
+})
 
 export type ConditionId = keyof typeof CONDITIONS

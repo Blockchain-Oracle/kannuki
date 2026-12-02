@@ -29,7 +29,7 @@ import { useFiat } from '@/lib/prefs'
 import { type AssetBalance, qk, useBalances, usePrice } from '@/lib/queries'
 import { parseRecipient, type Recipient } from '@/lib/recipients'
 import { tokenIdentity } from '@/lib/tokens'
-import { useWithLock } from '@/lib/wallet/lock-label'
+import { Lock, lockName, useWithLock } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -213,7 +213,7 @@ export function SendSheet({
     if (!account || !recipient || !base || !denom) return
     setStep('approving')
     setError(null)
-    setPhase('Waiting for Face ID…')
+    setPhase(`Waiting for ${lockName()}…`)
     try {
       const result = await withActive(async (acct) => {
         const msgs = []
@@ -247,7 +247,7 @@ export function SendSheet({
       setStep('review')
       setError(
         e instanceof PasskeyError && e.kind === 'cancelled'
-          ? 'Face ID was closed. Nothing was sent.'
+          ? 'The prompt was closed. Nothing was sent.'
           : e instanceof Error && /phone|public wallet/i.test(e.message)
             ? e.message
             : 'The lock didn’t open. Nothing was sent.',
@@ -533,8 +533,8 @@ export function SendSheet({
             </p>
           ) : (
             <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-              <ShieldCheck className="size-4 text-success" /> Approved with both keys: your 12 words and your
-              Face ID.
+              <ShieldCheck className="size-4 text-success" /> Approved with both keys: your 12 words and your{' '}
+              <Lock noun />.
             </p>
           )}
           <div className="mt-auto space-y-3 pt-8">
@@ -543,7 +543,7 @@ export function SendSheet({
             {useAllowance ? (
               <>
                 <PrimaryButton busy={step === 'approving'} onClick={payViaAllowance}>
-                  Pay without Face ID
+                  Pay without <Lock />
                 </PrimaryButton>
                 {step === 'review' && (
                   <button

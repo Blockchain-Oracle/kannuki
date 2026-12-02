@@ -107,7 +107,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
         tone: 'warning',
         text:
           e instanceof PasskeyError && e.kind === 'cancelled'
-            ? 'Face ID was closed. Nothing was sent.'
+            ? 'The prompt was closed. Nothing was sent.'
             : e instanceof Error
               ? e.message
               : 'Something went wrong.',

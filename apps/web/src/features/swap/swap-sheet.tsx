@@ -203,7 +203,7 @@ export function SwapSheet({
       setStep('review')
       setError(
         e instanceof PasskeyError && e.kind === 'cancelled'
-          ? 'Face ID was closed. Nothing was swapped.'
+          ? 'The prompt was closed. Nothing was swapped.'
           : e instanceof Error
             ? e.message
             : 'Nothing was swapped.',

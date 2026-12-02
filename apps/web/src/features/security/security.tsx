@@ -19,11 +19,14 @@ import { formatAmount, formatWhen } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { lockChangeUnfinished } from '@/lib/keys/rotate'
 import { useBalances, useProtection } from '@/lib/queries'
+import { useLockName, useLockNoun } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Security: is this account protected, where its second key lives, and the backup. */
 export function Security() {
+  const lock = useLockName()
+  const lockNoun = useLockNoun()
   const { net, account, wallet } = useWallet()
   const sheets = useSheets()
   const t = useT()
@@ -113,7 +116,7 @@ export function Security() {
                     {wallet.phone
                       ? 'On your phone'
                       : wallet.lock.kind === 'passkey'
-                        ? 'Behind your Face ID'
+                        ? `Behind your ${lockNoun}`
                         : 'Locked to this browser'}
                   </dd>
                   <dd className={`text-xs font-semibold ${prot ? 'text-success' : 'text-warning'}`}>
@@ -165,9 +168,9 @@ export function Security() {
               <span className="block font-semibold">Second key</span>
               <span className="block text-sm text-muted-foreground">
                 {wallet.phone
-                  ? 'On your phone, locked with its Face ID'
+                  ? 'On your phone, behind its own lock'
                   : wallet.lock.kind === 'passkey'
-                    ? 'On this device, locked with Face ID or fingerprint'
+                    ? `On this device, locked with ${lock}`
                     : 'Locked to this browser'}
               </span>
             </span>
@@ -202,7 +205,7 @@ export function Security() {
                   ? 'Testnet only for now'
                   : allowance.data?.on
                     ? `On · up to ${formatAmount(allowance.data.daily, 6)} QOR a day · ${allowance.data.daysLeft} days left`
-                    : 'Off: every payment asks for Face ID'}
+                    : `Off: every payment asks for ${lock}`}
               </span>
             </span>
             <ChevronRight className="size-4 text-muted-foreground" />
@@ -244,7 +247,7 @@ export function Security() {
             <span className="flex-1">
               <span className="block font-semibold">Show 12 words</span>
               <span className="block text-sm text-muted-foreground">
-                {wallet?.lock.kind === 'browser' ? 'Opens from this browser’s lock' : 'With Face ID'}
+                {wallet?.lock.kind === 'browser' ? 'Opens from this browser’s lock' : `With ${lock}`}
               </span>
             </span>
             <ChevronRight className="size-4 text-muted-foreground" />

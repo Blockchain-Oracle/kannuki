@@ -39,19 +39,9 @@ export function ConnectStage() {
       {/* What Kannuki shows: its own window, naming the site and each step. */}
       <div className="w-full max-w-[300px] overflow-hidden rounded-[28px] bg-background shadow-[0_24px_60px_rgb(14_16_22/0.16)] sm:absolute sm:top-0 sm:right-0 sm:rotate-[3deg] dark:ring-1 dark:ring-white/10">
         {/* biome-ignore lint/performance/noImgElement: a static capture of the extension's approval window */}
-        <img
-          src="/docs/shots/ext-approve-tx-light.webp"
-          alt=""
-          loading="lazy"
-          className="w-full dark:hidden"
-        />
+        <img src="/docs/shots/ext-approve-tx-light.webp" alt="" className="w-full dark:hidden" />
         {/* biome-ignore lint/performance/noImgElement: a static capture of the extension's approval window */}
-        <img
-          src="/docs/shots/ext-approve-tx-dark.webp"
-          alt=""
-          loading="lazy"
-          className="hidden w-full dark:block"
-        />
+        <img src="/docs/shots/ext-approve-tx-dark.webp" alt="" className="hidden w-full dark:block" />
       </div>
     </div>
   )

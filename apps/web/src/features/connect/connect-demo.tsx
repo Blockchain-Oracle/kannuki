@@ -474,9 +474,9 @@ export function ConnectDemo() {
   const result = results[tab]
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
       {/* The wallet: found, connected, on which network. */}
-      <section className={`${CARD} lg:sticky lg:top-24`}>
+      <section className={`${CARD} min-w-0 lg:sticky lg:top-24`}>
         {account ? (
           <>
             <div className="flex items-center gap-3.5">
@@ -621,7 +621,7 @@ export function ConnectDemo() {
       </section>
 
       {/* What the app can ask for: one thing open at a time, the code beside it. */}
-      <section className={CARD}>
+      <section className={`${CARD} min-w-0`}>
         <div
           role="tablist"
           aria-label="What an app can ask for"
@@ -684,15 +684,21 @@ export function ConnectDemo() {
             )}
             {busy === tab ? 'Answer it in Kannuki…' : active.label}
           </button>
-          {!account && (
-            <span className="text-sm text-muted-foreground">
-              {has ? 'Connect Kannuki first.' : 'Install the extension to run this.'}
-            </span>
-          )}
+          {!account &&
+            (has ? (
+              <span className="text-sm text-muted-foreground">
+                Connect Kannuki first, in the card beside this.
+              </span>
+            ) : (
+              <Link href={'/docs/extension' as Route} className="text-sm font-semibold text-link">
+                Install the extension to run this →
+              </Link>
+            ))}
         </div>
 
         {result && (
           <div
+            ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
             className={`mt-5 rounded-3xl p-5 ${result.tone === 'good' ? 'bg-success-muted' : result.tone === 'bad' ? 'bg-error-muted' : 'bg-surface'}`}
           >
             <p

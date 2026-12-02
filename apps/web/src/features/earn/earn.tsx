@@ -67,7 +67,9 @@ export function Earn() {
       ])
     } catch (e) {
       setClaimNote(
-        e instanceof PasskeyError && e.kind === 'cancelled' ? 'Face ID was closed.' : 'Nothing was claimed.',
+        e instanceof PasskeyError && e.kind === 'cancelled'
+          ? 'The prompt was closed.'
+          : 'Nothing was claimed.',
       )
     } finally {
       setClaiming(false)
@@ -92,8 +94,8 @@ export function Earn() {
               <p
                 className={`mt-1 text-sm font-medium ${apr.data.baseBps > 0 ? 'text-success' : 'text-muted-foreground'}`}
               >
-                {(apr.data.baseBps / 100).toFixed(1)}% base a year · up to +
-                {(Math.max(0, ...apr.data.tiers.map((t) => t.bonusBps)) / 100).toFixed(0)}% when locked
+                {apr.data.baseBps > 0 ? `${(apr.data.baseBps / 100).toFixed(1)}% a year · ` : ''}up to +
+                {(Math.max(0, ...apr.data.tiers.map((t) => t.bonusBps)) / 100).toFixed(0)}% a year when locked
               </p>
             )}
             <p className="mt-3 font-display text-[36px] leading-none tabular">

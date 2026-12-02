@@ -207,7 +207,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
     } catch (e) {
       setError(
         e instanceof PasskeyError && e.kind === 'cancelled'
-          ? 'Face ID was closed.'
+          ? 'The prompt was closed.'
           : 'Couldn’t add an account.',
       )
     } finally {

@@ -85,7 +85,7 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
     } catch (e) {
       setError(
         e instanceof PasskeyError && e.kind === 'cancelled'
-          ? 'Face ID was closed. Nothing changed.'
+          ? 'The prompt was closed. Nothing changed.'
           : 'The lock didn’t open.',
       )
     } finally {

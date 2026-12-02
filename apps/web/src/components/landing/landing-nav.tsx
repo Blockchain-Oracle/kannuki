@@ -2,6 +2,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/gate-mark'
 import { GetKannuki } from './get-kannuki'
+import { PhoneMenu } from './phone-menu'
 import { ThemeToggle } from './theme-toggle'
 
 const LINKS: { label: string; href: string; external?: boolean }[] = [
@@ -15,7 +16,7 @@ const LINKS: { label: string; href: string; external?: boolean }[] = [
 /** The public pages' header: the mark, the places in one pill, and the fixed Get Kannuki control. */
 export function LandingNav() {
   return (
-    <header className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-5 py-6 sm:px-8">
+    <header className="relative mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-5 py-6 sm:px-8">
       <Link href="/" aria-label="Kannuki, home">
         <Logo size="lg" className="[&>span]:text-[24px] [&>svg]:size-7" />
       </Link>
@@ -49,8 +50,8 @@ export function LandingNav() {
       </nav>
       {/* The action is the fixed pill (Get Kannuki, or Open wallet on a phone); this keeps the row's balance. */}
       <div className="flex shrink-0 items-center gap-2">
-        {/* On a phone the links are in the footer; the light/dark switch stays up here. */}
-        <ThemeToggle className="size-11 rounded-full bg-background shadow-[0_1px_2px_rgb(14_16_22/0.06)] md:hidden" />
+        {/* On a phone the places and the light/dark switch are behind one menu button. */}
+        <PhoneMenu />
         <span className="h-12 w-[136px] sm:w-[148px]" aria-hidden="true" />
       </div>
       <GetKannuki />

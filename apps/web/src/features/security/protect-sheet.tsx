@@ -9,7 +9,7 @@ import { Notice, PrimaryButton } from '@/features/start/ui'
 import { ensureProtected } from '@/lib/chain/protect'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { qk } from '@/lib/queries'
-import { useWithLock } from '@/lib/wallet/lock-label'
+import { Lock, useWithLock } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -67,8 +67,8 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
           <>
             <GateMark className="size-12" />
             <p className="mt-4 text-[17px]">
-              Register your second key on QoreChain. After this, every transaction needs your Face ID as well
-              as your 12 words.
+              Register your second key on QoreChain. After this, every transaction needs your <Lock noun /> as
+              well as your 12 words.
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
               Fee about 0.04 QOR. This must be the account’s first transaction.
@@ -94,7 +94,7 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
               </button>
             </Notice>
           )}
-          {state === 'cancelled' && <Notice tone="warning">Face ID was closed. Nothing was sent.</Notice>}
+          {state === 'cancelled' && <Notice tone="warning">The prompt was closed. Nothing was sent.</Notice>}
           {state === 'error' && (
             <Notice tone="error">The chain didn’t accept it. Nothing changed; try again.</Notice>
           )}

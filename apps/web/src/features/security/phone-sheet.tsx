@@ -146,7 +146,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
             <Smartphone className="size-10" />
             <p className="mt-4 text-[17px]">
               Keep your second key on your phone instead. This device prepares payments; your phone shows what
-              each one does and you approve it there with Face ID.
+              each one does and you approve it there, behind the phone’s own lock.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               <li>

@@ -28,6 +28,7 @@ import { findDenom, matchRecipient } from '@/lib/command/resolve'
 import { listContacts } from '@/lib/contacts'
 import { useBalances, usePrice } from '@/lib/queries'
 import { tokenIdentity } from '@/lib/tokens'
+import { Lock } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -367,7 +368,7 @@ export function CommandSheet({ onClose }: { onClose: () => void }) {
           </>
         )}
         <p className="mt-auto pt-8 text-center text-xs text-muted-foreground">
-          Kannuki fills screens in. You approve with Face ID or fingerprint.
+          Kannuki fills screens in. You approve with <Lock />.
         </p>
       </div>
     </>

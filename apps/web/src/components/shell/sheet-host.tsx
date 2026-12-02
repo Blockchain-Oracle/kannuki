@@ -89,7 +89,7 @@ function LookOnly({ close }: { close: () => void }) {
           from your browser, and the chain would refuse it anyway.
         </p>
         <p className="mt-3 text-muted-foreground">
-          Make your own in one Face ID, with free test QOR, to do this.
+          Make your own in one tap, with free test QOR, to do this.
         </p>
         <div className="mt-auto space-y-3 pt-8">
           <button
