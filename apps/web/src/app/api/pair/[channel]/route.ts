@@ -3,7 +3,7 @@
  * ?since); POST adds a message. Everything in it is ciphertext only the two paired devices can read.
  */
 
-import { hasRoom, listen, post, since, validChannel } from '@/server/pair'
+import { hasRoom, listen, MAX_MESSAGE, post, since, validChannel } from '@/server/pair'
 import { ipHash, rateLimit } from '@/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -69,10 +69,11 @@ export async function POST(
     !body ||
     (body.from !== 'laptop' && body.from !== 'phone') ||
     typeof body.data !== 'string' ||
-    body.data.length > 200_000
+    body.data.length > MAX_MESSAGE
   )
     return Response.json({ error: 'bad message' }, { status: 400 })
   if (!hasRoom(channel)) return Response.json({ error: 'busy' }, { status: 429 })
   const e = post(channel, body.from, body.data)
+  if (!e) return Response.json({ error: 'busy' }, { status: 429 })
   return Response.json({ id: e.id })
 }

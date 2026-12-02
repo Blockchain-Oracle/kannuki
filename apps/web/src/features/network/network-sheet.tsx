@@ -3,7 +3,7 @@
 import { Check, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
-import { PrimaryButton, SecondaryButton } from '@/features/start/ui'
+import { Notice, PrimaryButton, SecondaryButton } from '@/features/start/ui'
 import type { NetworkId } from '@/lib/chain/network'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -21,6 +21,8 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
   const { network, setNetwork, wallet } = useWallet()
   const sheets = useSheets()
   const backedUp = Boolean(wallet?.backupSavedAt)
+  // A wallet locked to this browser opens with no prompt: fine for test coins, said plainly before real ones.
+  const opensSilently = wallet?.lock.kind === 'browser' && !wallet.phone
   const [step, setStep] = useState<'list' | 'backup-first' | 'confirm'>(
     sheets.params.go === 'mainnet' && backedUp && network !== 'mainnet' ? 'confirm' : 'list',
   )
@@ -63,6 +65,21 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
           <p className="mt-3 text-sm text-muted-foreground">
             Your account needs a little real QOR before it can be protected on mainnet.
           </p>
+          {opensSilently && (
+            <div className="mt-5">
+              <Notice tone="warning">
+                This wallet is locked to this browser, not to your face or fingerprint, so it approves without
+                asking. Anyone who can use this browser can send your real QOR.{' '}
+                <button
+                  type="button"
+                  onClick={() => sheets.open('phone')}
+                  className="font-semibold underline"
+                >
+                  Keep the second key on your phone instead
+                </button>
+              </Notice>
+            </div>
+          )}
           <div className="mt-auto pt-8">
             <PrimaryButton
               onClick={async () => {
@@ -70,7 +87,7 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
                 onClose()
               }}
             >
-              Use mainnet
+              {opensSilently ? 'I understand: use mainnet' : 'Use mainnet'}
             </PrimaryButton>
           </div>
         </div>

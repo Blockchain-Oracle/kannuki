@@ -1,6 +1,6 @@
 {
   "name": "@kannuki/extension",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "type": "module",
   "description": "Kannuki as a browser extension: the same wallet in the toolbar popup and the side panel.",

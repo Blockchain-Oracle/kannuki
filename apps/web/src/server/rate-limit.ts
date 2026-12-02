@@ -27,11 +27,15 @@ export function rateLimit(
   return { ok: true }
 }
 
-/** The visitor's address as Coolify's proxy sees it (IPv6 counted per /64). */
+/**
+ * The visitor's address as Coolify's proxy sees it (IPv6 counted per /64). The LAST entry of X-Forwarded-For is the
+ * one the proxy in front of this container appended from the connection itself; a visitor can type earlier entries
+ * and, behind some proxies, X-Real-IP, so that header is only the fallback.
+ */
 export function clientIp(request: Request): string {
-  const real = request.headers.get('x-real-ip')?.trim()
   const forwarded = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
-  const ip = real || forwarded || 'unknown'
+  const real = request.headers.get('x-real-ip')?.trim()
+  const ip = forwarded || real || 'unknown'
   if (!ip.includes(':')) return ip
   return `${ip.split(':').slice(0, 4).join(':')}::/64`
 }

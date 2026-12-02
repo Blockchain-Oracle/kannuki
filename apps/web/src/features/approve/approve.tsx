@@ -1,16 +1,18 @@
 'use client'
 
 /**
- * The phone's side of phone approval. Opened from the pairing QR (the link's #fragment carries the channel and key),
- * it receives key two, locks it behind this phone's Face ID, then shows every request the laptop sends, decoded from
- * the transaction's own bytes, for the person to approve or decline. Key two never leaves this phone unsealed except
- * when the person moves it back.
+ * The phone's side of phone approval. Opened from the pairing code, it makes a key exchange with the laptop
+ * (lib/pair/channel.ts: the code alone can't open what follows), shows the six-digit number that comes from it for
+ * the person to pick on the laptop, receives key two sealed with the exchanged key, locks it behind this phone's Face ID,
+ * then shows every request the laptop sends, decoded from the transaction's own bytes, for the person to approve or
+ * decline. Key two never leaves this phone unsealed except when the person moves it back.
  */
 import { pqcKeyFromRecoveryCode, pqcSign } from '@qorechain/sdk'
 import { createStore, del, get, set } from 'idb-keyval'
 import { Check, Smartphone, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
+import { PairCode } from '@/components/wallet/pair-code'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { shortAddress } from '@/lib/chain/account'
 import { describeBody, describeFee, describeVaultMessage } from '@/lib/chain/describe'
@@ -19,11 +21,14 @@ import { assertLock, createLock, PasskeyError } from '@/lib/keys/passkey'
 import { kekFromPrf, newBrowserKek, newSalt, type SealedSecrets, seal, unseal } from '@/lib/keys/seal'
 import {
   b64,
+  commitTo,
+  newExchange,
   PairChannel,
   type Pairing,
   type PairMessage,
-  pairWords,
+  pairCode,
   readPairingFragment,
+  sessionKey,
   unb64,
 } from '@/lib/pair/channel'
 import { Lock } from '@/lib/wallet/lock-label'
@@ -58,7 +63,12 @@ function feeLine(authInfo: string): string {
 export function Approve() {
   const [record, setRecord] = useState<PhoneRecord | null | undefined>(undefined)
   const [pairing, setPairing] = useState<Pairing | null>(null)
-  const [words, setWords] = useState<string[]>([])
+  /** The number this phone shows once the exchange is made; the person picks it on the laptop. */
+  const [code, setCode] = useState('')
+  /** The laptop answered another device's hello and never this phone's. */
+  const [elsewhere, setElsewhere] = useState(false)
+  /** The key the exchange gave: what this phone keeps as the pairing's key, never the code's own. */
+  const session = useRef<string | null>(null)
   const [offer, setOffer] = useState<Extract<PairMessage, { t: 'offer' }> | null>(null)
   const [requests, setRequests] = useState<Request[]>([])
   const [online, setOnline] = useState(false)
@@ -72,14 +82,11 @@ export function Approve() {
     get<PhoneRecord>(KEY, store()).then((r) => {
       setRecord(r ?? null)
       const p = r?.pairing ?? readPairingFragment(window.location.hash)
-      setPairing(p)
+      // The same code read twice is one pairing, not two: a second hello would only spend one of the code's tries.
+      setPairing((was) => (was && p && was.channel === p.channel && was.key === p.key ? was : p))
       if (r && window.location.hash) window.history.replaceState(null, '', '/approve')
     })
   }, [])
-
-  useEffect(() => {
-    if (pairing) pairWords(pairing.key).then(setWords)
-  }, [pairing])
 
   const onMessage = useCallback((m: PairMessage) => {
     if (m.t === 'offer') setOffer(m)
@@ -94,13 +101,60 @@ export function Approve() {
     if (!pairing || record === undefined) return
     const ch = new PairChannel(pairing, 'phone')
     channelRef.current = ch
-    const stop = ch.listen(onMessage, setOnline)
-    if (!record) ch.send({ t: 'hello' }).catch(() => undefined)
-    return stop
+    // Already paired: the stored key is the exchanged one, and the line just carries requests.
+    if (record) return ch.listen(onMessage, setOnline)
+
+    // Not paired yet: make the exchange. This phone commits to its key first, takes the first answer meant for
+    // that commitment, and only then shows its key; from there the line speaks the exchanged key alone.
+    let gone = false
+    let done = false
+    let other = false
+    let stop: () => void = () => {}
+    setCode('')
+    setElsewhere(false)
+    session.current = null
+    const late = setTimeout(() => {
+      if (!gone && !done && other) setElsewhere(true)
+    }, 6_000)
+    void (async () => {
+      const mine = await newExchange()
+      const commit = await commitTo(mine.pub)
+      if (gone) return
+      stop = ch.listen((m) => {
+        if (m.t !== 'hello-ack') return onMessage(m)
+        if (m.for !== commit) {
+          other = true
+          return
+        }
+        if (done) return
+        done = true
+        void (async () => {
+          const key = await sessionKey(pairing.key, mine.keys, m.pub, m.pub, mine.pub)
+          const n = await pairCode(pairing.key, m.pub, mine.pub)
+          await ch.send({ t: 'reveal', pub: mine.pub })
+          if (gone) return
+          ch.rekey(key)
+          session.current = key
+          setElsewhere(false)
+          setCode(n)
+        })().catch(() => {
+          done = false
+        })
+      }, setOnline)
+      await ch.send({ t: 'hello', commit }).catch(() => undefined)
+    })()
+    return () => {
+      gone = true
+      clearTimeout(late)
+      stop()
+    }
   }, [pairing, record, onMessage])
 
   async function keepKeyTwo(mode: 'passkey' | 'browser') {
-    if (!offer || !pairing) return
+    const key = session.current
+    if (!offer || !pairing || !key) return
+    // What this phone keeps is the exchanged key: the code it scanned opens nothing from here on.
+    const paired: Pairing = { channel: pairing.channel, key }
     setBusy('pair')
     setNote(null)
     try {
@@ -122,7 +176,7 @@ export function Approve() {
         lock = await seal(secrets, browserKey, { v: 1, kind: 'browser', info: 'kannuki/seal/v1' })
       }
       const r: PhoneRecord = {
-        pairing,
+        pairing: paired,
         label: offer.label,
         network: offer.network,
         accounts: offer.accounts,
@@ -132,6 +186,7 @@ export function Approve() {
       }
       await set(KEY, r, store())
       await channelRef.current?.send({ t: 'stored', accounts: offer.accounts.map((a) => a.index) })
+      setPairing(paired)
       setRecord(r)
       setOffer(null)
       window.history.replaceState(null, '', '/approve')
@@ -253,19 +308,23 @@ export function Approve() {
           <p className="mt-2 text-muted-foreground">
             On your laptop, open Kannuki → Security → Phone approval, and scan the code with this phone.
           </p>
+          {note && (
+            <div className="mt-6 text-left">
+              <Notice tone={note.tone}>{note.text}</Notice>
+            </div>
+          )}
         </div>
       ) : !record ? (
         <div className="mt-10 flex flex-1 flex-col">
           <h1 className="text-[26px] font-semibold">Pair this phone</h1>
-          <p className="mt-2 text-muted-foreground">Check that your laptop shows these four words:</p>
-          <p className="mt-4 rounded-3xl bg-surface p-5 text-center text-[22px] font-semibold tracking-wide">
-            {words.join(' · ')}
-          </p>
           {offer ? (
             <>
-              <p className="mt-6 text-[17px]">
-                Your laptop wants to keep its second key here, locked with this phone’s <Lock noun />. After
-                that, every payment from {offer.label} waits for your OK on this phone.
+              <p className="mt-3 inline-flex items-center gap-2 text-[15px] font-semibold text-success">
+                <Check className="size-4" /> Your laptop picked this phone’s number
+              </p>
+              <p className="mt-5 text-[17px]">
+                It wants to keep its second key here, locked with this phone’s <Lock noun />. After that,
+                every payment from {offer.label} waits for your OK on this phone.
               </p>
               <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
                 {offer.accounts.map((a) => (
@@ -275,8 +334,26 @@ export function Approve() {
                 ))}
               </ul>
             </>
+          ) : code ? (
+            <>
+              <p className="mt-2 text-muted-foreground">Pick this number on your laptop:</p>
+              <div className="mt-4">
+                <PairCode code={code} />
+              </div>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Your laptop shows three numbers. Only this one is yours.
+              </p>
+            </>
+          ) : elsewhere ? (
+            <Notice tone="warning">
+              Another device opened this code, so your laptop isn’t talking to this phone. On your laptop,
+              choose “My phone shows a different number”, make a new code and scan it again.
+            </Notice>
           ) : (
-            <p className="mt-6 text-muted-foreground">Waiting for your laptop… Tap “They match” there.</p>
+            <>
+              <p className="mt-2 text-muted-foreground">Connecting to your laptop…</p>
+              <div className="mt-4 h-[76px] animate-pulse rounded-3xl bg-surface" />
+            </>
           )}
           <div className="mt-auto space-y-3 pt-8">
             {note && <Notice tone={note.tone}>{note.text}</Notice>}

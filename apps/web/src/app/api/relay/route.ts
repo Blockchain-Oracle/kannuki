@@ -2,11 +2,14 @@
  * The allowance relayer. It takes a MsgExecuteCosmos the person's allowance key already signed, checks it is a plain
  * QOR transfer that names this relayer, and broadcasts it in a transaction the relayer signs (both keys) and pays for.
  * It can't change the payment: the chain checks the key's signature over every field, its nonce, and the spending
- * rule. A transfer the chain refuses after acceptance comes back as success=false with an
+ * rule. The relayer checks that signature itself first (the chain only does so after the fee is charged), so a
+ * payload nobody's allowance key signed costs it nothing. A transfer the chain refuses after acceptance comes back
+ * as success=false with an
  * abstractaccount_execution_failed event: that is reported as refused, never as paid.
  */
 import { createHash } from 'node:crypto'
-import { fetchAuthNonce } from '@qorechain/sdk'
+import { ed25519 } from '@noble/curves/ed25519'
+import { cosmosAuthSignBytes, fetchAuthNonce } from '@qorechain/sdk'
 import { GAS, NETWORKS } from '@/lib/chain/network'
 import { restGetOrNull } from '@/lib/chain/rest'
 import { signAndSend } from '@/lib/chain/tx'
@@ -40,6 +43,25 @@ function firstTime(signature: Uint8Array): boolean {
   if (seen.has(id)) return false
   seen.set(id, now)
   return true
+}
+
+/** Did this allowance key really sign this exact payment? The same 32 bytes the chain rebuilds, checked here. */
+function signedByKey(chainId: string, v: ExecuteCosmos, coin: { denom: string; amount: string }): boolean {
+  try {
+    if (!(v.pubkey instanceof Uint8Array) || v.pubkey.length !== 32) return false
+    if (!(v.signature instanceof Uint8Array) || v.signature.length !== 64) return false
+    const digest = cosmosAuthSignBytes({
+      chainId,
+      account: v.account,
+      pubkey: v.pubkey,
+      to: v.to,
+      amount: `${coin.amount}${coin.denom}`,
+      nonce: BigInt(v.nonce),
+    })
+    return ed25519.verify(v.signature, digest, v.pubkey)
+  } catch {
+    return false
+  }
 }
 
 function fromWire(v: unknown): unknown {
@@ -87,7 +109,10 @@ export async function POST(request: Request): Promise<Response> {
     v.scheme !== 'ed25519' ||
     !coin ||
     coin.denom !== 'uqor' ||
-    !/^\d+$/.test(coin.amount) ||
+    // Canonical digits only: the signature is over this exact text.
+    !/^[1-9]\d*$/.test(coin.amount) ||
+    typeof v.account !== 'string' ||
+    typeof v.to !== 'string' ||
     BigInt(coin.amount) <= 0n ||
     BigInt(coin.amount) > MAX_UQOR
   )
@@ -105,6 +130,9 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ status: 'refused', condition: 'allowance-expired' }, { status: 409 })
   if (String(auth.nonce) !== String(v.nonce))
     return Response.json({ status: 'refused', condition: 'allowance-replay' }, { status: 409 })
+  // Nobody's key signed it: refuse before a fee is spent (and before it can take a replay slot).
+  if (!signedByKey(net.chainId, v, coin))
+    return Response.json({ status: 'refused', condition: 'allowance-not-permitted' }, { status: 400 })
   if (!firstTime(v.signature))
     return Response.json({ status: 'refused', condition: 'allowance-replay' }, { status: 409 })
 

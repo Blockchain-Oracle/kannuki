@@ -5,14 +5,50 @@ icon: Smartphone
 ---
 
 **Security → Phone approval → Pair a phone.** Pairing opens once your backup is saved and every account is protected
-(key two has to be registered from the device that holds it). The laptop shows a QR and four words. The QR opens `kannuki.xyz/approve`
-on your phone with a channel id and an AES-256 key in the link's `#fragment` (never sent to a server). Both screens show
-the same four words. On **They match**, the backup code goes to the phone over that encrypted line, the phone seals it
-with **its own** Face ID, and only then does the laptop drop its copy.
+(key two has to be registered from the device that holds it).
 
-Pair by scanning only, with your own phone, and don't photograph or share the code: it carries the key that protects
-your second key on the way over, so whoever opens it first is the phone. The four words confirm both screens are on
-the same line; they don't tell two phones apart. For that reason, treat phone approval as a testnet feature for now.
+1. **Scan.** The laptop shows a code; your phone's camera opens `kannuki.xyz/approve` from it.
+2. **Match the number.** Your phone shows one six-digit number. The laptop shows three and asks which one is on your
+   phone. Tap it. If none of them is, choose **My phone shows a different number**: the code is thrown away and nothing
+   was sent.
+3. **Lock it on the phone.** The second key's backup code crosses to the phone, the phone seals it with **its own**
+   Face ID, and only then does the laptop drop its copy.
+
+<Shots>
+  <Shot name="pair-number" alt="The laptop asks which of three six-digit numbers the phone shows; one is picked" caption="The laptop asks which number your phone shows." />
+  <Shot name="pair-phone-number" phone alt="The phone shows its one six-digit number to pick on the laptop" caption="The phone shows one number. Only that one is yours." />
+</Shots>
+
+## Why the number, and what the code alone can't do
+
+The code on the laptop's screen carries a channel id and a key in the link's `#fragment` (never sent to a server). That
+key is **not** what protects your second key on its way over: anyone who photographed the code would hold it. Before
+anything is sent, the two devices make a key exchange:
+
+<Flow
+  caption="Each side's key is fixed before it learns the other's, so someone sitting in the middle can't steer the number."
+  steps={[
+    { where: 'phone', title: 'Phone commits', line: 'Makes a fresh key pair and sends only a hash of its public key.' },
+    { where: 'device', title: 'Laptop answers', line: 'Makes a fresh key pair for that hello and sends its public key.' },
+    { where: 'phone', title: 'Phone reveals', line: 'Sends its public key; the laptop checks it against the hash.' },
+    { where: 'device', title: 'Same number, same key', line: 'Both derive one session key, and six digits from both public keys.' },
+  ]}
+/>
+
+- The exchange is ECDH on P-256 with a fresh key pair on each device; the session key is HKDF-SHA-256 over the shared
+  secret, salted with the code's key. The private halves never leave their device and can't be exported.
+- The six digits come from the code's key and **both** public keys. A device that isn't the one in your hand gets a
+  different number, so it can't be the one you pick. Because the phone commits before the laptop shows its key, someone
+  holding the code can't search for a key that makes the numbers agree: one blind try in a million per attempt, and a
+  code answers five attempts at most before it is thrown away.
+- From the moment you confirm, the line speaks only the session key. The second key crosses sealed with it; the code
+  that was on screen opens nothing, and the relay only ever holds ciphertext.
+- Both devices keep the session key (not the code's) for every later request.
+
+Checked on the live site with a third device opening the same code: it gets a different number, the laptop's choices
+don't include your phone's any more, and with the code's key nothing after the exchange can be opened. The same run
+pairs for real, approves a payment on the phone and moves the key back; its transactions are in the
+[README's Proof](https://github.com/Blockchain-Oracle/kannuki#proof).
 
 ## How a transaction is signed across two devices
 
@@ -22,7 +58,7 @@ QoreChain's hybrid contract makes the split clean:
   caption="The phone reads the transaction's own bytes before it signs. It never trusts the laptop's summary."
   steps={[
     { where: 'device', title: 'Laptop prepares', line: 'Builds the transaction body without the post-quantum part.' },
-    { where: 'server', title: 'Encrypted mailbox', line: 'Carries ciphertext only. The key is in the pairing link’s #fragment.' },
+    { where: 'server', title: 'Encrypted mailbox', line: 'Carries ciphertext only, sealed with the key the two devices agreed.' },
     { where: 'phone', title: 'Phone shows it', line: 'Decodes the bytes itself: “Send 5 QOR to qor1…”. You approve with Face ID.' },
     { where: 'device', title: 'Laptop finishes', line: 'Attaches the phone’s signature, adds its own, and broadcasts.' },
   ]}
@@ -35,7 +71,13 @@ QoreChain's hybrid contract makes the split clean:
    On Approve, it signs `hybridSignBytes(version, chainId, B0, authInfo)` with key two and returns only the signature.
 3. The laptop attaches it as the `PQCHybridSignature` extension and signs the final body classically.
 
+<Shots>
+  <Shot name="pair-phone-request" phone alt="The phone shows a payment the laptop prepared: Send 0.01 QOR, the fee, Decline and Approve" caption="The phone reads the transaction itself, fee included, before you approve." />
+  <Shot name="pair-phone-offer" phone alt="The phone, after its number was picked: lock the second key here with this phone's own lock" caption="After the match, the phone locks the key behind its own Face ID." />
+</Shots>
+
 Verified against the chain's simulate before shipping. Vault authorisations are decoded on the phone too (amount,
-recipient, vault, deadline) before it signs. **Move key two back** reverses the pairing; the phone forgets key two only
-after the laptop confirms it sealed it. Changing the lock needs key two back on the laptop first. With phone approval on, someone with your laptop and your 12 words still can't
+recipient, vault, deadline) before it signs. **Move key two back** reverses the pairing: the laptop first checks that
+what came back really is this wallet's second key for every account, seals it, and only then tells the phone to forget
+its copy. Changing the lock needs key two back on the laptop first. With phone approval on, someone with your laptop and your 12 words still can't
 move a coin.
