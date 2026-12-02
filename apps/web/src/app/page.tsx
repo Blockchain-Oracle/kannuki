@@ -136,7 +136,7 @@ export default function Landing() {
         {/* Where it runs: the phone and Chrome, each with the real thing peeking out of its card. */}
         <section className={`${WRAP} grid gap-5 py-10 md:grid-cols-2`}>
           <div className={`${CARD} flex min-h-[430px] flex-col px-8 pt-9 sm:px-10 sm:pt-10`}>
-            <Glow className="-right-24 -bottom-40 size-[520px]" />
+            <Glow className="-bottom-40 left-1/2 size-[620px] -translate-x-1/2 opacity-90" />
             <div className="relative">
               <h3 className={H3}>On your phone</h3>
               <p className="mt-2 text-[17px] text-muted-foreground">
@@ -152,7 +152,8 @@ export default function Landing() {
                 </Link>
               </div>
             </div>
-            <div className="relative mx-auto mt-10 h-[230px] w-[270px] overflow-hidden rounded-t-[42px] border-[9px] border-b-0 border-foreground bg-background">
+            {/* The phone is the picture: big, on its glow, the wallet's own Home in it. */}
+            <div className="relative mx-auto mt-10 h-[380px] w-[300px] overflow-hidden rounded-t-[46px] border-[10px] border-b-0 border-foreground bg-background shadow-[0_30px_80px_rgb(14_16_22/0.22)]">
               <Shot name="home-phone" className="w-full" />
             </div>
           </div>
@@ -173,7 +174,7 @@ export default function Landing() {
                 </Link>
               </div>
             </div>
-            <div className="relative mt-10 ml-auto h-[230px] w-full max-w-[460px] overflow-hidden rounded-t-[20px] border border-b-0 bg-surface">
+            <div className="relative mt-10 ml-auto h-[380px] w-full max-w-[460px] overflow-hidden rounded-t-[20px] border border-b-0 bg-surface shadow-[0_30px_80px_rgb(14_16_22/0.14)]">
               <div className="flex h-11 items-center gap-2 border-b px-4">
                 <span className="size-2.5 rounded-full bg-surface-2" />
                 <span className="size-2.5 rounded-full bg-surface-2" />
@@ -184,7 +185,7 @@ export default function Landing() {
               </div>
               <Shot
                 name="ext-popup-home"
-                className="mt-2 mr-3 ml-auto w-[250px] rounded-xl shadow-[0_18px_50px_rgb(14_16_22/0.18)]"
+                className="mt-2 mr-3 ml-auto w-[270px] rounded-xl shadow-[0_18px_50px_rgb(14_16_22/0.18)]"
               />
             </div>
           </div>

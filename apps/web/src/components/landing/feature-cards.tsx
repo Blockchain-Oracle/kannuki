@@ -38,6 +38,7 @@ import {
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import { BrandMark } from '@/components/brand/brand-mark'
 import { CurrencyFlag, LanguageFlag } from '@/components/wallet/flag'
 import { NetworkLogo } from '@/components/wallet/network-logo'
 import { Qr } from '@/components/wallet/qr'
@@ -478,6 +479,43 @@ function SitesCard() {
   )
 }
 
+function AndroidCard() {
+  return (
+    <Frame
+      group="more"
+      Icon={Smartphone}
+      label="Android app"
+      line="The same wallet, full screen, opened with your fingerprint. Install it from our site."
+      href="/docs/android"
+    >
+      <div className="flex items-center gap-5">
+        {/* The real app on a phone, top of its first screen. */}
+        <div className="h-[230px] w-[150px] shrink-0 overflow-hidden rounded-[26px] border-[5px] border-foreground bg-background">
+          {/* biome-ignore lint/performance/noImgElement: a static capture of the Android app */}
+          <img
+            src="/docs/shots/android-app-light.webp"
+            alt=""
+            loading="lazy"
+            className="w-full dark:hidden"
+          />
+          {/* biome-ignore lint/performance/noImgElement: a static capture of the Android app */}
+          <img
+            src="/docs/shots/android-app-dark.webp"
+            alt=""
+            loading="lazy"
+            className="hidden w-full dark:block"
+          />
+        </div>
+        <div className="min-w-0">
+          <BrandMark name="android" className="size-9" />
+          <p className="mt-3 text-[22px] leading-tight font-semibold tracking-tight">Kannuki for Android</p>
+          <p className="mt-1 text-sm text-muted-foreground">1 MB · Android 7 and newer</p>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
 function NetworksCard() {
   return (
     <Frame
@@ -649,6 +687,7 @@ export function FeatureCards() {
         <ChangeLockCard />
         <BackupCard />
         <SitesCard />
+        <AndroidCard />
         <NetworksCard />
         <LanguageCard />
       </div>

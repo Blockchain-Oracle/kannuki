@@ -43,6 +43,8 @@ export function AskStage() {
   const done = typed >= ask.say.length
 
   useEffect(() => {
+    // With motion turned down, rest on the finished request instead of typing and cycling.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (!done) {
       const t = setTimeout(() => setTyped((n) => n + 1), 55)
       return () => clearTimeout(t)
