@@ -5,6 +5,7 @@
  * from the chain's own math, slippage behind the gear, then review and one approval. Routes go direct or through QOR
  * in one transaction; fest tokens on the EVM side are moved over inside the same approval.
  */
+import type { EncodeObject, UnifiedAccount } from '@qorechain/sdk'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowDownUp,
@@ -91,6 +92,9 @@ export function SwapSheet({
     staleTime: 10 * 60_000,
   })
   const [step, setStep] = useState<Step>('form')
+  /** The exact messages the review shows and the approval signs (frozen when the review opens). */
+  const [built, setBuilt] = useState<{ msgs: EncodeObject[]; gas: number; minOut: bigint } | null>(null)
+  const [building, setBuilding] = useState(false)
   const [from, setFrom] = useState(initialFrom ?? QOR.denom)
   const [to, setTo] = useState<string | null>(null)
   const [amount, setAmount] = useState(initialAmount ?? '')
@@ -139,7 +143,8 @@ export function SwapSheet({
     queryKey: ['swap-quote', net.id, from, to, debounced?.toString()],
     queryFn: () => bestQuote(net, pools.data ?? [], from, to ?? '', debounced ?? 0n),
     enabled: Boolean(pools.data && to && debounced && debounced > 0n),
-    refetchInterval: step === 'form' || step === 'review' ? 10_000 : false,
+    // The review is frozen on the messages built from one quote, so it stops refreshing there.
+    refetchInterval: step === 'form' ? 10_000 : false,
   })
   const q: RouteQuote | null = quote.data?.ok ? quote.data.quote : null
   const stale = Boolean(base && debounced !== base)
@@ -174,7 +179,7 @@ export function SwapSheet({
     setPhase('Waiting for your lock…')
     try {
       const result = await withActive(async (acct) => {
-        const { msgs, gas } = await swapMsgs(net, acct, q, slippage, bal.main)
+        const { msgs, gas } = built ?? (await swapMsgs(net, acct, q, slippage, bal.main))
         return signAndSend(net, acct, msgs, {
           gas,
           onPhase: (p) =>
@@ -404,7 +409,7 @@ export function SwapSheet({
             />
             <Row
               label="You get at least"
-              value={`${formatAmount(minOut, toToken.decimals)} ${toToken.symbol}`}
+              value={`${formatAmount(built?.minOut ?? minOut, toToken.decimals)} ${toToken.symbol}`}
             />
             <Row
               label="Expected"
@@ -420,18 +425,7 @@ export function SwapSheet({
               side first, in the same approval.
             </p>
           )}
-          <ReviewDetails
-            gas={gasEstimate}
-            lines={[
-              ...(from.startsWith('erc20:') && q.amountIn > bal.main
-                ? [`Move ${fromToken.symbol} from the EVM side to the main side`]
-                : []),
-              ...q.route.map(
-                (p, i) =>
-                  `Swap ${tokenIdentity(q.path[i] ?? '').symbol} → ${tokenIdentity(q.path[i + 1] ?? '').symbol} on pool ${p.id}${i === q.route.length - 1 ? `, at least ${formatAmount(minOut, toToken.decimals)} ${toToken.symbol}` : ''}`,
-              ),
-            ]}
-          />
+          {built && <ReviewDetails gas={built.gas} msgs={built.msgs} />}
           <div className="mt-auto space-y-3 pt-8">
             {error && <Notice tone="warning">{error}</Notice>}
             {step === 'approving' && <p className="text-center text-sm text-muted-foreground">{phase}</p>}
@@ -560,8 +554,22 @@ export function SwapSheet({
           {reason && <Notice tone="warning">{reason}</Notice>}
           <PrimaryButton
             disabled={!canReview}
-            busy={quote.isFetching && !q}
-            onClick={() => setStep('review')}
+            busy={(quote.isFetching && !q) || building}
+            onClick={async () => {
+              if (!account || !q) return
+              setBuilding(true)
+              try {
+                // Only the account's address goes into the messages; the keys sign them later, unchanged.
+                setBuilt(
+                  await swapMsgs(net, { cosmos: account.qor1 } as UnifiedAccount, q, slippage, bal.main),
+                )
+                setStep('review')
+              } catch {
+                setError('The pool’s quote changed. Try again.')
+              } finally {
+                setBuilding(false)
+              }
+            }}
           >
             {!base ? 'Enter an amount' : 'Review swap'}
           </PrimaryButton>

@@ -16,7 +16,12 @@ import { useWallet } from '@/lib/wallet/wallet-context'
 
 export const UNLOCKED_KEY = 'kannuki:unlocked'
 const subs = new Set<() => void>()
-const unlocked = () => sessionStorage.getItem(UNLOCKED_KEY) === '1'
+/** The unlock belongs to one wallet (its creation time is its identity here): a replaced or restored wallet asks again. */
+export const walletId = (w: { createdAt: string }) => w.createdAt
+export function markUnlocked(w: { createdAt: string }) {
+  sessionStorage.setItem(UNLOCKED_KEY, walletId(w))
+  for (const s of subs) s()
+}
 
 /** Lock the wallet now (menu → Lock); it asks again on the next view. */
 export function lockNow() {
@@ -28,14 +33,15 @@ export function LockGate({ children }: { children: React.ReactNode }) {
   const { wallet, lookOnly } = useWallet()
   const [prefs] = usePrefs()
   const withLock = useWithLock()
-  const open = useSyncExternalStore(
+  const unlockedFor = useSyncExternalStore(
     (cb) => {
       subs.add(cb)
       return () => subs.delete(cb)
     },
-    unlocked,
-    () => true,
+    () => sessionStorage.getItem(UNLOCKED_KEY),
+    () => null,
   )
+  const open = Boolean(wallet) && unlockedFor === (wallet ? walletId(wallet) : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!prefs.lockOnOpen || !wallet || lookOnly || open) return <>{children}</>
@@ -58,8 +64,7 @@ export function LockGate({ children }: { children: React.ReactNode }) {
             setError(null)
             try {
               await openLock(wallet)
-              sessionStorage.setItem(UNLOCKED_KEY, '1')
-              for (const s of subs) s()
+              markUnlocked(wallet)
             } catch (e) {
               setError(
                 e instanceof PasskeyError && e.kind === 'cancelled'

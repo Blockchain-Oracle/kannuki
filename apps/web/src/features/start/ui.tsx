@@ -59,12 +59,21 @@ export function PrimaryButton({
   )
 }
 
-export function SecondaryButton({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
+export function SecondaryButton({
+  children,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode
+  onClick?: () => void
+  disabled?: boolean
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-14 w-full items-center justify-center rounded-full bg-surface text-[17px] font-semibold transition-colors hover:bg-surface-2"
+      disabled={disabled}
+      className="inline-flex h-14 w-full items-center justify-center rounded-full bg-surface text-[17px] font-semibold transition-colors hover:bg-surface-2 disabled:opacity-50"
     >
       {children}
     </button>

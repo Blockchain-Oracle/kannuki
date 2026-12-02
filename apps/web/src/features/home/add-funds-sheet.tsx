@@ -146,10 +146,18 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
             title="QoreChain faucet"
             sub="Copies your address and opens QoreChain’s own faucet (sign in there)"
             external
-            onClick={() => {
-              void navigator.clipboard?.writeText(account.qor1).catch(() => undefined)
+            onClick={async () => {
+              // Open first (inside the tap), then say honestly whether the copy worked.
               window.open('https://dashboard.qorechain.io/faucet', '_blank', 'noopener')
-              setNote({ tone: 'success', text: 'Your address is copied: paste it on the faucet page.' })
+              const copied = await navigator.clipboard
+                ?.writeText(account.qor1)
+                .then(() => true)
+                .catch(() => false)
+              setNote(
+                copied
+                  ? { tone: 'success', text: 'Your address is copied: paste it on the faucet page.' }
+                  : { tone: 'warning', text: `Copy this address onto the faucet page: ${account.qor1}` },
+              )
             }}
           />
         )}
@@ -184,9 +192,16 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
               <span className="min-w-0 flex-1 font-mono text-xs break-all">{account.qor1}</span>
               <button
                 type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(account.qor1).catch(() => undefined)
-                  setNote({ tone: 'success', text: 'Address copied.' })
+                onClick={async () => {
+                  const copied = await navigator.clipboard
+                    ?.writeText(account.qor1)
+                    .then(() => true)
+                    .catch(() => false)
+                  setNote(
+                    copied
+                      ? { tone: 'success', text: 'Address copied.' }
+                      : { tone: 'warning', text: 'Couldn’t copy: select the address above and copy it.' },
+                  )
                 }}
                 className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-xs font-semibold"
               >

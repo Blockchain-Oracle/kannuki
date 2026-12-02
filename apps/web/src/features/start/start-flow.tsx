@@ -9,7 +9,7 @@
  */
 import { ArrowLeft, Check, ExternalLink, KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { Qr } from '@/components/wallet/qr'
 import {
@@ -46,13 +46,19 @@ const net = NETWORKS.testnet
 
 export function StartFlow() {
   const router = useRouter()
-  const { setWallet } = useWallet()
+  const { setWallet, wallet: existing, status, lookOnly } = useWallet()
+  // One wallet creation at a time (two buttons racing would write two different wallets to the same record).
+  const creating = useRef(false)
+  // Set once this visit made the wallet itself, so the "already have one" screen doesn't replace its own setup.
+  const madeHere = useRef(false)
   const [step, setStep] = useState<Step>({ name: 'welcome' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [phase, setPhase] = useState<SetupPhase>('funds')
 
   async function makeWallet(kind: 'passkey' | 'browser', secrets?: WalletSecrets, backupSaved?: boolean) {
+    if (creating.current) return
+    creating.current = true
     setBusy(true)
     setError(null)
     try {
@@ -63,6 +69,7 @@ export function StartFlow() {
         backupSaved,
         label: 'Kannuki wallet',
       })
+      madeHere.current = true
       setWallet(made.wallet)
       await setUp(made.account)
     } catch (e) {
@@ -75,6 +82,7 @@ export function StartFlow() {
         setError(e instanceof Error ? e.message : 'Something went wrong making the lock.')
       }
     } finally {
+      creating.current = false
       setBusy(false)
     }
   }
@@ -107,6 +115,24 @@ export function StartFlow() {
     if (result.state === 'protected') setStep({ name: 'done', hash: result.hash })
     else if (result.state === 'needs-funds') setPhase('needs-funds')
     else setPhase('error')
+  }
+
+  // A wallet already lives in this browser: never make or restore another over it from here (that would lose it
+  // without its backup). Removing it is a deliberate step in Settings, with its own warning.
+  if (status === 'ready' && existing && !lookOnly && !madeHere.current) {
+    return (
+      <StartFrame>
+        <GateMark className="size-12" />
+        <h1 className="mt-6 font-display text-[40px] leading-[0.95]">This browser already has your wallet</h1>
+        <p className="mt-4 text-[17px] text-muted-foreground">
+          To make or restore a different one here, first remove this one in Settings. Keep its 12 words and
+          backup code: they’re the way back.
+        </p>
+        <div className="mt-auto space-y-3 pt-10">
+          <PrimaryButton onClick={() => router.replace('/app')}>Open my wallet</PrimaryButton>
+        </div>
+      </StartFrame>
+    )
   }
 
   if (step.name === 'welcome') {
@@ -221,7 +247,10 @@ export function StartFlow() {
             </PrimaryButton>
           )}
           {step.cancelled ? (
-            <SecondaryButton onClick={() => makeWallet('browser', step.secrets, step.backupSaved)}>
+            <SecondaryButton
+              disabled={busy}
+              onClick={() => makeWallet('browser', step.secrets, step.backupSaved)}
+            >
               Lock it to this browser instead
             </SecondaryButton>
           ) : (
