@@ -1,0 +1,52 @@
+name: release
+# Publishes the Chrome extension (built here, from source) and the signed Android app as a GitHub release, once per
+# extension version. It runs only when the extension's version file, the Android file or this workflow changes,
+# never on an ordinary push; a second run for the same version refreshes the files instead of making a new release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/extension/package.json
+      - apps/web/public/downloads/kannuki.apk
+      - .github/workflows/release.yml
+      - .github/release-notes.md
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - id: version
+        run: echo "v=$(node -p "require('./apps/extension/package.json').version")" >> "$GITHUB_OUTPUT"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kannuki/extension zip
+      - name: Collect the files
+        run: |
+          mkdir release
+          cp apps/extension/.output/*-chrome.zip "release/kannuki-extension-${{ steps.version.outputs.v }}-chrome.zip"
+          cp apps/web/public/downloads/kannuki.apk release/kannuki-android.apk
+          (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Create the release, or refresh its files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.version.outputs.v }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+            gh release edit "$TAG" --notes-file .github/release-notes.md
+          else
+            gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "Kannuki $TAG" --notes-file .github/release-notes.md
+          fi
