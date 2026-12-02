@@ -159,12 +159,17 @@ export function ConnectDemo() {
   const [ours, setOurs] = useState<Announced | null>(null)
 
   const shown = useRef<string | null>(null)
+  const leaving = useRef(false)
+  const [lost, setLost] = useState(false)
   const refresh = useCallback(async () => {
     const acct = (await kannuki()
       ?.request({ method: 'kannuki_accounts' })
       .catch(() => null)) as ConnectedAccount | null
     // Another account, or none: what the last one was told no longer applies.
     if ((acct?.qor1 ?? null) !== shown.current) setResults({})
+    // The account went away without this page asking for it: say why the wallet list is back.
+    setLost(Boolean(shown.current) && !acct && !leaving.current)
+    leaving.current = false
     shown.current = acct?.qor1 ?? null
     setAccount(acct ?? null)
   }, [])
@@ -567,6 +572,7 @@ export function ConnectDemo() {
               <button
                 type="button"
                 onClick={async () => {
+                  leaving.current = true
                   await kannuki()?.request({ method: 'kannuki_disconnect' })
                   setResults({})
                   await refresh()
@@ -633,7 +639,9 @@ export function ConnectDemo() {
               <p className="mt-4 text-[13px] text-muted-foreground">
                 {busy === 'connect'
                   ? 'Kannuki opened its own window: answer it there.'
-                  : 'Pick Kannuki to connect.'}
+                  : lost
+                    ? 'Kannuki has another account open now, or this site was disconnected there. Pick Kannuki to connect again.'
+                    : 'Pick Kannuki to connect.'}
               </p>
             )}
           </>
@@ -659,7 +667,10 @@ export function ConnectDemo() {
               type="button"
               role="tab"
               aria-selected={tab === a.id}
-              onClick={() => setTab(a.id)}
+              onClick={(e) => {
+                setTab(a.id)
+                e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+              }}
               className={`h-10 shrink-0 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition-colors ${tab === a.id ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-surface-2'}`}
             >
               {a.label}
@@ -674,10 +685,11 @@ export function ConnectDemo() {
         {(tab === 'signin' || tab === 'evm') && (
           <label className="mt-5 block max-w-xl">
             <span className="text-sm text-muted-foreground">The message this app asks you to sign</span>
-            <input
+            <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="mt-1 h-12 w-full rounded-xl bg-surface px-4 text-[15px] outline-none focus:ring-2 focus:ring-ring"
+              rows={2}
+              className="mt-1 w-full resize-none rounded-xl bg-surface px-4 py-3 text-[15px] leading-snug outline-none focus:ring-2 focus:ring-ring sm:[field-sizing:content]"
             />
           </label>
         )}
@@ -712,9 +724,14 @@ export function ConnectDemo() {
           </button>
           {!account &&
             (has ? (
-              <span className="text-sm text-muted-foreground">
-                Connect Kannuki first, in the card beside this.
-              </span>
+              <button
+                type="button"
+                onClick={connect}
+                disabled={busy !== null}
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-surface px-5 text-[15px] font-semibold transition-colors hover:bg-surface-2 disabled:opacity-50"
+              >
+                Connect Kannuki first
+              </button>
             ) : (
               <Link href={'/docs/extension' as Route} className="text-sm font-semibold text-link">
                 Install the extension to run this →

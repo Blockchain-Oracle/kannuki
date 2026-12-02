@@ -1,5 +1,6 @@
 import type { Route } from 'next'
 import Link from 'next/link'
+import { BrandMark } from '@/components/brand/brand-mark'
 import { Logo } from '@/components/brand/gate-mark'
 import { GetKannuki } from './get-kannuki'
 import { PhoneMenu } from './phone-menu'
@@ -31,8 +32,9 @@ export function LandingNav() {
               href={l.href}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full px-4 py-2 text-[15px] font-medium transition-colors hover:bg-surface"
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[15px] font-medium transition-colors hover:bg-surface"
             >
+              {l.label === 'GitHub' && <BrandMark name="github" className="size-4" />}
               {l.label}
             </a>
           ) : (

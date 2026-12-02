@@ -113,7 +113,11 @@ export default function Landing() {
               <br className="hidden lg:block" />
               can’t empty.
             </h1>
-            <p className="mx-auto mt-5 max-w-[30rem] text-[20px] leading-8 text-muted-foreground lg:mx-0">
+            {/* The phone form of the same line (context/brand/lines.md): two lines there instead of four. */}
+            <p className="mx-auto mt-4 max-w-[22rem] text-[18px] leading-7 text-muted-foreground sm:hidden">
+              A post-quantum second key behind your <Lock noun />, never in your 12 words.
+            </p>
+            <p className="mx-auto mt-5 hidden max-w-[30rem] text-[20px] leading-8 text-muted-foreground sm:block lg:mx-0">
               A post-quantum second key, locked behind your <Lock noun /> and never in your 12 words.
               QoreChain itself refuses the words alone.
             </p>

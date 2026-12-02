@@ -227,7 +227,7 @@ export function ApproveRequest() {
         title="This site isn’t connected"
         onClose={() => reply({ error: ERR.unauthorized })}
       >
-        It was disconnected after it asked. Connect it again from the site, then ask once more.
+        It was disconnected while this request waited. Connect it again from the site.
       </Stopped>
     )
   }
@@ -331,10 +331,10 @@ export function ApproveRequest() {
       <Stopped
         site={req}
         refused
-        title="Kannuki won’t send this"
+        title={evmTx.title ?? 'Kannuki won’t send this'}
         onClose={() => reply({ error: { code: 4200, message: evmTx.reason } })}
       >
-        {evmTx.reason}
+        {evmTx.say ?? evmTx.reason}
       </Stopped>
     )
   }
@@ -377,7 +377,7 @@ export function ApproveRequest() {
           </span>
         </p>
         <dl className="mt-4 divide-y rounded-2xl bg-surface text-sm">
-          <Row k="To" v={qor1 ? shortAddress(qor1, 12, 8) : String(p.to ?? '').slice(0, 30)} mono />
+          <Row k="To" v={qor1 ?? String(p.to ?? '').slice(0, 60)} mono whole />
           <Row k="From" v={`${account.name} · ${shortAddress(account.qor1)}`} />
           <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} mark={<Mark symbol="QOR" />} />
           <Row k="Network" v={networkName} mark={<NetworkLogo size={18} />} />
@@ -641,7 +641,7 @@ function TransactionRequestView({
   const named = (detail: string) =>
     detail.replace(/qorvaloper1[0-9a-z]+/g, (addr) => {
       const v = vals.data?.find((x) => x.address === addr)
-      return `${v?.moniker ? `${v.moniker} · ` : ''}${shortAddress(addr, 14, 6)}`
+      return `${v?.moniker ? `${v.moniker} · ` : ''}${addr}`
     })
   const fee = BigInt(feeFor(gas).amount[0]?.amount ?? '0')
   const bad = !read.ok
@@ -653,8 +653,13 @@ function TransactionRequestView({
         : blocked
   if (!read.ok) {
     return (
-      <Stopped site={site} refused title="Kannuki won’t sign this" onClose={() => onRefuse(read.reason)}>
-        {read.reason}
+      <Stopped
+        site={site}
+        refused
+        title={read.title ?? 'Kannuki won’t sign this'}
+        onClose={() => onRefuse(read.reason)}
+      >
+        {read.say ?? read.reason}
       </Stopped>
     )
   }
@@ -678,9 +683,9 @@ function TransactionRequestView({
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-start justify-between gap-2 text-[15px] font-semibold">
+                  <span className="flex items-center gap-1.5 text-[15px] font-semibold">
+                    <Mark symbol={namedToken(step.line)} size={18} />
                     {step.line}
-                    <Mark symbol={namedToken(step.line)} size={20} />
                   </span>
                   {step.detail && (
                     <span className="block font-mono text-[11px] break-all text-muted-foreground">
@@ -963,16 +968,20 @@ function Stopped({
         </span>
         <h1 className="mt-5 font-display text-[26px] leading-tight">{title}</h1>
         <p className="mt-3 max-w-[20rem] text-[15px] text-pretty text-muted-foreground">{children}</p>
-        <a
-          href="https://kannuki.xyz/docs/developers/connect#qorechain-transactions"
-          target="_blank"
-          rel="noreferrer"
-          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-link"
-        >
-          What a site can ask for <ExternalLink className="size-3.5" />
-        </a>
+        {refused && (
+          <a
+            href="https://kannuki.xyz/docs/developers/connect#qorechain-transactions"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-link"
+          >
+            What a site can ask for <ExternalLink className="size-3.5" />
+          </a>
+        )}
       </div>
-      <SecondaryButton onClick={onClose}>Close</SecondaryButton>
+      <div className="rounded-full dark:ring-1 dark:ring-white/15">
+        <SecondaryButton onClick={onClose}>Close</SecondaryButton>
+      </div>
     </Shell>
   )
 }
@@ -999,7 +1008,27 @@ function Line({ Icon, children }: { Icon: typeof Check; children: React.ReactNod
   )
 }
 
-function Row({ k, v, mono, mark }: { k: string; v: string; mono?: boolean; mark?: React.ReactNode }) {
+function Row({
+  k,
+  v,
+  mono,
+  mark,
+  whole,
+}: {
+  k: string
+  v: string
+  mono?: boolean
+  mark?: React.ReactNode
+  /** An address shown in full, on its own lines under the label (never cut). */
+  whole?: boolean
+}) {
+  if (whole)
+    return (
+      <div className="px-3.5 py-3">
+        <dt className="text-muted-foreground">{k}</dt>
+        <dd className="mt-1 font-mono text-[12.5px] leading-snug break-all">{v}</dd>
+      </div>
+    )
   return (
     <div className="flex items-center justify-between gap-4 px-3.5 py-3">
       <dt className="shrink-0 text-muted-foreground">{k}</dt>

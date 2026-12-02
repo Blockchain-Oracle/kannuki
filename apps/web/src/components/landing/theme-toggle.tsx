@@ -14,8 +14,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       title="Light or dark"
       className={`grid shrink-0 place-items-center ${className}`}
     >
-      <Sun className="size-[18px] dark:hidden" />
-      <Moon className="hidden size-[18px] dark:block" />
+      {/* The icon is where the switch goes: the moon in light, the sun in dark (same as the phone menu). */}
+      <Moon className="size-[18px] dark:hidden" />
+      <Sun className="hidden size-[18px] dark:block" />
     </button>
   )
 }

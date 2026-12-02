@@ -59,7 +59,8 @@ export interface Step {
 
 export type ReadTransaction =
   | { ok: true; msgs: EncodeObject[]; gas: number; steps: Step[]; calls: { to: Hex; data: Hex }[] }
-  | { ok: false; reason: string }
+  /** `reason` goes to the app (with the message type, for its developer); `title` and `say` are the window's words. */
+  | { ok: false; reason: string; title?: string; say?: string }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const hexOf = (bytes: Uint8Array) =>
@@ -91,6 +92,10 @@ export function readTransaction(
       return {
         ok: false,
         reason: `A site can’t ask for this (${type}). For sites, Kannuki signs payments, swaps, staking and contract calls: nothing about your keys.`,
+        title: /^\/(qorechain\.(pqc|abstractaccount)|cosmos\.(authz|feegrant))\./.test(typeUrl)
+          ? 'A site can’t touch your keys'
+          : 'A site can’t ask for this',
+        say: 'For a site, Kannuki signs payments, swaps, staking and contract calls. Nothing else.',
       }
     let value: Record<string, unknown>
     try {
@@ -121,6 +126,8 @@ export function readTransaction(
           ok: false,
           reason:
             'This transfer to another chain carries forwarding instructions. Kannuki doesn’t sign those for a site.',
+          title: 'This transfer forwards the money on',
+          say: 'Kannuki doesn’t sign forwarding instructions for a site.',
         }
       step.line = line.replace(/ to \S+ on another chain$/, ' to another chain')
       step.detail = `To ${str(value.receiver)} through ${str(value.sourceChannel)}`
@@ -150,6 +157,8 @@ export function readTransaction(
         return {
           ok: false,
           reason: 'This contract call has money attached. Kannuki won’t sign that for a site.',
+          title: 'A site’s call can’t carry money',
+          say: 'Kannuki won’t sign that for a site.',
         }
       if (value.async)
         return {
@@ -184,7 +193,7 @@ export function cleanMemo(memo: unknown): string | undefined {
 export type EvmIntent =
   | { kind: 'call'; to: Hex; data: Hex; from?: string }
   | { kind: 'transfer'; to: Hex; uqor: bigint }
-  | { kind: 'no'; reason: string }
+  | { kind: 'no'; reason: string; title?: string; say?: string }
 
 export function readEvmTransaction(params: unknown): EvmIntent {
   const tx = (Array.isArray(params) ? params[0] : params) as
@@ -202,6 +211,8 @@ export function readEvmTransaction(params: unknown): EvmIntent {
     return {
       kind: 'no',
       reason: 'Publishing a contract needs an open EVM window, and Kannuki never opens one for a site.',
+      title: 'A site can’t publish a contract',
+      say: 'That needs an open EVM window, and Kannuki never opens one for a site.',
     }
   if (!isHex(data)) return { kind: 'no', reason: 'The call data isn’t readable.' }
   const hasData = data.length > 2
@@ -210,6 +221,8 @@ export function readEvmTransaction(params: unknown): EvmIntent {
       kind: 'no',
       reason:
         'This call sends QOR along with it. That needs an open EVM window, which anyone holding your 12 words could use, so Kannuki won’t do it for a site.',
+      title: 'A site’s call can’t carry QOR',
+      say: 'That needs an open EVM window, which anyone holding your 12 words could use.',
     }
   if (value > 0n) {
     // 18 decimals on the EVM side, 6 on the main side: only whole micro-QOR can move.
