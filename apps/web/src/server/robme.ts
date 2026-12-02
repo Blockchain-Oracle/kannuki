@@ -114,11 +114,13 @@ async function guardedByKeyTwo(network: NetworkId, words: string, qor1: string):
   try {
     const mine = await fromWords(words)
     if (mine.qor1 === qor1) {
-      const body = await restGet<{ found?: boolean; account?: { public_key?: string } | null }>(
-        NETWORKS[network],
-        `/qorechain/pqc/v1/account/${qor1}`,
-      )
-      const registered = body.found === true && body.account?.public_key ? body.account.public_key : null
+      const body = await restGet<{
+        found?: boolean
+        account?: { public_key?: string; address?: string } | null
+      }>(NETWORKS[network], `/qorechain/pqc/v1/account/${qor1}`)
+      const a = body.account
+      const registered =
+        body.found === true && a?.public_key && (!a.address || a.address === qor1) ? a.public_key : null
       ok = registered !== null && Buffer.from(registered, 'base64').toString('hex') !== mine.pqcHex
     }
   } catch {

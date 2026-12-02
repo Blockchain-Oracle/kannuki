@@ -32,7 +32,7 @@ function sql(statement: string): string {
   const ddl = `create table if not exists rob_dare (
   network text primary key, words text not null, qor1 text not null, starts_at timestamptz not null,
   ends_at timestamptz not null, takeout_tx text, updated_at timestamptz not null default now());`
-  const input = `\\set ON_ERROR_STOP on\n${ddl}\n${statement}\n`
+  const input = `\\set ON_ERROR_STOP on\nset client_min_messages = warning;\n${ddl}\n${statement}\n`
   const psql = ['psql', '-X', '-q', '-t', '-A', '-U', 'kannuki', '-d', 'kannuki']
   if (process.env.DARE_TARGET === 'local')
     return execFileSync('docker', ['exec', '-i', 'kannuki-robme-dev', ...psql], { input })

@@ -58,7 +58,7 @@ Kannuki splits the two keys where it matters. **Key one is your 12 words. Key tw
 
 1. Ada opens [kannuki.xyz/app](https://kannuki.xyz/app) and presses **Create my wallet**. One Face ID makes the wallet; starter test QOR arrives and key two registers as the account's first transaction. The header says **Protected**.
 2. She sends 5 QOR. The review says it's signed with both keys; the receipt links the transaction, where the explorer shows `pqc_hybrid_verify: verified`.
-3. A scammer phishes her 12 words and tries to send everything, then to change her lock, then to open an EVM window. **All three are refused by QoreChain** (`pqc` 21 at CheckTx: no block, no fee). She can watch the same attacks in **Security → Test your protection**, or on the public wallet at [/rob-me](https://kannuki.xyz/rob-me), whose words are printed on the page.
+3. A scammer phishes her 12 words and tries to send everything, then to change her lock, then to open an EVM window. **All three are refused by QoreChain** (`pqc` 21 at CheckTx: no block, no fee). She can watch the same attacks in **Security → Test your protection**, or on the mainnet dare at [/rob-me](https://kannuki.xyz/rob-me), a funded wallet whose words are printed on the page.
 
 <p align="center">
   <a href="https://kannuki.xyz/docs/how-it-works">
@@ -101,7 +101,7 @@ Every screen of the live product on QoreChain testnet, photographed on 2 Dec 202
   </tr>
   <tr>
     <td width="33%" valign="top"><a href="https://kannuki.xyz/app/activity"><img src="apps/web/public/docs/shots/activity-light.webp" alt="Activity: every transaction with its type and explorer link." width="100%"></a><br/><sub><b>Activity.</b> Everything the account did, on the explorer.</sub></td>
-    <td width="33%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="The public wallet: its 12 words on the page, its balance, and the attacks anyone can run." width="100%"></a><br/><sub><b>Try to rob me.</b> A wallet whose 12 words are public. Attack it.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="Try to rob me: a mainnet wallet whose 12 words are public, the time left, the money in it, and the attacks anyone can run." width="100%"></a><br/><sub><b>Try to rob me.</b> A mainnet wallet whose 12 words are public. Take it if you can.</sub></td>
     <td width="33%" valign="top"><a href="https://kannuki.xyz/connect"><img src="apps/web/public/docs/shots/connect-site-light.webp" alt="The example app connected to Kannuki, with a verified sign-in." width="100%"></a><br/><sub><b>An app using it.</b> The example app, connected through the extension.</sub></td>
   </tr>
 </table>

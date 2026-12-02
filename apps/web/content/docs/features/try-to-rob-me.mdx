@@ -4,10 +4,21 @@ description: A real wallet with its 12 words published. Rob it if you can.
 icon: ShieldAlert
 ---
 
-[/rob-me](/rob-me) shows a protected testnet wallet, its live balance, and its 12 words in plain text. The attack console
-builds real transactions in **your** browser, signed with those words (and the key two every other wallet would derive
-from them): send everything, change its lock, open an EVM window. Each is broadcast for real and refused by the chain
-before it reaches a block (`pqc` 21). The attempts feed and the landing page's counter are those refusals.
+[/rob-me](/rob-me) is a dare on QoreChain **mainnet**: a real Kannuki wallet with real QOR in it and its 12 words in plain
+text, for 72 hours. The page shows the time left, what the wallet holds in dollars, how many attempts got through, the
+words, the address (with a link to the explorer) and the private key behind **Show**.
+
+The words go up only after the server has checked with mainnet, on every request, that the wallet's second key is
+registered and isn't the key the words themselves derive. Until then the page says **Starting soon**. Registering a
+second key needs only the 12 words, so publishing them first would let anyone register their own.
+
+**Try it** builds real transactions in **your** browser, signed with only those words (and the key two every other
+wallet would derive from them): send everything, change the lock, open an EVM window. Each one goes to mainnet and is
+refused before it reaches a block (`pqc` 21: no block, no fee). The page counts only attempts made through it: a refused
+attempt never reaches a block, so tries from other wallets leave nothing to count. If anyone moves money out during the
+dare, the page says so, with their transaction.
+
+The testnet public wallet, with the same lock and test QOR, stays open at [/rob-me?net=testnet](/rob-me?net=testnet).
 
 <Shot name="rob-me" alt="Try to rob me: the public wallet's balance, its 12 words in plain text, and the three attacks to run" caption="The 12 words are on the page. Run the attacks; QoreChain answers each one." />
 

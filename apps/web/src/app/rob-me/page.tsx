@@ -16,8 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
     'A QoreChain wallet whose 12 words are public. Take the money if you can: QoreChain itself refuses the words alone.'
   if (m.phase === 'live' && m.balanceUqor) {
     const usd = price ? (Number(m.balanceUqor) / 1e6) * price.usd : null
-    const end = new Date(m.endsAt).toUTCString().replace(':00 GMT', ' UTC')
-    description = `Here are my 12 words. ${usd ? `$${Math.round(usd)} of QOR` : 'Real QOR'} on QoreChain mainnet, until ${end}. Take it if you can.`
+    const d = new Date(m.endsAt)
+    const end = `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC`
+    const net = m.network === 'mainnet' ? 'QoreChain mainnet' : 'QoreChain testnet'
+    description = `Here are my 12 words. ${usd && m.network === 'mainnet' ? `$${Math.round(usd)} of QOR` : 'QOR'} on ${net}, until ${end}. Take it if you can.`
   }
   return {
     title: 'Try to rob me',
@@ -29,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ net?: string }> }) {
   const [s, price, sp] = await Promise.all([state(), qorPrice(), searchParams])
-  const tab: Tab =
-    sp.net === 'testnet' || sp.net === 'mainnet' ? sp.net : s.mainnet.phase === 'soon' ? 'testnet' : 'mainnet'
-  return <RobMe initial={s} initialTab={tab} initialUsd={price?.usd ?? null} />
+  // The page is the mainnet dare. The testnet public wallet stays reachable, unlisted, at ?net=testnet.
+  const tab: Tab = sp.net === 'testnet' ? 'testnet' : 'mainnet'
+  return <RobMe initial={s} tab={tab} initialUsd={price?.usd ?? null} />
 }
