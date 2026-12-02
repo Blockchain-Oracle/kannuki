@@ -80,6 +80,45 @@ The same account, attacked afterwards with its 12 words alone, was refused with 
 | a site’s two-step transaction (pay 0.01 QOR + stake 1 QOR): included | `AA9B21B07AB21C266E211142D8D96A3E65847B2A87299046E67B673CEE3E8019` |
 | a site’s contract call (fUSD.approve through viem) sent as MsgCrossVMCall: landed, and the token recorded it | `E7111806F1577E595123A8802B27F60B6CB5456DD5688C4DA119475216E3519A` |
 
+### Phone approval: two devices, and a third opening the same code
+
+Run on the live site on 2 December: a laptop and a phone (each behind its own passkey) pair through the real screens
+while a third device opens the same pairing code. See [why the number](/docs/features/phone-approval#why-the-number-and-what-the-code-alone-cant-do).
+
+| What the run checked | Result or hash |
+|---|---|
+| Laptop: wallet made behind a passkey | `qor15qxrr9upm9yl9yvjqpasqnrw6806he6x5smx9s` |
+| Laptop: second key registered on QoreChain | observed |
+| Laptop: backup read back and saved | observed |
+| The pairing code on screen carries the link | `read by decoding the QR picture` |
+| A second device opening the same code gets a different number | `the number comes from each device’s own key` |
+| …and your phone’s number is then not among the laptop’s choices | observed |
+| “My phone shows a different number” throws the code away; nothing was sent | observed |
+| The laptop offers the phone’s number among three choices | observed |
+| Picking another number sends nothing and throws the code away | observed |
+| Paired: key two moved to the phone and locked there | observed |
+| The relay held the exchange and the sealed messages | `hello hello-ack reveal sealed sealed` |
+| With the code’s key, nothing after the exchange opens: the second key was never readable | `2 sealed message(s)` |
+| The key both devices keep is the exchanged one, not the code’s | observed |
+| A payment prepared on the laptop, read and approved on the phone: included | `20EBD1E34BFF2F76FD5890489A301E7E2A8708952C59214FF372F124D3D0555E` |
+| Key two moved back: the laptop checked it against the wallet before the phone forgot it | observed |
+| After the move back, the laptop signs with both keys again: included | `560BE15994FCF5808783700F76A2E7B9AE49542D99AB42B20FF7676D5932AA87` |
+
+### A small wallet, after the relayer learned to check signatures
+
+The allowance relayer now verifies the allowance key's signature before it spends a fee. A real payment still goes
+through, and a payment for a real linked key with a made-up signature is refused with nothing broadcast (the
+relayer's sequence stayed at 3).
+
+| What | Hash |
+|---|---|
+| Send 0.05 QOR | `7F1D23245C1552E15D2FFAEA394A0F89D36D03659B4D14BB4EDD54827D956BF5` |
+| Swap 0.1 QOR to fUSD | `D3ED3C9500D8CEE82FEBEC07A844D85FB260DE5C3246A7296F8503AB484065A1` |
+| Daily allowance turned on | `02578A03EE7F8B95452469564610DA15AB62CCD530B21729527EAE35A319F107` |
+| Pay 0.1 QOR from the allowance, no prompt: signature checked by the relayer, then carried | `E60A8EC486039156C4B71023B8F68F9F1E440B7E758C6463E398F027B9F447DD` |
+| The same key and nonce with a made-up signature | refused by the relayer (`allowance-not-permitted`), no transaction |
+| Change lock: a new second key on chain | `43FB94312A8A4DF91611CA8135DADD3C9527C7D28330D0D9C0D160D1CAAE9F4B` |
+
 ### The public wallet's own life
 
 | What | Hash |
