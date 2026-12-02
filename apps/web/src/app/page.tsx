@@ -10,6 +10,7 @@ import { LiveCounter, RefusedNumber } from '@/components/landing/live-counter'
 import { RotatingLine } from '@/components/landing/rotating-word'
 import { Scenes } from '@/components/landing/scenes'
 import { NETWORKS } from '@/lib/chain/network'
+import { Lock } from '@/lib/wallet/lock-name'
 
 const REPO = 'https://github.com/Blockchain-Oracle/kannuki'
 /** The account's first transaction: key two registered with proof of possession (testnet, from Kannuki's checks). */
@@ -113,8 +114,8 @@ export default function Landing() {
               can’t empty.
             </h1>
             <p className="mx-auto mt-5 max-w-[30rem] text-[20px] leading-8 text-muted-foreground lg:mx-0">
-              A post-quantum second key, locked behind your Face ID and never in your 12 words. QoreChain
-              itself refuses the words alone.
+              A post-quantum second key, locked behind your <Lock noun /> and never in your 12 words.
+              QoreChain itself refuses the words alone.
             </p>
             <div className="mt-8 hidden flex-wrap gap-2.5 sm:flex sm:justify-center lg:justify-start">
               <OpenWallet />

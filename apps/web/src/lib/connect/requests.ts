@@ -109,7 +109,11 @@ export function readTransaction(
     }
     const step: Step = { line, type }
 
-    if (type === 'MsgSend') step.detail = `To ${str(value.toAddress)}`
+    // The recipient is shown once, whole, on the line under the sentence.
+    if (type === 'MsgSend') {
+      step.line = line.replace(/ to \S+$/, '')
+      step.detail = `To ${str(value.toAddress)}`
+    }
     if (type === 'MsgTransfer') {
       // An IBC memo can carry forwarding instructions that move the money on from where it lands.
       if (str(value.memo))
@@ -118,6 +122,7 @@ export function readTransaction(
           reason:
             'This transfer to another chain carries forwarding instructions. Kannuki doesn’t sign those for a site.',
         }
+      step.line = line.replace(/ to \S+ on another chain$/, ' to another chain')
       step.detail = `To ${str(value.receiver)} through ${str(value.sourceChannel)}`
     }
     if (type === 'MsgDelegate' || type === 'MsgUndelegate')

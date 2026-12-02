@@ -10,6 +10,7 @@ import { GateMark } from '@/components/brand/gate-mark'
 import { PriceChart } from '@/components/wallet/price-chart'
 import { useFiat } from '@/lib/prefs'
 import { usePrice } from '@/lib/queries'
+import { Lock } from '@/lib/wallet/lock-name'
 import { RefusalStage } from './refusal-stage'
 
 const CARD =
@@ -69,10 +70,10 @@ function ReviewCard() {
       </dl>
       <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
-        Approved with both keys: your 12 words and your Face ID.
+        Approved with both keys: your 12 words and your <Lock noun />.
       </p>
       <div className="mt-5 flex h-12 items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground">
-        <GateMark className="size-4" /> Approve with Face ID
+        <GateMark className="size-4" /> Approve with <Lock />
       </div>
     </div>
   )

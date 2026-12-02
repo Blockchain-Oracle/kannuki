@@ -11,7 +11,7 @@ import { StartFlow } from '@/features/start/start-flow'
 import { useWallet } from '@/lib/wallet/wallet-context'
 import { usePathname, useSearchParams } from '../shims/next-navigation'
 import { ApproveRequest } from './approve'
-import { mirrorNetwork } from './connect-store'
+import { mirrorAccount, mirrorNetwork } from './connect-store'
 import { openInTab, type Surface, surface } from './routes'
 
 /** Making a wallet creates a passkey, and Chrome only does that reliably in a real tab. */
@@ -91,10 +91,18 @@ function Place({ on }: { on: Surface }) {
 
 /** Keeps the wallet's network where the service worker can read it, so sites get the live answer. */
 function NetworkMirror() {
-  const { network, status } = useWallet()
+  const { network, status, account, lookOnly } = useWallet()
   useEffect(() => {
     if (status === 'ready') void mirrorNetwork(network)
   }, [network, status])
+  const name = account?.name
+  const qor1 = account?.qor1
+  const evm = account?.evm
+  const pqcPublicKey = account?.pqPublicKeyHex ?? ''
+  useEffect(() => {
+    if (status === 'ready' && !lookOnly && name && qor1 && evm)
+      void mirrorAccount({ name, qor1, evm, pqcPublicKey })
+  }, [status, lookOnly, name, qor1, evm, pqcPublicKey])
   return null
 }
 

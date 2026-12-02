@@ -48,6 +48,7 @@ import { tierApr } from '@/lib/chain/staking'
 import { listPools } from '@/lib/chain/swap'
 import { formatAmount } from '@/lib/format'
 import { CURRENCIES, LANGUAGES } from '@/lib/prefs'
+import { Lock } from '@/lib/wallet/lock-name'
 
 const net = NETWORKS.testnet
 const FUSD = `erc20:${FEST_TOKENS[0].address}`
@@ -71,7 +72,7 @@ function Frame({
   children: React.ReactNode
   group: GroupId
   label: string
-  line: string
+  line: React.ReactNode
   href: string
   Icon: LucideIcon
 }) {
@@ -236,7 +237,11 @@ function AllowanceCard() {
       group="protect"
       Icon={Wallet}
       label="Daily allowance"
-      line="Small payments with no Face ID. QoreChain itself holds the limit."
+      line={
+        <>
+          Small payments with no <Lock noun /> prompt. QoreChain itself holds the limit.
+        </>
+      }
       href="/docs/features/allowance"
     >
       <p className="text-sm text-muted-foreground">Left today</p>
@@ -372,7 +377,9 @@ function SelfTestCard() {
       line="Attack your own wallet with your own 12 words. QoreChain refuses each one."
       href="/docs/features/try-to-rob-me"
     >
-      <p className="text-sm text-muted-foreground">Signed with your 12 words, no Face ID</p>
+      <p className="text-sm text-muted-foreground">
+        Signed with your 12 words, no <Lock noun />
+      </p>
       <ul className="mt-3 space-y-2">
         {/* The same three attacks the product runs (lib/robme/attacks.ts). */}
         {['Send everything', 'Change the lock', 'Open the EVM side'].map((t) => (

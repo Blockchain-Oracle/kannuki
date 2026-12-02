@@ -59,8 +59,7 @@ export default function Page() {
           Any app can use Kannuki
         </h1>
         <p className="mt-4 max-w-2xl text-[19px] leading-relaxed text-muted-foreground">
-          This page is an ordinary app. It finds Kannuki in your browser and asks it to sign; you approve each
-          request in the extension’s own window.
+          This page is an ordinary app: it finds Kannuki in your browser and asks it to sign.
         </p>
         <div className="mt-10">
           <ConnectDemo />

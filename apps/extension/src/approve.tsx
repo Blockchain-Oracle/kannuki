@@ -15,7 +15,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Hex, hexToBytes } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { Logo } from '@/components/brand/gate-mark'
+import { NetworkLogo } from '@/components/wallet/network-logo'
 import { ReviewDetails } from '@/components/wallet/review-details'
+import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton, SecondaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { shortAddress } from '@/lib/chain/account'
@@ -47,10 +49,12 @@ import { formatAmount, parseAmount } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { useProtection } from '@/lib/queries'
 import { evmToQor1, parseRecipient } from '@/lib/recipients'
+import { QOR_IDENTITY, tokenIdentity } from '@/lib/tokens'
 import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 import { useSearchParams } from '../shims/next-navigation'
 import {
+  connectedSites,
   dropPending,
   mirrorNetwork,
   type PendingRequest,
@@ -75,6 +79,12 @@ export function ApproveRequest() {
   const [error, setError] = useState<string | null>(null)
   const answered = useRef(false)
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
+  // The account this site was connected to (a site is connected to one account).
+  const [connectedTo, setConnectedTo] = useState<ConnectedAccount | null>(null)
+  const from = req?.origin
+  useEffect(() => {
+    if (from) void connectedSites().then((all) => setConnectedTo(all[from] ?? null))
+  }, [from])
 
   useEffect(() => {
     if (!id) return setReq(null)
@@ -198,7 +208,24 @@ export function ApproveRequest() {
   const networkName = network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'
   const evmApp = !req.method.startsWith('kannuki_')
 
-  if (req.method === 'kannuki_connect' || req.method === 'eth_requestAccounts') {
+  const connecting = req.method === 'kannuki_connect' || req.method === 'eth_requestAccounts'
+  // The wallet moved to another account after the site asked: nothing is signed with an account the site never saw.
+  if (!connecting && connectedTo && connectedTo.qor1 !== account.qor1) {
+    return (
+      <Shell site={req}>
+        <h1 className="font-display text-[26px] leading-tight">Another account is open</h1>
+        <p className="mt-2 text-muted-foreground">
+          This site is connected to {connectedTo.name}, and Kannuki has {account.name} open. Open{' '}
+          {connectedTo.name} and ask again, or connect {account.name} from the site.
+        </p>
+        <div className="mt-auto pt-8">
+          <SecondaryButton onClick={() => reply({ error: ERR.unauthorized })}>Close</SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+
+  if (connecting) {
     return (
       <Shell site={req}>
         <h1 className="font-display text-[26px] leading-tight">Connect to this site?</h1>
@@ -323,14 +350,17 @@ export function ApproveRequest() {
         <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
           <Send className="size-6" /> Send this payment?
         </h1>
-        <p className="mt-3 font-display text-[40px] leading-none">
-          {amount ? formatAmount(amount, QOR.decimals) : '?'} <span className="text-[22px]">QOR</span>
+        <p className="mt-3 flex items-center gap-2.5 font-display text-[40px] leading-none">
+          <Mark symbol="QOR" size={34} />
+          <span>
+            {amount ? formatAmount(amount, QOR.decimals) : '?'} <span className="text-[22px]">QOR</span>
+          </span>
         </p>
         <dl className="mt-4 divide-y rounded-2xl bg-surface text-sm">
           <Row k="To" v={qor1 ? shortAddress(qor1, 12, 8) : String(p.to ?? '').slice(0, 30)} mono />
           <Row k="From" v={`${account.name} · ${shortAddress(account.qor1)}`} />
-          <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} />
-          <Row k="Network" v={networkName} />
+          <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} mark={<Mark symbol="QOR" />} />
+          <Row k="Network" v={networkName} mark={<NetworkLogo size={18} />} />
           {cleanMemo(p.memo) ? <Row k="Note from the site" v={cleanMemo(p.memo) ?? ''} /> : null}
         </dl>
         <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
@@ -634,8 +664,11 @@ function TransactionRequestView({
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-foreground text-xs font-bold text-background">
                   {i + 1}
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-semibold">{step.line}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start justify-between gap-2 text-[15px] font-semibold">
+                    {step.line}
+                    <Mark symbol={namedToken(step.line)} size={20} />
+                  </span>
                   {step.detail && (
                     <span className="block font-mono text-[11px] break-all text-muted-foreground">
                       {named(step.detail)}
@@ -650,10 +683,15 @@ function TransactionRequestView({
           </ol>
           <dl className="mt-3 divide-y rounded-2xl bg-surface text-sm">
             <Row k="From" v={`${account?.name} · ${shortAddress(account?.qor1 ?? '')}`} />
-            <Row k="Network fee" v={sizing ? 'Working it out…' : `${formatAmount(fee, QOR.decimals)} QOR`} />
+            <Row
+              k="Network fee"
+              v={sizing ? 'Working it out…' : `${formatAmount(fee, QOR.decimals)} QOR`}
+              mark={sizing ? null : <Mark symbol="QOR" />}
+            />
             <Row
               k="Network"
               v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'}
+              mark={<NetworkLogo size={18} />}
             />
             {memo ? <Row k="Note from the site" v={memo} /> : null}
           </dl>
@@ -751,13 +789,21 @@ function ContractCall({
       <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
         <FileCode2 className="size-6" /> Contract call
       </h1>
-      <p className="mt-3 text-[22px] leading-tight font-semibold tracking-tight">{summary.line}</p>
+      <p className="mt-3 flex items-start gap-2.5 text-[22px] leading-tight font-semibold tracking-tight">
+        {token && (
+          <span className="mt-0.5 shrink-0">
+            <Mark symbol={token.symbol} size={26} />
+          </span>
+        )}
+        <span>{summary.line}</span>
+      </p>
       {summary.warning && <p className="mt-2 text-sm font-medium text-warning">{summary.warning}</p>}
       <dl className="mt-4 divide-y rounded-2xl bg-surface text-sm">
         <Row
           k="Contract"
           v={token ? `${token.symbol} · ${shortAddress(to)}` : shortAddress(to, 10, 8)}
           mono={!token}
+          mark={token ? <Mark symbol={token.symbol} /> : null}
         />
         <Row k="Function" v={summary.fn} mono />
         <Row k="From" v={shortAddress(account?.evm ?? '', 8, 6)} mono />
@@ -770,8 +816,13 @@ function ContractCall({
                 : '—'
               : `${formatAmount(fee, QOR.decimals)} QOR`
           }
+          mark={fee === null ? null : <Mark symbol="QOR" />}
         />
-        <Row k="Network" v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'} />
+        <Row
+          k="Network"
+          v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'}
+          mark={<NetworkLogo size={18} />}
+        />
       </dl>
       <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
@@ -891,11 +942,27 @@ function Line({ Icon, children }: { Icon: typeof Check; children: React.ReactNod
   )
 }
 
-function Row({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
+function Row({ k, v, mono, mark }: { k: string; v: string; mono?: boolean; mark?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 px-3.5 py-3">
       <dt className="shrink-0 text-muted-foreground">{k}</dt>
-      <dd className={`min-w-0 truncate text-right ${mono ? 'font-mono text-[13px]' : 'font-medium'}`}>{v}</dd>
+      <dd
+        className={`flex min-w-0 items-center justify-end gap-1.5 text-right ${mono ? 'font-mono text-[13px]' : 'font-medium'}`}
+      >
+        {mark}
+        <span className="min-w-0 truncate">{v}</span>
+      </dd>
     </div>
   )
+}
+
+/** The tokens a window can name, and the first one a sentence names, so its own mark sits beside it. */
+const SYMBOLS = ['QOR', ...FEST_TOKENS.map((t) => t.symbol)]
+const namedToken = (line: string) => SYMBOLS.find((s) => new RegExp(`\\b${s}\\b`).test(line))
+
+/** A token's real mark, or nothing when the name isn't one Kannuki knows. */
+function Mark({ symbol, size = 18 }: { symbol?: string; size?: number }) {
+  const fest = FEST_TOKENS.find((t) => t.symbol === symbol)
+  const token = symbol === 'QOR' ? QOR_IDENTITY : fest ? tokenIdentity(`erc20:${fest.address}`) : null
+  return token ? <TokenIcon token={token} size={size} /> : null
 }

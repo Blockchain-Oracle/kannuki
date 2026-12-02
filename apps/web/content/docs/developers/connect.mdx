@@ -215,6 +215,12 @@ isn't registered yet can't be asked to pay: the window says so.
 A site stays connected until it calls `kannuki_disconnect` or the person removes it in the extension under
 **Connected sites**. Either way the site's open pages get `accountsChanged` with an empty list.
 
+A site is connected to **one account**: the one that was open when the person pressed Connect. If they open another
+account in the wallet, the site gets `accountsChanged` with an empty list, `eth_accounts` and `kannuki_accounts`
+answer as if nobody is connected, and signing requests are refused with `4100`. Ask to connect again and the
+approval window offers the account that is open now; going back to the first account brings it back on its own. A
+site never learns of an account the person didn't show it, and the address it shows is always the one that signs.
+
 ## Where the code is
 
 | Piece | File |

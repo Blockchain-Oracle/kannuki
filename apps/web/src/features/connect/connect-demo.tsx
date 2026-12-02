@@ -452,7 +452,7 @@ export function ConnectDemo() {
       label: 'Sign in with Kannuki',
       title: 'Prove it with both keys',
       blurb:
-        'Both keys sign the same text, and this page checks them. A phished seed phrase can make the first signature, never the second.',
+        'Both keys sign the same text and this page checks both: a phished seed phrase can only make the first.',
     },
     pay: {
       go: pay,
@@ -464,22 +464,21 @@ export function ConnectDemo() {
       go: anyTransaction,
       label: 'Ask Kannuki to sign it',
       title: 'Ask for a QoreChain transaction',
-      blurb:
-        'Stake, swap, several steps at once: the app sends the messages, the wallet decodes them itself and says what each does.',
+      blurb: 'The app sends the messages; the wallet decodes them itself and says what each step does.',
     },
     call: {
       go: contractCall,
       label: 'Approve 1 fUSD',
       title: 'Call a contract from EVM code',
       blurb:
-        'This runs through viem, unchanged. Kannuki carries the call on QoreChain’s native lane with both keys, so no EVM window opens.',
+        'Plain viem, unchanged: Kannuki carries the call on the native lane with both keys, so no EVM window opens.',
     },
     evm: {
       go: evmSignIn,
       label: 'Sign with personal_sign',
       title: 'The sign-in EVM apps already use',
       blurb:
-        'For apps that only know Ethereum’s sign-in. It works, and the wallet says plainly that it is one key.',
+        'For apps that only know Ethereum’s sign-in: it works, and the wallet says plainly it is one key.',
     },
   }
   const active = RUNNERS[tab]
@@ -521,13 +520,17 @@ export function ConnectDemo() {
             <dl className="mt-4 divide-y text-sm">
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted-foreground">Network</dt>
-                <dd className="font-medium">
+                <dd className="flex items-center gap-1.5 font-medium">
+                  <NetworkLogo size={18} />
                   QoreChain {account.network === 'mainnet' ? 'Mainnet' : 'Testnet'}
                 </dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted-foreground">Balance</dt>
-                <dd className="font-medium tabular">{balance === null ? '…' : `${qor(balance)} QOR`}</dd>
+                <dd className="flex items-center gap-1.5 font-medium tabular">
+                  {balance !== null && <NetworkLogo size={18} />}
+                  {balance === null ? '…' : `${qor(balance)} QOR`}
+                </dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted-foreground">Second key on QoreChain</dt>

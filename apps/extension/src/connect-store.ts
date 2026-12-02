@@ -43,6 +43,18 @@ export async function liveNetwork(): Promise<'testnet' | 'mainnet'> {
 export const mirrorNetwork = (network: 'testnet' | 'mainnet') =>
   chrome.storage.local.set({ [NETWORK]: network })
 
+/**
+ * The account the wallet has open (its public half), kept beside the network for the same reason. A site is
+ * connected to one account: while another is open the site sees none, so it never learns of an account the person
+ * didn't show it, and what it shows is always what would sign.
+ */
+export const ACCOUNT_KEY = 'kannuki:account'
+export type LiveAccount = Omit<ConnectedAccount, 'network'>
+export async function liveAccount(): Promise<LiveAccount | null> {
+  return ((await chrome.storage.local.get(ACCOUNT_KEY))[ACCOUNT_KEY] as LiveAccount | undefined) ?? null
+}
+export const mirrorAccount = (account: LiveAccount) => chrome.storage.local.set({ [ACCOUNT_KEY]: account })
+
 export const savePending = (r: PendingRequest) => chrome.storage.session.set({ [req(r.id)]: r })
 export async function takePending(id: string): Promise<PendingRequest | null> {
   return ((await chrome.storage.session.get(req(id)))[req(id)] as PendingRequest | undefined) ?? null

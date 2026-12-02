@@ -1,6 +1,7 @@
 import { Check, ExternalLink, Fingerprint, KeyRound, X } from 'lucide-react'
 import Link from 'next/link'
 import { NETWORKS } from '@/lib/chain/network'
+import { Lock } from '@/lib/wallet/lock-name'
 
 /** A real payment signed with both keys on QoreChain testnet (from Kannuki's own checks). */
 const ACCEPTED_TX = 'F6C56207C1FDA262BBFD5213079BDCFB16F4CDA5097A095038AE7DF467913FD6'
@@ -14,7 +15,7 @@ function KeyRow({
 }: {
   Icon: typeof KeyRound
   name: string
-  what: string
+  what: React.ReactNode
   ok: boolean
   note: string
 }) {
@@ -51,7 +52,17 @@ export function TwoKeys() {
         <p className="text-sm font-medium text-muted-foreground">A thief with your 12 words</p>
         <div className="mt-2 divide-y">
           <KeyRow Icon={KeyRound} name="Key one" what="Your 12 words" ok note="Signed" />
-          <KeyRow Icon={Fingerprint} name="Key two" what="Behind your Face ID" ok={false} note="Missing" />
+          <KeyRow
+            Icon={Fingerprint}
+            name="Key two"
+            what={
+              <>
+                Behind your <Lock noun />
+              </>
+            }
+            ok={false}
+            note="Missing"
+          />
         </div>
         <div className="mt-3 rounded-2xl bg-error-muted p-4">
           <p className="text-[22px] leading-none font-semibold text-error">Refused</p>
@@ -65,7 +76,17 @@ export function TwoKeys() {
         <p className="text-sm font-medium text-muted-foreground">You</p>
         <div className="mt-2 divide-y">
           <KeyRow Icon={KeyRound} name="Key one" what="Your 12 words" ok note="Signed" />
-          <KeyRow Icon={Fingerprint} name="Key two" what="Behind your Face ID" ok note="Signed" />
+          <KeyRow
+            Icon={Fingerprint}
+            name="Key two"
+            what={
+              <>
+                Behind your <Lock noun />
+              </>
+            }
+            ok
+            note="Signed"
+          />
         </div>
         <div className="mt-3 rounded-2xl bg-success-muted p-4">
           <p className="text-[22px] leading-none font-semibold text-success">Accepted</p>

@@ -232,7 +232,7 @@ const hash = await walletClient.writeContract({ address: fUSD, abi: erc20Abi, fu
 | Sign in with both keys | `kannuki_signMessage`: secp256k1 and ML-DSA-87 over the same text, bound to the site's address; the page can check the second against the chain's record | [`sign.ts`](apps/web/src/lib/connect/sign.ts) |
 | QoreChain transactions | `kannuki_signAndBroadcast` (and `window.kannuki.native` in the shape QoreChain's own wallet uses): send, IBC, swap, stake, lock, convert and contract calls, decoded by the wallet, shown step by step with full addresses and the chain's read-back, signed with both keys; every other message type is refused | [`requests.ts`](apps/web/src/lib/connect/requests.ts), [`approve.tsx`](apps/extension/src/approve.tsx) |
 | EVM apps | EIP-1193: connect, `wallet_switchEthereumChain`, `personal_sign`, `eth_sendTransaction` as a native-lane `MsgCrossVMCall` (both keys, no EVM window), read calls passed through, receipts answered for the calls it sent | [`background.ts`](apps/extension/entrypoints/background.ts), [`protocol.ts`](apps/web/src/lib/connect/protocol.ts) |
-| Connected sites | A list in the extension with Disconnect; the site's pages get `accountsChanged` | [`sites-sheet.tsx`](apps/web/src/features/connect/sites-sheet.tsx) |
+| Connected sites | A list in the extension with Disconnect; the site's pages get `accountsChanged`. A site is connected to one account: open another and it has none until that one is connected too | [`sites-sheet.tsx`](apps/web/src/features/connect/sites-sheet.tsx) |
 | What it talks to | kannuki.xyz only (price, starter funds, relay, pairing) besides QoreChain's public endpoints | [`wxt.config.ts`](apps/extension/wxt.config.ts), [`site.ts`](apps/extension/src/site.ts) |
 
 </details>
