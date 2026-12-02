@@ -12,6 +12,15 @@ icon: Shield
 | Your 12 words **and** your backup code | Your wallet. Keep them apart: different places, never typed into a website. |
 | Your phone, locked | Nothing: key two is sealed behind its passkey. |
 
+## What the second key does not cover
+
+Be clear about the edges, because your money sits behind them.
+
+- **Tokens held on the EVM side.** A contract on QoreChain's EVM can accept a key-one signature on its own (an ERC-20 `permit`, or any contract that checks a signature itself). For a token like that, someone holding your 12 words can sign away what you keep at your `0x` address without any transaction from your account. QOR and tokens on the main side are not affected: every move of those needs both keys. Kannuki keeps tokens on the main side and moves EVM-side balances over when you use them (asset page → Move to main balance).
+- **A new account before its first deposit.** Registering the second key is an account's first transaction and needs a little QOR for its fee, and that registration is signed by key one alone. If your 12 words were already known to someone, they could register their own second key on a fresh account the moment money lands. So send a small amount first; when Home says Protected, send the rest. Kannuki opens the protect step by itself when money arrives, and Receive says this on an unprotected account.
+- **A wallet locked to this browser.** Without a passkey that supports sealing (PRF), the wallet opens with no prompt in this browser profile. Anyone who can use that profile can send. Use a passkey, or phone approval, for real money.
+- **`personal_sign`.** EVM apps ask for a key-one signature to sign you in. It can't move anything on QoreChain, but a contract or a website that accepts such a signature would accept it. Kannuki refuses a sign-in message written for a different site than the one asking.
+
 <Shot name="security" alt="The Security page: protection status, second key, backup, daily allowance, phone approval, change lock" caption="Security lists every lock on the account, and what state each is in." />
 
 ## What Kannuki's server can do

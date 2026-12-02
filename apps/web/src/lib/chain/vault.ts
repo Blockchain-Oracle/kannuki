@@ -11,10 +11,12 @@ import {
   createWalletClient,
   decodeFunctionResult,
   defineChain,
+  encodeAbiParameters,
   encodeFunctionData,
   hexToBytes,
   http,
   parseAbi,
+  stringToHex,
 } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { evmToQor1 } from '../recipients'
@@ -123,7 +125,17 @@ async function receipt(net: Network, hash: string): Promise<CreateResult> {
   return 'unknown'
 }
 
-/** Start saving: scoped window (factory only, 1 tx, 60 blocks) + createVault{value}. Both under one Face ID. */
+/**
+ * Start saving, under one Face ID:
+ *  1. a scoped EVM window: the vault factory only, one transaction, 60 blocks, and a budget that covers the fee and
+ *     nothing else;
+ *  2. `createVault` inside it, with NO money attached;
+ *  3. once the chain shows the owner's own vault with the limit they chose, the first deposit: a bank send signed
+ *     with both keys.
+ * Someone holding only the 12 words can race step 2 (an EVM transaction needs key one alone inside a window). With
+ * no money in the window, the most they can do is spend its fee budget or create the vault with another limit,
+ * which is seen before step 3 and then no deposit is sent.
+ */
 export async function startSaving(
   net: Network,
   acct: UnifiedAccount,
@@ -136,10 +148,13 @@ export async function startSaving(
   created?: CreateResult
   /** The vault the factory holds for this owner afterwards, and the limit it really has. */
   vault?: { address: string; dailyLimitWei: bigint } | null
+  /** The first deposit, sent only when the vault is the owner's and has the chosen limit. */
+  deposit?: TxOutcome
 }> {
-  const gas = 2_500_000n
-  const maxFeePerGas = 250_000_000_000n
-  const maxValue = depositUqor + (gas * maxFeePerGas) / WEI_PER_UQOR
+  // Measured on testnet: creation is charged 1.25M gas at 112.5 gwei (0.14 QOR).
+  const gas = 2_000_000n
+  const maxFeePerGas = 150_000_000_000n
+  const maxValue = (gas * maxFeePerGas) / WEI_PER_UQOR
   onPhase?.('Opening a one-time window to the vault factory…')
   const window = await signAndSend(
     net,
@@ -164,7 +179,7 @@ export async function startSaving(
   })
   const createHash = await wallet.sendTransaction({
     to: VAULT_FACTORY,
-    value: depositUqor * WEI_PER_UQOR,
+    value: 0n,
     data: encodeFunctionData({
       abi: FACTORY_ABI,
       functionName: 'createVault',
@@ -174,15 +189,18 @@ export async function startSaving(
     maxFeePerGas,
     maxPriorityFeePerGas: 12_500_000_000n,
   })
-  // "Ready" only once the chain says so, and with the limit the owner chose: a thief racing the window (with the 12
-  // words) could create the owner's vault first with another limit. Lowering it back is instant (Codex S15 review).
   onPhase?.('Waiting for the vault…')
   const created = await receipt(net, createHash)
   const owned = await vaultOf(net, acct.evm).catch(() => null)
   const vault = owned
     ? { address: owned.address, dailyLimitWei: await read<bigint>(net, owned.address, 'currentDailyLimit') }
     : null
-  return { window, createHash, created, vault }
+  // Money goes in only now, and only into the owner's own vault with the limit they chose.
+  if (!vault || vault.dailyLimitWei !== dailyLimitUqor * WEI_PER_UQOR || depositUqor <= 0n)
+    return { window, createHash, created, vault }
+  onPhase?.('Sending your first deposit…')
+  const sent = await deposit(net, acct, vault.address, depositUqor)
+  return { window, createHash, created, vault, deposit: sent }
 }
 
 export function deposit(
@@ -203,6 +221,40 @@ export function deposit(
   )
 }
 
+/** `abi.encode(DOMAIN, block.chainid, address(vault), uint8(action), a, b, nonce, deadline)`, as the contract does. */
+export function vaultMessage(
+  net: Network,
+  vault: string,
+  action: 0 | 1 | 2,
+  a: bigint,
+  b: bigint,
+  nonce: bigint,
+  deadline: bigint,
+): `0x${string}` {
+  return encodeAbiParameters(
+    [
+      { type: 'bytes32' },
+      { type: 'uint256' },
+      { type: 'address' },
+      { type: 'uint8' },
+      { type: 'uint256' },
+      { type: 'uint256' },
+      { type: 'uint256' },
+      { type: 'uint256' },
+    ],
+    [
+      stringToHex('Kannuki:vault:v1', { size: 32 }),
+      BigInt(net.evmChainId),
+      vault as `0x${string}`,
+      action,
+      a,
+      b,
+      nonce,
+      deadline,
+    ],
+  )
+}
+
 async function signedAction(
   net: Network,
   acct: UnifiedAccount,
@@ -213,7 +265,9 @@ async function signedAction(
 ) {
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 600)
   const nonce = await read<bigint>(net, vault, 'nonce')
-  const msg = await read<`0x${string}`>(net, vault, 'message', [action, a, b, nonce, deadline])
+  // The bytes key two signs are built here, exactly as SavingsVault.message() builds them, never taken from the
+  // node: a node that answered with other bytes could otherwise get a signature for a withdrawal to someone else.
+  const msg = vaultMessage(net, vault, action, a, b, nonce, deadline)
   const what =
     action === 0
       ? 'a vault withdrawal'

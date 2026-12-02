@@ -41,7 +41,7 @@ const ALLOWED: Record<string, { gas: number; signer?: string }> = {
     signer: 'delegatorAddress',
   },
   '/qorechain.stakingtier.v1.MsgLockDelegation': { gas: GAS.lockDelegation, signer: 'delegator' },
-  '/qorechain.stakingtier.v1.MsgClaimBonus': { gas: GAS.claimBonus },
+  '/qorechain.stakingtier.v1.MsgClaimBonus': { gas: GAS.claimBonus, signer: 'holder' },
   '/cosmos.evm.erc20.v1.MsgConvertERC20': { gas: GAS.convertErc20, signer: 'sender' },
   '/qorechain.crossvm.v1.MsgCrossVMCall': { gas: GAS.crossVmCall, signer: 'sender' },
 }
@@ -144,7 +144,7 @@ export function readTransaction(
           ok: false,
           reason: 'This moves a token to someone else’s account. Kannuki won’t sign that for a site.',
         }
-      step.detail = `Token ${str(value.contractAddress)}`
+      step.detail = `Token ${str(value.contractAddress)} · amount ${str(value.amount)} (in the token’s smallest unit)`
     }
     if (type === 'MsgCrossVMCall') {
       // Only a plain call into an EVM contract: nothing attached, nothing queued for later.
@@ -195,11 +195,37 @@ export type EvmIntent =
   | { kind: 'transfer'; to: Hex; uqor: bigint }
   | { kind: 'no'; reason: string; title?: string; say?: string }
 
-export function readEvmTransaction(params: unknown): EvmIntent {
+export function readEvmTransaction(
+  params: unknown,
+  /** The account and network that would sign. A request that names others is refused, never quietly retargeted. */
+  mine?: { evm: string; chainHex: string },
+): EvmIntent {
   const tx = (Array.isArray(params) ? params[0] : params) as
-    | { to?: string; data?: string; input?: string; value?: string; from?: string }
+    | { to?: string; data?: string; input?: string; value?: string; from?: string; chainId?: string | number }
     | undefined
   if (!tx || typeof tx !== 'object') return { kind: 'no', reason: 'The site sent no transaction.' }
+  if (mine && tx.chainId !== undefined) {
+    let asked: bigint | null = null
+    try {
+      asked = BigInt(tx.chainId)
+    } catch {
+      asked = null
+    }
+    if (asked === null || asked !== BigInt(mine.chainHex))
+      return {
+        kind: 'no',
+        reason: 'This transaction names another network than the one Kannuki is on.',
+        title: 'This request is for another network',
+        say: 'The site wrote it for a different network than the one Kannuki is on. Switch network, then ask again.',
+      }
+  }
+  if (mine && tx.from && tx.from.toLowerCase() !== mine.evm.toLowerCase())
+    return {
+      kind: 'no',
+      reason: 'This transaction is written for a different account.',
+      title: 'Written for another account',
+      say: 'The site named an account other than the one it is connected to.',
+    }
   const data = (tx.data ?? tx.input ?? '0x') as Hex
   let value = 0n
   try {
@@ -237,6 +263,8 @@ export function readEvmTransaction(params: unknown): EvmIntent {
 export interface CallSummary {
   /** One plain sentence. */
   line: string
+  /** The addresses the sentence shortens, in full. */
+  detail?: string
   /** Shown as a caution under the sentence. */
   warning?: string
   fn: string
@@ -257,7 +285,11 @@ export function describeCall(to: Hex, data: Hex): CallSummary {
       const units = (v: bigint) => formatUnits(v, token.decimals)
       if (functionName === 'transfer') {
         const [dest, amount] = args as [Hex, bigint]
-        return { fn: 'transfer', line: `Send ${units(amount)} ${token.symbol} to ${shortAddress(dest)}` }
+        return {
+          fn: 'transfer',
+          line: `Send ${units(amount)} ${token.symbol} to ${shortAddress(dest)}`,
+          detail: `To ${dest}`,
+        }
       }
       if (functionName === 'approve') {
         const [spender, amount] = args as [Hex, bigint]
@@ -265,13 +297,19 @@ export function describeCall(to: Hex, data: Hex): CallSummary {
           ? {
               fn: 'approve',
               line: `Let ${shortAddress(spender)} spend your ${token.symbol}`,
+              detail: `Spender ${spender}`,
               warning: 'No limit: it could take all of this token, now or later.',
             }
           : amount === 0n
-            ? { fn: 'approve', line: `Stop ${shortAddress(spender)} spending your ${token.symbol}` }
+            ? {
+                fn: 'approve',
+                line: `Stop ${shortAddress(spender)} spending your ${token.symbol}`,
+                detail: `Spender ${spender}`,
+              }
             : {
                 fn: 'approve',
                 line: `Let ${shortAddress(spender)} spend up to ${units(amount)} ${token.symbol}`,
+                detail: `Spender ${spender}`,
               }
       }
       if (functionName === 'transferFrom') {
@@ -279,6 +317,7 @@ export function describeCall(to: Hex, data: Hex): CallSummary {
         return {
           fn: 'transferFrom',
           line: `Move ${units(amount)} ${token.symbol} from ${shortAddress(from)} to ${shortAddress(dest)}`,
+          detail: `From ${from} to ${dest}`,
         }
       }
     } catch {
@@ -307,6 +346,15 @@ export async function crossVmGas(net: Network, from: string, to: Hex, data: Hex)
 }
 
 /** A personal_sign payload as text when it is text, else as hex. */
+/**
+ * A "Sign-In with Ethereum" message opens with the site it signs you in to. One site asking for a sign-in to
+ * another is how a login gets stolen, so the name is read out for the window to compare with who is asking.
+ */
+export function signInDomain(text: string | null): string | null {
+  const m = text ? /^([^\s/]+) wants you to sign in with your Ethereum account:/.exec(text) : null
+  return m ? (m[1] ?? '').toLowerCase() : null
+}
+
 export function readPersonalMessage(params: unknown): { hex: Hex; text: string | null } | null {
   if (!Array.isArray(params)) return null
   // Apps pass (message, address); a few pass them the other way round.

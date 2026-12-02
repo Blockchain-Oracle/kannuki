@@ -141,11 +141,12 @@ await step('Stake and lock', async () => {
 let vault: string | undefined
 await step('Savings vault', async () => {
   const started = await startSaving(net, owner, uqor(5), uqor(2))
-  say('EVM window scoped to the vault factory, one transaction', started.window)
+  say('EVM window scoped to the vault factory: one transaction, a fee budget and no money', started.window)
   console.log(`createVault inside that window: ${started.created ?? 'not sent'} ${started.createHash ?? ''}`)
   rows.push(
-    `| createVault with 5 QOR inside that window | ${started.created ?? 'not sent'} | ${started.createHash ? `\`${started.createHash}\`` : '—'} |`,
+    `| createVault inside that window (empty: no money rides in a window) | ${started.created ?? 'not sent'} | ${started.createHash ? `\`${started.createHash}\`` : '—'} |`,
   )
+  if (started.deposit) say('First deposit of 5 QOR, a bank send signed with both keys', started.deposit)
   vault = started.vault?.address
   if (vault) rows.push(`| The vault | \`${vault}\` | — |`)
 })

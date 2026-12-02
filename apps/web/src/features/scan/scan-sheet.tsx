@@ -158,6 +158,7 @@ export function ScanSheet({ onClose, forContact }: { onClose: () => void; forCon
     const params: Record<string, string> = { to: r.to }
     if (r.amount) params.amount = r.amount
     if (denom) params.denom = denom
+    if (r.network) params.net = r.network
     sheets.open('send', params)
   }
 

@@ -11,6 +11,7 @@ import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { protectedAccount } from '@/lib/chain/account'
+import { NETWORKS, type NetworkId } from '@/lib/chain/network'
 import { lockState } from '@/lib/chain/protect'
 import { PasskeyError } from '@/lib/keys/passkey'
 import {
@@ -18,7 +19,7 @@ import {
   finishLockChange,
   type LockChange,
   lockChangeUnfinished,
-  markMoved,
+  markMovedOn,
   moveAccount,
 } from '@/lib/keys/rotate'
 import { useWithLock } from '@/lib/wallet/lock-label'
@@ -32,7 +33,13 @@ type Row = {
   state: 'waiting' | 'moving' | 'moved' | 'skipped' | 'failed'
   note?: string
   hash?: string
+  /** The network the linked transaction is on (each network is moved by its own transaction). */
+  hashNet?: NetworkId
 }
+
+/** Every network keeps its own record of an account's key two; a lock change has to reach all of them. */
+const EVERY = Object.values(NETWORKS)
+const label = (id: NetworkId) => (id === 'mainnet' ? 'Mainnet' : 'Testnet')
 
 export function LockSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
@@ -64,13 +71,19 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
           { mnemonic, backupCode: previousBackupCode ?? opened.secrets.backupCode },
           a.index,
         )
-        if ((await lockState(net, old)) === 'other') mismatched.push(a.name)
+        const next = await protectedAccount({ mnemonic, backupCode: opened.secrets.backupCode }, a.index)
+        // On testnet and on mainnet: a network that already moved (a change being resumed) holds the new key.
+        for (const n of EVERY) {
+          if (a.movedOn?.includes(n.id)) continue
+          if ((await lockState(n, old)) === 'other' && (await lockState(n, next)) !== 'ours')
+            mismatched.push(`${a.name} on ${label(n.id)}`)
+        }
       }
       setWallet(opened.wallet)
       setChange(opened)
       if (mismatched.length) {
         setError(
-          `${mismatched.join(', ')} ${mismatched.length > 1 ? 'have' : 'has'} a different key two on chain than this wallet. Nothing was changed on chain.`,
+          `${mismatched.join(', ')}: a different key two is on chain than this wallet holds. Nothing was changed on chain.`,
         )
         return
       }
@@ -101,33 +114,54 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
       if (row.state === 'moved') continue
       setRows((rs) => rs.map((r) => (r.index === row.index ? { ...r, state: 'moving', note: undefined } : r)))
       try {
-        const res = await moveAccount(net, current, row.index)
-        if (res.state === 'moved' || res.state === 'not-registered') {
-          current = await markMoved(current, row.index, res.publicKeyHex)
-          setRows((rs) =>
-            rs.map((r) =>
-              r.index === row.index
-                ? {
-                    ...r,
-                    state: res.state === 'moved' ? 'moved' : 'skipped',
-                    hash: res.state === 'moved' ? (res.hash ?? undefined) : undefined,
-                    note:
-                      res.state === 'not-registered'
-                        ? 'No key on chain yet: the new one registers with its first transaction.'
-                        : undefined,
-                  }
-                : r,
-            ),
-          )
-        } else {
-          const note =
+        // The network on screen first, then the other one: the account is done only when both hold the new key
+        // (or hold none yet). Until then the old code stays sealed and keeps signing where the account hasn't moved.
+        const order = [net, ...EVERY.filter((n) => n.id !== net.id)]
+        const movedOn: NetworkId[] = []
+        let hash: string | undefined
+        let hashNet: NetworkId | undefined
+        let stopped: string | null = null
+        for (const n of order) {
+          if (current.wallet.accounts.find((a) => a.index === row.index)?.movedOn?.includes(n.id)) continue
+          const res = await moveAccount(n, current, row.index)
+          if (res.state === 'moved' || res.state === 'not-registered') {
+            current = await markMovedOn(current, row.index, n.id, res.publicKeyHex)
+            if (res.state === 'moved') {
+              movedOn.push(n.id)
+              if (res.hash && !hash) {
+                hash = res.hash
+                hashNet = n.id
+              }
+            }
+            continue
+          }
+          const why =
             res.state === 'other-key'
               ? 'A different key two is on chain for this account.'
               : (('refusal' in res.outcome
                   ? CONDITIONS[res.outcome.refusal.condition as keyof typeof CONDITIONS]?.copy
                   : null) ?? 'The chain refused it.')
-          setRows((rs) => rs.map((r) => (r.index === row.index ? { ...r, state: 'failed', note } : r)))
+          stopped = `${label(n.id)}: ${why} Your old backup code still opens this account there until this finishes.`
+          break
         }
+        const note = stopped
+          ? stopped
+          : movedOn.length === 0
+            ? 'No key on chain yet: the new one registers with its first transaction.'
+            : `New key on chain: ${movedOn.map(label).join(' and ')}`
+        setRows((rs) =>
+          rs.map((r) =>
+            r.index === row.index
+              ? {
+                  ...r,
+                  state: stopped ? 'failed' : movedOn.length ? 'moved' : 'skipped',
+                  hash,
+                  hashNet,
+                  note,
+                }
+              : r,
+          ),
+        )
       } catch (e) {
         setRows((rs) =>
           rs.map((r) =>
@@ -163,7 +197,10 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
             </p>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               <li>· Your 12 words stay the same.</li>
-              <li>· The old backup code stops working once every account has moved.</li>
+              <li>
+                · The old backup code stops working once every account has moved, on testnet and mainnet.
+              </li>
+              <li>· Keep the old code until every account shows a tick.</li>
               <li>· Each protected account sends one transaction (about 0.05 test QOR).</li>
             </ul>
           </>
@@ -226,7 +263,7 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
                   </span>
                   {r.hash && (
                     <a
-                      href={net.explorerTx(r.hash)}
+                      href={NETWORKS[r.hashNet ?? net.id].explorerTx(r.hash)}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-1 inline-flex items-center gap-1 text-sm text-link"

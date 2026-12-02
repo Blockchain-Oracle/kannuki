@@ -64,7 +64,9 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
 
   const perTxBase = parseAmount(perTx, 6)
   const dailyBase = parseAmount(daily, 6)
-  const valid = Boolean(perTxBase && dailyBase && perTxBase <= dailyBase)
+  // The allowance key lives in this browser and pays with no prompt, so what it can spend in a day has a ceiling here
+  // as well as on QoreChain: the dial's 20 QOR, whatever is typed.
+  const valid = Boolean(perTxBase && dailyBase && perTxBase <= dailyBase && dailyBase <= 20_000_000n)
   const dailyNumber = Number(daily) || 0
   const perTxNumber = Number(perTx) || 0
   /** The dial's reach; a typed amount can go past it. */
@@ -163,7 +165,7 @@ export function AllowanceSheet({ onClose }: { onClose: () => void }) {
                 value={Math.min(dailyNumber, DIAL_MAX)}
                 text={daily}
                 onText={(t) => {
-                  if (/^\d*\.?\d{0,2}$/.test(t)) setDaily(t)
+                  if (/^\d*\.?\d{0,2}$/.test(t) && (Number(t) || 0) <= DIAL_MAX) setDaily(t)
                 }}
                 min={1}
                 max={DIAL_MAX}

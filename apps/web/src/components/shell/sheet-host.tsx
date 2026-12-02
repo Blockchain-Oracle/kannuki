@@ -145,7 +145,15 @@ function Content({
     case 'self-test':
       return <SelfTestSheet onClose={close} />
     case 'send':
-      return <SendSheet denom={params.denom} to={params.to} amount={params.amount} onClose={close} />
+      return (
+        <SendSheet
+          denom={params.denom}
+          to={params.to}
+          amount={params.amount}
+          network={params.net}
+          onClose={close}
+        />
+      )
     case 'vault':
       return <VaultSheet onClose={close} />
     case 'menu':

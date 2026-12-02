@@ -365,6 +365,8 @@ Making a wallet needs a passkey-capable browser (or "Lock to this browser"); fun
 
 ## Honest limits
 
+- The second key guards everything on QoreChain's native side. It does not guard a token kept at your `0x` address whose contract accepts a key-one signature by itself (an ERC-20 `permit`), and a brand-new account is only protected once its first small deposit has registered the key: [what the second key does not cover](https://kannuki.xyz/docs/security-model#what-the-second-key-does-not-cover).
+- Mainnet (send, receive, stake) has had no funded end-to-end run by us: it was reviewed by five independent model reviewers on 2 Dec and their findings fixed, but treat real money accordingly and start small.
 - Swap, the savings vault, the daily allowance and IBC sends are testnet only: mainnet doesn't run those modules yet. Send, receive and stake work on mainnet.
 - Phone approval needs the phone's approvals page open while you approve (no push notifications).
 - Base staking rewards on testnet are fees only (inflation is 0); the tier bonuses come from the chain's tier pool.

@@ -101,11 +101,12 @@ await step('Savings vault', async () => {
     return
   }
   const started = await startSaving(net, owner, uqor(4), uqor(2))
-  say('EVM window scoped to the vault factory, one transaction', started.window)
-  console.log(`createVault with 4 QOR: ${started.created ?? 'not sent'} ${started.createHash ?? ''}`)
+  say('EVM window scoped to the vault factory: one transaction, a fee budget and no money', started.window)
+  console.log(`createVault, 2 QOR a day: ${started.created ?? 'not sent'} ${started.createHash ?? ''}`)
   rows.push(
-    `| createVault with 4 QOR, 2 QOR a day | ${started.created ?? 'not sent'} | ${started.createHash ? `\`${started.createHash}\`` : '—'} |`,
+    `| createVault (empty), 2 QOR a day | ${started.created ?? 'not sent'} | ${started.createHash ? `\`${started.createHash}\`` : '—'} |`,
   )
+  if (started.deposit) say('First deposit of 4 QOR, a bank send signed with both keys', started.deposit)
   vault = started.vault?.address
 })
 if (vault) rows.push(`| The vault | \`${vault}\` | — |`)

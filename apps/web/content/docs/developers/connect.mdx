@@ -174,9 +174,9 @@ await reader.waitForTransactionReceipt({ hash })
 | `eth_requestAccounts`, `eth_accounts` | Connect (asks once), then the account's `0x` address |
 | `eth_chainId`, `net_version` | The network the wallet is on |
 | `wallet_switchEthereumChain`, `wallet_addEthereumChain` | Switches between QoreChain's two networks (asks); any other chain gets `4902` |
-| `personal_sign` | Signs with key one, as EVM apps expect. The window says it is one key and can't move anything on QoreChain |
+| `personal_sign` | Signs with key one, as EVM apps expect. The window says it is one key. It can't move anything on QoreChain's native side; a contract that accepts a key-one signature on its own is outside what the second key protects ([what it doesn't cover](/docs/security-model#what-the-second-key-does-not-cover)). A sign-in message written for another site is refused |
 | `eth_sendTransaction` with data, no value | A contract call (see below) |
-| `eth_sendTransaction` with value, no data | A QOR payment to that address, signed with both keys |
+| `eth_sendTransaction` with value, no data | A QOR payment to that address, signed with both keys. Refused when the address is a contract (its code would never run), and when the request names another network or account |
 | `eth_call`, `eth_getBalance`, `eth_getLogs`, `eth_estimateGas`, … | Passed to QoreChain's public EVM endpoint |
 | `eth_getTransactionReceipt`, `eth_getTransactionByHash` | Answered by Kannuki for the calls it sent |
 

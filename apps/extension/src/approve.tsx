@@ -27,6 +27,7 @@ import { CONDITIONS } from '@/lib/availability/conditions'
 import { shortAddress } from '@/lib/chain/account'
 import { bankSend, evmCall } from '@/lib/chain/msgs'
 import { FEST_TOKENS, feeFor, GAS, type NetworkId, QOR } from '@/lib/chain/network'
+import { evmRpc } from '@/lib/chain/rest'
 import { validators } from '@/lib/chain/staking'
 import { signAndSend, type TxOutcome } from '@/lib/chain/tx'
 import {
@@ -47,6 +48,7 @@ import {
   readEvmTransaction,
   readPersonalMessage,
   readTransaction,
+  signInDomain,
 } from '@/lib/connect/requests'
 import { signMessageWith } from '@/lib/connect/sign'
 import { formatAmount, parseAmount } from '@/lib/format'
@@ -83,9 +85,21 @@ export function ApproveRequest() {
   const [error, setError] = useState<string | null>(null)
   const answered = useRef(false)
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
+  // For an EVM app's plain transfer: is the destination a contract? (Asked before anything is shown to approve.)
+  const transferTo = useMemo(() => {
+    if (req?.method !== 'eth_sendTransaction') return null
+    const t = readEvmTransaction(req.params)
+    return t.kind === 'transfer' ? t.to : null
+  }, [req])
+  const code = useQuery({
+    queryKey: ['evm-code', net.id, transferTo],
+    queryFn: () => evmRpc<string>(net, 'eth_getCode', [transferTo, 'latest']),
+    enabled: Boolean(transferTo),
+    retry: 1,
+  })
   // The account this site is connected to (a site is connected to one account), kept live while the window is open.
   const connectedTo = useConnectedTo(req?.origin)
-  const withBound = useWithBound(req?.origin)
+  const withBound = useWithBound(req)
 
   useEffect(() => {
     if (!id) return setReq(null)
@@ -325,7 +339,10 @@ export function ApproveRequest() {
   }
 
   // An EVM app's transaction: a contract call, a plain transfer, or something Kannuki won't do for a site.
-  const evmTx = req.method === 'eth_sendTransaction' ? readEvmTransaction(req.params) : null
+  const evmTx =
+    req.method === 'eth_sendTransaction'
+      ? readEvmTransaction(req.params, { evm: account.evm, chainHex: evmChainHex(network) })
+      : null
   if (evmTx?.kind === 'no') {
     return (
       <Stopped
@@ -348,6 +365,37 @@ export function ApproveRequest() {
         onDecline={() => reply({ error: ERR.rejected })}
         onDone={reply}
       />
+    )
+  }
+
+  // An EVM app "sending QOR" to a contract expects the contract's own code to run and credit it. Kannuki would send
+  // a plain transfer instead (a call that carries QOR needs an EVM window), so the contract would never see it:
+  // refused, and refused too when QoreChain can't say whether the address is a contract.
+  if (evmTx?.kind === 'transfer' && (code.isLoading || code.isFetching) && code.data === undefined) {
+    return (
+      <Shell site={req}>
+        <div className="h-24 animate-pulse rounded-3xl bg-surface" aria-busy="true" />
+      </Shell>
+    )
+  }
+  if (evmTx?.kind === 'transfer' && code.data !== '0x') {
+    const reason =
+      code.data === undefined
+        ? 'QoreChain didn’t answer, so Kannuki couldn’t check where this payment goes.'
+        : 'This payment goes to a contract. Paying a contract means calling it with QOR attached, which needs an open EVM window, so Kannuki won’t do it for a site.'
+    return (
+      <Stopped
+        site={req}
+        refused
+        title={
+          code.data === undefined ? 'Couldn’t check this payment' : 'A site can’t pay a contract this way'
+        }
+        onClose={() => reply({ error: { code: 4200, message: reason } })}
+      >
+        {code.data === undefined
+          ? 'QoreChain didn’t answer. Ask again in a moment.'
+          : 'A plain transfer would never reach the contract’s own code, and a call with QOR attached needs an open EVM window.'}
+      </Stopped>
     )
   }
 
@@ -464,6 +512,22 @@ export function ApproveRequest() {
   if (req.method === 'personal_sign') {
     const pm = readPersonalMessage(req.params)
     const tooLong = (pm?.hex.length ?? 0) > 8002
+    // A sign-in message names the site it signs you in to. Another site asking for it is how a login gets stolen.
+    const named = signInDomain(pm?.text ?? null)
+    const asking = new URL(req.origin).host.toLowerCase()
+    if (named && named !== asking) {
+      const reason = `This sign-in message is for ${named}, but ${asking} is asking for it.`
+      return (
+        <Stopped
+          site={req}
+          refused
+          title="This sign-in is for another site"
+          onClose={() => reply({ error: { code: 4200, message: reason } })}
+        >
+          The message signs you in to {named}, and {asking} is the one asking. Kannuki won’t sign it.
+        </Stopped>
+      )
+    }
     return (
       <Shell site={req}>
         <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
@@ -606,7 +670,7 @@ function TransactionRequestView({
   onDone: (result: TransactionResult) => void
 }) {
   const { account, net, network } = useWallet()
-  const withBound = useWithBound(site.origin)
+  const withBound = useWithBound(site)
   const withLock = useWithLock()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -785,7 +849,7 @@ function ContractCall({
   onDone: (body: { result: unknown } | { error: { code: number; message: string } }) => void
 }) {
   const { account, net, network } = useWallet()
-  const withBound = useWithBound(site.origin)
+  const withBound = useWithBound(site)
   const withLock = useWithLock()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -816,16 +880,24 @@ function ContractCall({
         )}
         <span>{summary.line}</span>
       </p>
+      {summary.detail && (
+        <p className="mt-1.5 font-mono text-[12px] leading-snug break-all text-muted-foreground">
+          {summary.detail}
+        </p>
+      )}
       {summary.warning && <p className="mt-2 text-sm font-medium text-warning">{summary.warning}</p>}
       <dl className="mt-4 divide-y rounded-2xl bg-surface text-sm">
-        <Row
-          k="Contract"
-          v={token ? `${token.symbol} · ${shortAddress(to)}` : shortAddress(to, 10, 8)}
-          mono={!token}
-          mark={token ? <Mark symbol={token.symbol} /> : null}
-        />
+        <Row k={token ? `Contract (${token.symbol})` : 'Contract'} v={to} mono whole />
         <Row k="Function" v={summary.fn} mono />
         <Row k="From" v={shortAddress(account?.evm ?? '', 8, 6)} mono />
+        <div className="px-3.5 py-3">
+          <details>
+            <summary className="cursor-pointer text-muted-foreground">The call’s own bytes</summary>
+            <p className="mt-2 max-h-28 overflow-auto font-mono text-[11.5px] leading-snug break-all">
+              {data}
+            </p>
+          </details>
+        </div>
         <Row
           k="Network fee"
           v={

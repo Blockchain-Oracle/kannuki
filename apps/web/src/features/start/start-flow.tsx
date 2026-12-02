@@ -36,7 +36,8 @@ import { NETWORKS } from '@/lib/chain/network'
 import { ensureProtected, lockState } from '@/lib/chain/protect'
 import { accountSequence } from '@/lib/chain/tx'
 import { PasskeyError } from '@/lib/keys/passkey'
-import { createWallet } from '@/lib/keys/session'
+import { createWallet, discoverAccounts } from '@/lib/keys/session'
+import { saveWallet } from '@/lib/keys/store'
 import { leaveTo, SITE, siteOrigin } from '@/lib/nav'
 import { Lock, useLockName } from '@/lib/wallet/lock-label'
 import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
@@ -84,6 +85,15 @@ export function StartFlow() {
       })
       madeHere.current = true
       setWallet(made.wallet)
+      if (secrets) {
+        // A restored wallet: its other accounts are found again by their trace on testnet or mainnet.
+        const more = await discoverAccounts(secrets).catch(() => [])
+        if (more.length) {
+          const withMore = { ...made.wallet, accounts: [...made.wallet.accounts, ...more] }
+          await saveWallet(withMore)
+          setWallet(withMore)
+        }
+      }
       await setUp(made.account)
     } catch (e) {
       if (e instanceof PasskeyError && (e.kind === 'no-prf' || e.kind === 'unsupported')) {
@@ -598,11 +608,22 @@ function RestoreStep({
     try {
       const secrets = { mnemonic: normaliseWords(words), backupCode: normaliseBackupCode(code) }
       const account = await protectedAccount(secrets)
-      if ((await lockState(net, account)) === 'other') {
-        setError(
-          'This backup code doesn’t match the lock this account has on chain. Check the code, or the words.',
-        )
-        return
+      // Testnet and mainnet each hold their own record of this account's key two: the code has to match both,
+      // and a network that can't be asked stops the restore (a wrong code must never be registered by mistake).
+      for (const n of Object.values(NETWORKS)) {
+        const state = await lockState(n, account).catch(() => 'unreachable' as const)
+        if (state === 'unreachable') {
+          setError(
+            `QoreChain ${n.id === 'mainnet' ? 'Mainnet' : 'Testnet'} didn’t answer, so the backup code couldn’t be checked. Try again in a moment.`,
+          )
+          return
+        }
+        if (state === 'other') {
+          setError(
+            `This backup code doesn’t match the lock this account has on ${n.id === 'mainnet' ? 'Mainnet' : 'Testnet'}. Check the code, or the words. If you changed your lock, use the newest code.`,
+          )
+          return
+        }
       }
       onRestore(secrets)
     } finally {

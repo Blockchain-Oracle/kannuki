@@ -7,14 +7,17 @@
  *     rotationSignBytes, and the transaction itself is hybrid-signed with the OLD key (the one the chain holds);
  *  4. an account is flipped to the new code only once the chain shows its new key; the old code is dropped only
  *     when no account needs it. A half-finished change resumes from the Security tab.
+ * Testnet and mainnet each keep their own record of an account's key two, so step 3 runs on EVERY network where the
+ * account is registered, and step 4 waits for all of them: changing the lock on one network alone would leave the
+ * other holding a key this wallet no longer has, with the money there out of reach.
  */
 import { generatePqcRecoveryCode, pqcSign, rotatePqcKeyMsg, rotationSignBytes } from '@qorechain/sdk'
 import { protectedAccount, type WalletSecrets } from '../chain/account'
-import { GAS, type Network } from '../chain/network'
+import { GAS, NETWORKS, type Network, type NetworkId } from '../chain/network'
 import { lockState } from '../chain/protect'
 import { accountSequence, signAndSend, type TxOutcome, type TxPhase } from '../chain/tx'
 import { openLock, reseal, toHex } from './session'
-import { type StoredWallet, saveWallet } from './store'
+import { exclusive, loadWallet, type StoredWallet, saveWallet } from './store'
 
 /** ML-DSA-87, the algorithm id the chain uses for key two. */
 const ML_DSA_87 = 1
@@ -26,21 +29,31 @@ export interface LockChange {
 }
 
 /** Open the lock (one Face ID) and start a change, or resume the unfinished one. */
-export async function beginLockChange(wallet: StoredWallet): Promise<LockChange> {
-  const { secrets, kek } = await openLock(wallet)
-  if (secrets.previousBackupCode) return { wallet, secrets, kek }
-  const next: WalletSecrets = {
-    mnemonic: secrets.mnemonic,
-    backupCode: generatePqcRecoveryCode(),
-    previousBackupCode: secrets.backupCode,
-  }
-  const updated: StoredWallet = {
-    ...wallet,
-    lock: await reseal(wallet, next, kek),
-    accounts: wallet.accounts.map((a) => ({ ...a, onPreviousCode: true })),
-  }
-  await saveWallet(updated)
-  return { wallet: updated, secrets: next, kek }
+export function beginLockChange(given: StoredWallet): Promise<LockChange> {
+  // One tab at a time, on the wallet as it is stored now: two tabs each starting a change would make two different
+  // new codes, and the chain could end up holding the one this browser didn't keep.
+  return exclusive(async () => {
+    const wallet = (await loadWallet()) ?? given
+    const { secrets, kek } = await openLock(wallet)
+    if (secrets.previousBackupCode) return { wallet, secrets, kek }
+    const next: WalletSecrets = {
+      mnemonic: secrets.mnemonic,
+      backupCode: generatePqcRecoveryCode(),
+      previousBackupCode: secrets.backupCode,
+    }
+    const updated: StoredWallet = {
+      ...wallet,
+      lock: await reseal(wallet, next, kek),
+      accounts: wallet.accounts.map((a) => ({
+        ...a,
+        onPreviousCode: true,
+        movedOn: undefined,
+        nextPqPublicKeyHex: undefined,
+      })),
+    }
+    await saveWallet(updated)
+    return { wallet: updated, secrets: next, kek }
+  })
 }
 
 export type MoveResult =
@@ -85,17 +98,30 @@ export async function moveAccount(
   return { state: 'refused', outcome }
 }
 
-/** Record that an account now signs with the new key two. */
-export async function markMoved(
+/**
+ * Record that an account has the new key two on one network (or has no key there yet, so the new one registers with
+ * its first transaction). Only when every network is recorded does the account sign with the new code everywhere.
+ */
+export async function markMovedOn(
   change: LockChange,
   index: number,
+  network: NetworkId,
   publicKeyHex: string,
 ): Promise<LockChange> {
+  const every = Object.keys(NETWORKS) as NetworkId[]
+  const base = (await loadWallet()) ?? change.wallet
   const wallet: StoredWallet = {
-    ...change.wallet,
-    accounts: change.wallet.accounts.map((a) =>
-      a.index === index ? { ...a, onPreviousCode: false, pqPublicKeyHex: publicKeyHex } : a,
-    ),
+    ...base,
+    lock: change.wallet.lock,
+    accounts: base.accounts.map((a) => {
+      if (a.index !== index) return a
+      const movedOn = [...new Set([...(a.movedOn ?? []), network])]
+      if (every.every((n) => movedOn.includes(n))) {
+        const { movedOn: _moved, nextPqPublicKeyHex: _next, ...rest } = a
+        return { ...rest, onPreviousCode: false, pqPublicKeyHex: publicKeyHex }
+      }
+      return { ...a, movedOn, nextPqPublicKeyHex: publicKeyHex }
+    }),
   }
   await saveWallet(wallet)
   return { ...change, wallet }

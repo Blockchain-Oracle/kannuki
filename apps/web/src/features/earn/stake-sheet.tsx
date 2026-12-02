@@ -18,8 +18,11 @@ import {
   positions,
   stakeMsgs,
   tierApr,
+  tierLocks,
+  unlockEarlyMsgs,
   unstakeMsgs,
   type Validator,
+  validatorByAddress,
   validators,
 } from '@/lib/chain/staking'
 import { signAndSend, type TxOutcome } from '@/lib/chain/tx'
@@ -70,6 +73,11 @@ export function StakeSheet({
     enabled: Boolean(account),
   })
   const apr = useQuery({ queryKey: ['tier-apr', net.id], queryFn: () => tierApr(net), staleTime: 5 * 60_000 })
+  const locks = useQuery({
+    queryKey: ['tier-locks', net.id, account?.qor1],
+    queryFn: () => tierLocks(net, account?.qor1 ?? ''),
+    enabled: Boolean(account),
+  })
   const [mode, setMode] = useState<Mode>(initialMode === 'manage' || !initialMode ? 'stake' : initialMode)
   const [validator, setValidator] = useState<string | undefined>(initialValidator)
   const [target, setTarget] = useState<string | undefined>()
@@ -81,13 +89,29 @@ export function StakeSheet({
   const [phase, setPhase] = useState('')
   const [outcome, setOutcome] = useState<TxOutcome | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [early, setEarly] = useState<bigint | null>(null)
 
-  const v = vals.data?.find((x) => x.address === validator)
+  // A validator that is jailed or out of the active set isn't in the list to choose from, but a position with it
+  // must stay manageable: it is looked up by its own address.
+  const listed = vals.data?.find((x) => x.address === validator)
+  const lookedUp = useQuery({
+    queryKey: ['validator', net.id, validator],
+    queryFn: () => validatorByAddress(net, validator ?? ''),
+    enabled: Boolean(validator) && vals.isSuccess && !listed,
+  })
+  const v = listed ?? lookedUp.data ?? undefined
+  // Stake under a tier lock can't be unstaked or moved until the lock ends (or is ended early).
+  const lockedHere = (locks.data?.locks ?? []).filter(
+    (l) => l.validator === validator && !l.released && l.ends.getTime() > Date.now(),
+  )
+  const locked = lockedHere.reduce((sum, l) => sum + l.amount, 0n)
   const t = vals.data?.find((x) => x.address === target)
   const position = pos.data?.positions.find((p) => p.validator === validator)
   const qor = balances.data?.find((b) => b.denom === QOR.denom)?.main ?? 0n
   const base = parseAmount(amount, 6)
-  const available = mode === 'stake' ? (qor > FEE_RESERVE ? qor - FEE_RESERVE : 0n) : (position?.staked ?? 0n)
+  const staked = position?.staked ?? 0n
+  const available =
+    mode === 'stake' ? (qor > FEE_RESERVE ? qor - FEE_RESERVE : 0n) : staked > locked ? staked - locked : 0n
   const built =
     account && validator && base
       ? mode === 'stake'
@@ -147,6 +171,35 @@ export function StakeSheet({
     }
   }
 
+  /** End one lock early: one approval; the chain takes its penalty and the stake becomes free to unstake or move. */
+  async function unlockNow(id: bigint) {
+    if (!account) return
+    setEarly(id)
+    setError(null)
+    try {
+      const built = unlockEarlyMsgs(account.qor1, id)
+      const result = await withActive((acct) => signAndSend(net, acct, built.msgs, { gas: built.gas }))
+      if (result.status !== 'included' && result.status !== 'unknown')
+        setError(
+          CONDITIONS[result.refusal.condition as keyof typeof CONDITIONS]?.copy ??
+            'QoreChain refused the early unlock.',
+        )
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['tier-locks', net.id, account.qor1] }),
+        qc.invalidateQueries({ queryKey: ['positions', net.id, account.qor1] }),
+        qc.invalidateQueries({ queryKey: qk.balances(net.id, account.qor1) }),
+      ])
+    } catch (e) {
+      setError(
+        e instanceof PasskeyError && e.kind === 'cancelled'
+          ? 'The prompt was closed. Nothing was sent.'
+          : 'The lock didn’t open. Nothing was sent.',
+      )
+    } finally {
+      setEarly(null)
+    }
+  }
+
   const verb = mode === 'stake' ? 'Stake' : mode === 'unstake' ? 'Unstake' : 'Move'
 
   // ---------------------------------------------------------------- manage one validator
@@ -164,10 +217,43 @@ export function StakeSheet({
               </p>
             </div>
           </div>
+          {v.inactive && (
+            <div className="mt-4">
+              <Notice tone="warning">
+                This validator is {v.inactive} right now, so your stake with it earns nothing. You can unstake
+                it or move it to another validator.
+              </Notice>
+            </div>
+          )}
           <div className="mt-5 divide-y rounded-3xl bg-surface text-sm">
             <Row label="Staked with them" value={`${formatAmount(position?.staked ?? 0n, 6)} QOR`} />
             <Row label="Rewards waiting" value={`${formatAmount(position?.rewards ?? 0n, 6)} QOR`} />
+            {locked > 0n && <Row label="Locked for a bonus" value={`${formatAmount(locked, 6)} QOR`} />}
           </div>
+          {lockedHere.map((l) => (
+            <div key={l.id.toString()} className="mt-3 rounded-2xl bg-surface p-4 text-sm">
+              <p>
+                <span className="font-semibold">{formatAmount(l.amount, 6)} QOR</span> is locked until{' '}
+                {l.ends.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.
+                Until then it can’t be unstaked or moved.
+              </p>
+              <button
+                type="button"
+                disabled={early !== null}
+                onClick={() => unlockNow(l.id)}
+                className="mt-2 font-semibold text-link disabled:opacity-50"
+              >
+                {early === l.id
+                  ? 'Unlocking…'
+                  : `${withLock('Unlock early')}${apr.data ? ` (QoreChain keeps ${(apr.data.earlyPenaltyBps / 100).toFixed(0)}% and the unpaid bonus)` : ''}`}
+              </button>
+            </div>
+          ))}
+          {error && step === 'manage' && (
+            <div className="mt-3">
+              <Notice tone="error">{error}</Notice>
+            </div>
+          )}
           <div className="mt-auto grid grid-cols-3 gap-2 pt-8">
             {(['stake', 'unstake', 'move'] as Mode[]).map((m) => (
               <button

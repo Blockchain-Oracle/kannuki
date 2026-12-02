@@ -47,9 +47,9 @@ export function describeBody(b0: Uint8Array): string[] {
       case 'MsgTransfer':
         return `Send ${amount(v.token as Coin)} to ${shortAddress(String(v.receiver))} on another chain`
       case 'MsgSwapExactIn':
-        return `Swap ${amount(v.tokenIn as Coin)} (at least ${v.minOut} of the other token)`
+        return `Swap ${amount(v.tokenIn as Coin)} for at least ${amount({ denom: String(v.denomOut), amount: String(v.minOut) })}`
       case 'MsgSwapExactOut':
-        return `Buy ${amount(v.tokenOut as Coin)}, paying at most ${v.maxIn}`
+        return `Buy ${amount(v.tokenOut as Coin)}, paying at most ${amount({ denom: String(v.denomIn), amount: String(v.maxIn) })}`
       case 'MsgDelegate':
         return `Stake ${amount(v.amount as Coin)}`
       case 'MsgUndelegate':

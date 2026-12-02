@@ -31,16 +31,25 @@ export default defineContentScript({
     })
 
     chrome.runtime.onMessage.addListener(
-      (m: {
-        kind?: string
-        id?: number
-        result?: unknown
-        error?: { code: number; message: string }
-        event?: string
-        data?: unknown
-        origin?: string
-        doc?: string
-      }) => {
+      (
+        m: {
+          kind?: string
+          id?: number
+          result?: unknown
+          error?: { code: number; message: string }
+          event?: string
+          data?: unknown
+          origin?: string
+          doc?: string
+        },
+        _sender: unknown,
+        sendResponse: (alive: boolean) => void,
+      ) => {
+        // The approval window asks, right before it signs, whether this is still the page load that asked.
+        if (m?.kind === 'kannuki-ping') {
+          sendResponse(m.doc === DOC)
+          return
+        }
         // Meant for another site, or for a page this tab has since left.
         if (m?.origin && m.origin !== window.location.origin) return
         if (m?.doc && m.doc !== DOC) return

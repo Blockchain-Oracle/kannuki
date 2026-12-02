@@ -49,6 +49,9 @@ function Countdown({ at }: { at: number }) {
   )
 }
 
+/** Left in the account when depositing: the deposit's own fee plus what a withdrawal costs later (0.12 QOR). */
+const KEEP_FOR_FEES = 200_000n
+
 export function VaultSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
   const { net, account, withActive } = useWallet()
@@ -165,7 +168,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
             {phase && <p className="text-center text-sm text-muted-foreground">{phase}</p>}
             <PrimaryButton
               busy={busy}
-              disabled={!base || !limitBase || base + 400_000n > qor}
+              disabled={!base || !limitBase || base + 600_000n > qor}
               onClick={() =>
                 run(async (acct) => {
                   const r = await startSaving(net, acct, base ?? 0n, limitBase ?? 0n, setPhase)
@@ -175,6 +178,11 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
                     setNote({
                       tone: 'warning',
                       text: `Your vault exists, but its daily limit is ${formatAmount(r.vault.dailyLimitWei / WEI_PER_UQOR, 6)} QOR, not what you chose: someone with your 12 words got there first. Only you can take money out. Set the limit back under Limit (lowering applies at once).`,
+                    })
+                  else if (r.vault && r.deposit && r.deposit.status !== 'included')
+                    setNote({
+                      tone: 'warning',
+                      text: 'Your vault is ready, but the first deposit didn’t go through. Your QOR is still in your account: add it from the vault’s Deposit tab.',
                     })
                   else if (r.created === 'created' && r.vault)
                     setNote({ tone: 'success', text: 'Your vault is ready.', hash: r.window.hash })
@@ -292,6 +300,15 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
                       <Countdown at={p.releaseAt} />
                     </span>
                   </div>
+                  {/* Where it pays: a withdrawal you didn't queue shows up here, and Cancel stops it. */}
+                  {p.to.toLowerCase() === account?.evm.toLowerCase() ? (
+                    <p className="mt-1 text-xs text-muted-foreground">To this account</p>
+                  ) : (
+                    <p className="mt-1 text-xs font-medium text-warning">
+                      To another address: <span className="font-mono break-all">{p.to}</span>. If you didn’t
+                      ask for this, cancel it.
+                    </p>
+                  )}
                   <div className="mt-3 flex gap-2">
                     {ready && (
                       <button
@@ -341,7 +358,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
           {tab === 'deposit' && v && (
             <PrimaryButton
               busy={busy}
-              disabled={!base || base + 60_000n > qor}
+              disabled={!base || base + KEEP_FOR_FEES > qor}
               onClick={() =>
                 run(async (acct) => setNote(explain(await deposit(net, acct, v.address, base ?? 0n))))
               }

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, KeyRound, Plus, ScanLine, X } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FundArt } from '@/components/brand/fund-art'
 import { GateMark } from '@/components/brand/gate-mark'
 import { ActionTile } from '@/components/wallet/action-tile'
@@ -23,7 +23,7 @@ import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Home: the money, its protection, and every action one tap away (the reference's Home, in Kannuki's words). */
 export function Home() {
-  const { account, net, wallet } = useWallet()
+  const { account, net, wallet, lookOnly } = useWallet()
   const [prefs, setPrefs] = usePrefs()
   const fiat = useFiat()
   const sheets = useSheets()
@@ -54,6 +54,16 @@ export function Home() {
     totalUsd !== null && changePct !== null ? totalUsd - totalUsd / (1 + changePct / 100) : null
 
   const protectedNow = protection.data === 'protected'
+  // Money has arrived on an account whose second key isn't registered here yet: the protect step opens by itself,
+  // once, instead of waiting to be noticed (until it is done, the 12 words alone could register another key).
+  const unprotectedWithMoney = protection.data === 'none' && !empty && balances.data !== undefined
+  const askKey = account ? `kannuki:protect-asked:${net.id}:${account.qor1}` : ''
+  useEffect(() => {
+    if (!unprotectedWithMoney || !askKey || lookOnly) return
+    if (sessionStorage.getItem(askKey)) return
+    sessionStorage.setItem(askKey, '1')
+    sheets.open('protect')
+  }, [unprotectedWithMoney, askKey, lookOnly, sheets])
   const tokenRows = rows
     .filter((r) => r.denom === 'uqor' || r.total > 0n || prefs.showEmptyTokens)
     .filter((r) => prefs.showTestTokens || !isTestToken(r.denom))

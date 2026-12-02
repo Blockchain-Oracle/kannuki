@@ -8,8 +8,15 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import type { UnifiedAccount } from '@/lib/chain/account'
 import { NETWORKS, type Network, type NetworkId } from '@/lib/chain/network'
 import { keyTwoStatus } from '@/lib/chain/reads'
-import { withAccount } from '@/lib/keys/session'
-import { loadWallet, type StoredAccount, type StoredWallet, saveWallet } from '@/lib/keys/store'
+import { publicKeyOn, withAccount } from '@/lib/keys/session'
+import {
+  exclusive,
+  loadWallet,
+  onWalletSaved,
+  type StoredAccount,
+  type StoredWallet,
+  saveWallet,
+} from '@/lib/keys/store'
 
 interface WalletState {
   status: 'loading' | 'none' | 'ready'
@@ -81,6 +88,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       .catch(() => setStatus('none'))
   }, [])
 
+  // Another tab (or another page of the extension) saved the wallet: this one reloads it, so it never signs or
+  // saves from an old copy.
+  useEffect(() => {
+    if (lookOnly) return
+    return onWalletSaved(() => {
+      void loadWallet().then((w) => {
+        setWalletState(w ?? null)
+        setStatus(w ? 'ready' : 'none')
+      })
+    })
+  }, [lookOnly])
+
   const setWallet = useCallback((w: StoredWallet | null) => {
     setWalletState(w)
     setStatus(w ? 'ready' : 'none')
@@ -89,17 +108,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const update = useCallback(
     async (patch: Partial<StoredWallet>) => {
       if (!wallet || lookOnly) return
-      const next = { ...wallet, ...patch }
-      await saveWallet(next)
+      // The patch goes onto what is stored now, not onto this tab's copy (which another tab may have outdated).
+      const next = await exclusive(async () => {
+        const merged = { ...((await loadWallet()) ?? wallet), ...patch }
+        await saveWallet(merged)
+        return merged
+      })
       setWalletState(next)
     },
     [wallet, lookOnly],
   )
 
   const network: NetworkId = wallet?.network ?? 'testnet'
-  const account = wallet
+  const stored = wallet
     ? (wallet.accounts.find((a) => a.index === wallet.activeIndex) ?? wallet.accounts[0])
     : null
+  // Key two's public half as this network should hold it (mid lock change the two networks can differ).
+  const account = useMemo(
+    () => (stored ? { ...stored, pqPublicKeyHex: publicKeyOn(stored, network) } : null),
+    [stored, network],
+  )
 
   const value = useMemo<WalletState>(
     () => ({
@@ -112,10 +140,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setWallet,
       update,
       lookOnly,
-      withActive: (fn) => {
+      withActive: async (fn) => {
         if (lookOnly) throw new Error('This is our public wallet: make your own to sign anything.')
         if (!wallet || !account) throw new Error('no wallet')
-        return withAccount(wallet, account.index, fn)
+        // Sign with the wallet as it is stored now: after a lock change or a move to the phone in another tab, this
+        // tab's copy still holds the old sealed keys.
+        const fresh = (await loadWallet()) ?? wallet
+        if (!fresh.accounts.some((a) => a.index === account.index))
+          throw new Error('This account is no longer in the wallet.')
+        return withAccount(fresh, account.index, fn, network)
       },
     }),
     [status, wallet, account, network, setWallet, update, lookOnly],

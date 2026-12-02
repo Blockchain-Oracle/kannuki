@@ -42,9 +42,35 @@ export function formatWhen(date: Date | string): string {
   return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-/** Parse what a person typed ("12.5") into base units, or null if it isn't a valid amount. */
+/**
+ * What a person typed, with the decimal point settled. French and Turkish keypads type "1,5" for one and a half:
+ * stripping the comma would make it 15, ten times the money. One separator is the decimal point, whichever it is;
+ * with both, the last one is the decimal point and the other groups thousands (in threes only); anything else is
+ * refused rather than guessed.
+ */
+export function normaliseAmount(input: string): string | null {
+  const s = input.trim().replace(/[\s\u00a0\u202f']/g, '')
+  if (!/^[\d.,]*$/.test(s) || !/\d/.test(s)) return null
+  const dots = (s.match(/\./g) ?? []).length
+  const commas = (s.match(/,/g) ?? []).length
+  if (dots + commas === 0) return s
+  if (dots + commas === 1) return s.replace(',', '.')
+  const decimal = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ','
+  const group = decimal === '.' ? ',' : '.'
+  if ((decimal === '.' ? dots : commas) !== 1) {
+    // Only one kind of separator, more than once ("1,234,567"): thousands, if every group is three digits.
+    if (dots > 0 && commas > 0) return null
+    return /^\d{1,3}([.,]\d{3})+$/.test(s) ? s.replace(/[.,]/g, '') : null
+  }
+  const [whole, frac] = s.split(decimal)
+  if (!new RegExp(`^\\d{1,3}(\\${group}\\d{3})+$`).test(whole)) return null
+  return `${whole.split(group).join('')}.${frac}`
+}
+
+/** Parse what a person typed ("12.5", "12,5") into base units, or null if it isn't a valid amount. */
 export function parseAmount(input: string, decimals: number): bigint | null {
-  const s = input.trim().replace(/,/g, '')
+  const s = normaliseAmount(input)
+  if (s === null) return null
   if (!/^\d*\.?\d*$/.test(s) || s === '' || s === '.') return null
   const [w, f = ''] = s.split('.')
   if (f.length > decimals) return null

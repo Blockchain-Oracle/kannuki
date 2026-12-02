@@ -16,6 +16,7 @@ import {
   liveAccount,
   liveNetwork,
   NETWORK_KEY,
+  pendingFrom,
   type SentCall,
   saveCall,
   savePending,
@@ -185,6 +186,14 @@ async function handle(
   const connecting = method === 'kannuki_connect' || method === 'eth_requestAccounts'
   if (!connecting && !site) return { error: ERR.unauthorized }
 
+  // One site can have a few requests waiting, not a pile of windows.
+  if ((await pendingFrom(origin)) >= 3)
+    return {
+      error: {
+        code: -32002,
+        message: 'Kannuki already has requests from this site waiting. Answer those first.',
+      },
+    }
   // Everything else is the person's call, in the extension's own window.
   const id = crypto.randomUUID()
   await savePending({

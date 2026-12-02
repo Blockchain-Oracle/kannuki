@@ -79,7 +79,18 @@ export interface SentCall {
   height?: number
   gasUsed?: number
 }
-export const saveCall = (c: SentCall) => chrome.storage.session.set({ [tx(c.hash)]: c })
+// Kept in local storage, not session storage: an app that asks for the receipt after the browser restarted must
+// still get it, or it would think the call never landed and ask the person to send it again.
+export const saveCall = (c: SentCall) => chrome.storage.local.set({ [tx(c.hash)]: c })
 export async function sentCall(hash: string): Promise<SentCall | null> {
-  return ((await chrome.storage.session.get(tx(hash)))[tx(hash)] as SentCall | undefined) ?? null
+  return ((await chrome.storage.local.get(tx(hash)))[tx(hash)] as SentCall | undefined) ?? null
+}
+
+/** How many of a site's requests are waiting for an answer right now (a site can't stack approval windows). */
+export async function pendingFrom(origin: string): Promise<number> {
+  const all = (await chrome.storage.session.get(null)) as Record<string, PendingRequest | undefined>
+  const fresh = Date.now() - 10 * 60_000
+  return Object.entries(all).filter(
+    ([k, r]) => k.startsWith('kannuki:req:') && r?.origin === origin && r.at > fresh,
+  ).length
 }

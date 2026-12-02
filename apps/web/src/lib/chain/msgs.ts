@@ -114,6 +114,11 @@ export function lockDelegation(
   return msg.stakingtier.lockDelegation({ delegator, validator, amount, months })
 }
 
+/** End a staking-tier lock before its date: the chain burns its penalty from the stake and the unpaid bonus is lost. */
+export function unlockEarly(delegator: string, lockId: string): EncodeObject {
+  return msg.stakingtier.unlockEarly({ delegator, lockId })
+}
+
 /** Move an ERC-20 balance from the EVM side to the main side of the same account. */
 export function convertErc20(account: UnifiedAccount, contract: string, amount: string): EncodeObject {
   const value: MsgConvertERC20 = {

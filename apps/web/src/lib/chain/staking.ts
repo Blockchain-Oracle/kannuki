@@ -7,7 +7,7 @@
  */
 import type { EncodeObject } from '@qorechain/sdk'
 import { msg } from '@qorechain/sdk'
-import { claimRewards, delegate, lockDelegation, redelegate, undelegate } from './msgs'
+import { claimRewards, delegate, lockDelegation, redelegate, undelegate, unlockEarly } from './msgs'
 import { GAS, type Network, QOR } from './network'
 import { restGet, restGetOrNull } from './rest'
 
@@ -20,6 +20,8 @@ export interface Validator {
   /** Share of bonded stake, 0..1. */
   power: number
   website: string | null
+  /** Set when the validator is out of the active set: jailed, or no longer bonded. Its stake can still leave. */
+  inactive?: 'jailed' | 'not active'
 }
 
 export interface Position {
@@ -75,6 +77,34 @@ export async function validators(net: Network): Promise<Validator[]> {
       website: v.description.website || null,
     }))
     .sort((a, b) => (b.tokens > a.tokens ? 1 : -1))
+}
+
+/**
+ * One validator by its address, whatever its state. A position stays manageable when its validator is jailed or
+ * drops out of the active set: that is exactly when the person needs to unstake or move.
+ */
+export async function validatorByAddress(net: Network, address: string): Promise<Validator | null> {
+  const body = await restGetOrNull<{
+    validator: {
+      operator_address: string
+      tokens: string
+      jailed: boolean
+      status: string
+      description: { moniker: string; website?: string }
+      commission: { commission_rates: { rate: string } }
+    }
+  }>(net, `/cosmos/staking/v1beta1/validators/${address}`)
+  const v = body?.validator
+  if (!v) return null
+  return {
+    address: v.operator_address,
+    moniker: v.description.moniker || v.operator_address.slice(0, 16),
+    commission: Number(v.commission.commission_rates.rate),
+    tokens: BigInt(v.tokens),
+    power: 0,
+    website: v.description.website || null,
+    inactive: v.jailed ? 'jailed' : v.status !== 'BOND_STATUS_BONDED' ? 'not active' : undefined,
+  }
 }
 
 export async function positions(
@@ -191,6 +221,11 @@ export function stakeMsgs(delegator: string, validator: string, amount: bigint, 
     gas += GAS.lockDelegation
   }
   return { msgs, gas }
+}
+
+/** End one tier lock early (the chain takes its penalty), so the stake under it can be unstaked or moved. */
+export function unlockEarlyMsgs(delegator: string, lockId: bigint) {
+  return { msgs: [unlockEarly(delegator, lockId.toString())], gas: GAS.lockDelegation }
 }
 
 export function unstakeMsgs(delegator: string, validator: string, amount: bigint) {

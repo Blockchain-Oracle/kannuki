@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { NetworkLogo } from '@/components/wallet/network-logo'
 import { Qr } from '@/components/wallet/qr'
+import { Notice } from '@/features/start/ui'
 import { shortAddress } from '@/lib/chain/account'
 import { FEST_TOKENS, QOR } from '@/lib/chain/network'
 import { parseAmount } from '@/lib/format'
@@ -15,6 +16,7 @@ import { parseAmount } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { siteOrigin } from '@/lib/nav'
 import { requestLink } from '@/lib/payment-request'
+import { useProtection } from '@/lib/queries'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** What a request can ask for: QOR and the test tokens (every one can be paid with QOR through a pool). */
@@ -64,7 +66,8 @@ function AddressLines({ address }: { address: string }) {
 }
 
 export function ReceiveSheet({ onClose }: { onClose: () => void }) {
-  const { account, network } = useWallet()
+  const { account, network, net } = useWallet()
+  const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   const [open, setOpen] = useState<Form | null>(null)
   const [asking, setAsking] = useState(false)
   const [reqAmount, setReqAmount] = useState('')
@@ -82,7 +85,12 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   if (open) {
     const reqBase = asking && reqToken ? parseAmount(reqAmount, reqToken.decimals) : null
     const payload = reqBase
-      ? requestLink(siteOrigin(), { to: open.address, amount: reqAmount, denom: reqToken.denom })
+      ? requestLink(siteOrigin(), {
+          to: open.address,
+          amount: reqAmount,
+          denom: reqToken.denom,
+          network: testnet ? 'testnet' : 'mainnet',
+        })
       : open.address
     const isCopied = copied === payload
     return (
@@ -180,6 +188,25 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   return (
     <>
       <SheetHeader title={t('receive.title')} onClose={onClose} />
+      {/* Until key two is registered here, whoever holds the 12 words could register their own first. Registering
+          needs a little QOR for its fee, so the first amount in should be small. */}
+      {protection.data === 'none' && (
+        <div className="px-5 pb-4">
+          <Notice tone="warning">
+            This account isn’t protected on {testnet ? 'Testnet' : 'Mainnet'} yet. Send a small amount first
+            (about 0.1 QOR): Kannuki registers your second key with it. When Home says Protected, send the
+            rest.
+          </Notice>
+        </div>
+      )}
+      {protection.data === 'other' && (
+        <div className="px-5 pb-4">
+          <Notice tone="error">
+            A different second key is registered for this account on {testnet ? 'Testnet' : 'Mainnet'}. Don’t
+            send money here: this wallet can’t move it. Check Security.
+          </Notice>
+        </div>
+      )}
       {/* The account's own QR first: most people came for it. Tap it for the larger view and to ask for an amount. */}
       <div className="flex justify-center px-5 pt-1 pb-5">
         <button

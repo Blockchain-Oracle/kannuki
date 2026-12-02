@@ -23,7 +23,7 @@ import { txProof } from '@/lib/chain/reads'
 import type { TxOutcome } from '@/lib/chain/tx'
 import { signAndSend } from '@/lib/chain/tx'
 import { type Contact, handlePin, listContacts, pinHandle, saveContact } from '@/lib/contacts'
-import { formatAmount, parseAmount, toUnits } from '@/lib/format'
+import { formatAmount, normaliseAmount, parseAmount, toUnits } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { useFiat } from '@/lib/prefs'
 import { type AssetBalance, qk, useBalances, usePrice } from '@/lib/queries'
@@ -41,12 +41,15 @@ export function SendSheet({
   denom: initialDenom,
   to: initialTo,
   amount: initialAmount,
+  network: askedNetwork,
   onClose,
 }: {
   denom?: string
   /** Pre-filled by the command bar or a request link; the person still reviews everything. */
   to?: string
   amount?: string
+  /** The network a request link was made for: it is never paid on the other one. */
+  network?: string
   onClose: () => void
 }) {
   const withLock = useWithLock()
@@ -74,6 +77,8 @@ export function SendSheet({
     staleTime: 30_000,
   })
   const [faceIdInstead, setFaceIdInstead] = useState(false)
+  // The amount as it stood when Review opened: what is shown there is what gets signed, whatever a live price does.
+  const [frozen, setFrozen] = useState<bigint | null>(null)
   const [viaAllowance, setViaAllowance] = useState(false)
   const [step, setStep] = useState<Step>(initialDenom ? 'form' : 'asset')
   const [denom, setDenom] = useState<string | undefined>(initialDenom)
@@ -136,14 +141,23 @@ export function SendSheet({
     return () => ctrl.abort()
   }, [to, account?.qor1])
 
-  const base = useMemo(() => {
+  const liveBase = useMemo(() => {
     if (!amount) return null
-    if (inUsd && priced && qorUsd) {
-      const qor = Number(amount) / qorUsd
+    if (inUsd) {
+      // An amount typed in dollars is never read as QOR: with no price there is nothing to review.
+      if (!priced || !qorUsd) return null
+      const typed = normaliseAmount(amount)
+      const qor = typed === null ? Number.NaN : Number(typed) / qorUsd
       return Number.isFinite(qor) && qor > 0 ? parseAmount(qor.toFixed(6), 6) : null
     }
     return parseAmount(amount, decimals)
   }, [amount, inUsd, priced, qorUsd, decimals])
+  const base = step === 'form' || step === 'asset' ? liveBase : (frozen ?? liveBase)
+  // A request made for the other network (a testnet request opened while on mainnet, or the reverse).
+  const wrongNetwork =
+    (askedNetwork === 'testnet' || askedNetwork === 'mainnet') && askedNetwork !== net.id
+      ? askedNetwork
+      : null
 
   const isIbc = recipient?.kind === 'ibc'
   const needsConvert =
@@ -154,7 +168,9 @@ export function SendSheet({
   const overBalance = base !== null && base > total
   const noFee = qorBalance < feeUqor + (denom === 'uqor' ? (base ?? 0n) : 0n)
   const ibcBlocked = isIbc && (denom?.startsWith('erc20:') || !net.testnetOnlyFeatures)
-  const canReview = Boolean(recipient && base && base > 0n && !overBalance && !noFee && !ibcBlocked)
+  const canReview = Boolean(
+    recipient && base && base > 0n && !overBalance && !noFee && !ibcBlocked && !wrongNetwork,
+  )
   /** A plain QOR payment inside today's allowance: it can go through Kannuki's relayer without Face ID. */
   const allowanceLeft =
     allowance.data?.on && allowanceSpent.data !== undefined && allowance.data.daily > allowanceSpent.data
@@ -170,7 +186,9 @@ export function SendSheet({
       base <= allowance.data.perTx &&
       base <= allowanceLeft,
   )
-  const useAllowance = allowanceFits && !faceIdInstead
+  // A recipient that arrived filled in (a link, a scanned code, Ask Kannuki) is never paid without the lock: a
+  // link someone sends you must not be two taps away from spending the allowance.
+  const useAllowance = allowanceFits && !faceIdInstead && !initialTo
 
   function setMax() {
     if (!asset) return
@@ -428,6 +446,20 @@ export function SendSheet({
               Only QOR and IBC tokens can go to another chain, on testnet.
             </p>
           )}
+          {wrongNetwork && (
+            <p className="mt-2 text-sm text-warning">
+              This request was made for {wrongNetwork === 'mainnet' ? 'Mainnet' : 'Testnet'}, and you are on{' '}
+              {net.id === 'mainnet' ? 'Mainnet' : 'Testnet'}.{' '}
+              <button
+                type="button"
+                onClick={() => sheets.open('network')}
+                className="font-semibold underline"
+              >
+                Switch network
+              </button>{' '}
+              to pay it.
+            </p>
+          )}
           {needsConvert > 0n && (
             <p className="mt-2 text-xs text-muted-foreground">
               {formatAmount(needsConvert, decimals)} {token.symbol} comes from the EVM side first, in the same
@@ -436,7 +468,13 @@ export function SendSheet({
           )}
 
           <div className="mt-auto pt-8">
-            <PrimaryButton disabled={!canReview} onClick={() => setStep('review')}>
+            <PrimaryButton
+              disabled={!canReview}
+              onClick={() => {
+                setFrozen(liveBase)
+                setStep('review')
+              }}
+            >
               {!to ? 'Enter a recipient' : !base ? 'Enter an amount' : 'Review'}
             </PrimaryButton>
           </div>
@@ -466,8 +504,9 @@ export function SendSheet({
               <span className="text-muted-foreground">To</span>
               <span className="text-right">
                 <span className="block font-medium">{toLabel}</span>
-                <span className="block font-mono text-xs text-muted-foreground">
-                  {shortAddress(recipient.kind === 'ibc' ? recipient.address : recipient.qor1)}
+                {/* The whole address, never a shortened one: this is the line a person checks. */}
+                <span className="block max-w-[15rem] font-mono text-xs break-all text-muted-foreground">
+                  {recipient.kind === 'ibc' ? recipient.address : recipient.qor1}
                 </span>
               </span>
             </div>

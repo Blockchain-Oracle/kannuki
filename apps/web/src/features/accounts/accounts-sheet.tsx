@@ -1,5 +1,6 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import { Check, Copy, ExternalLink, MoreVertical, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
@@ -7,7 +8,7 @@ import { ProtectedBadge } from '@/components/wallet/protected-badge'
 import { Notice } from '@/features/start/ui'
 import { protectedAccount, shortAddress } from '@/lib/chain/account'
 import { PasskeyError } from '@/lib/keys/passkey'
-import { openSecrets, toHex } from '@/lib/keys/session'
+import { openSecrets, toHex, usedOnChain } from '@/lib/keys/session'
 import type { StoredAccount } from '@/lib/keys/store'
 import { useProtection } from '@/lib/queries'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -56,6 +57,14 @@ function AccountRow({
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(a.name)
   const [confirm, setConfirm] = useState(false)
+  // Only an account that has never touched QoreChain (either network) can leave the list. One that has is kept, so a
+  // lock change always moves it; "couldn't check" counts as used.
+  const used = useQuery({
+    queryKey: ['account-used', a.qor1],
+    queryFn: () => usedOnChain(a.qor1).catch(() => true),
+    enabled: open && removable,
+    staleTime: 30_000,
+  })
   return (
     <div className={`rounded-2xl ${active || open ? 'bg-surface' : ''}`}>
       <div className="flex items-center gap-1">
@@ -130,12 +139,19 @@ function AccountRow({
               Explorer <ExternalLink className="size-3.5" />
             </a>
           </div>
+          {removable && used.data === true && (
+            <p className="text-xs text-muted-foreground">
+              This account has been used on QoreChain, so it stays in this list: that way a lock change always
+              reaches it.
+            </p>
+          )}
           {removable &&
+            used.data === false &&
             (confirm ? (
               <div className="space-y-2">
                 <Notice tone="warning">
-                  This only takes {a.name} off this list. Its money stays on QoreChain, and “Add account”
-                  brings it back with the same address.
+                  This only takes {a.name} off this list. It has never been used, and “Add account” brings it
+                  back with the same address.
                 </Notice>
                 <div className="flex gap-2">
                   <button
