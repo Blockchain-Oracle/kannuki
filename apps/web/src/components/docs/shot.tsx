@@ -44,3 +44,18 @@ export function Shot({
 export function Shots({ children }: { children: React.ReactNode }) {
   return <div className="not-prose my-8 grid gap-4 sm:grid-cols-2 [&>figure]:my-0">{children}</div>
 }
+
+/** A short recording served from the site, with a real frame as its cover. */
+export function Clip({ src, poster, caption }: { src: string; poster: string; caption?: string }) {
+  return (
+    <figure className="not-prose my-8">
+      <div className="rounded-[28px] bg-surface p-3 sm:p-5">
+        {/* biome-ignore lint/a11y/useMediaCaption: the captions are burned into the picture */}
+        <video controls preload="none" poster={poster} src={src} className="w-full rounded-[20px] border" />
+      </div>
+      {caption && (
+        <figcaption className="mt-3 text-center text-sm text-muted-foreground">{caption}</figcaption>
+      )}
+    </figure>
+  )
+}
