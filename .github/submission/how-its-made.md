@@ -8,6 +8,6 @@ Phone approval splits the hybrid signature across devices: the laptop builds the
 
 AI: Ask Kannuki uses Claude Haiku 5.5 with structured output to turn a typed request into one intent; an ElevenLabs agent (Claude Haiku 5.5 as its model) has client tools that open the same screens during a live call. Balances it speaks come from the chain. AI use, including how the project was built, is in AI_USAGE.md.
 
-Audit: QCAI audit of the vault in two stages. Stage 1 scored 85/100; every finding is answered in docs/AUDIT.md with a fix or a reasoned verdict and a named regression test (40 Foundry tests in all, run in CI). Stage 2 runs on the fixed contract (docs/audit/KannukiVault_v2_flat.sol); its result goes in docs/AUDIT.md.
+Audit: QCAI audit of the vault in two stages. Stage 1 scored 85/100; every finding is answered in docs/AUDIT.md with a fix or a reasoned verdict and a named regression test (40 Foundry tests in all, run in CI). Stage 2 on the fixed contract (2 Dec) also scored 85/100, re-raising the same five patterns, each answered in docs/audit/stage2-2026-12-02.md.
 
 Hard parts: keeping the second key independent of the seed while one paper code still restores every account (the recovery derivation binds each account's address); registering the second key the moment funds land, before anyone holding the words could; and the two-device signature split.
