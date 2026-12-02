@@ -27,7 +27,7 @@ Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qor
 |---|---|
 | **What it is** | A wallet for QoreChain that keeps the post-quantum key out of the seed phrase: a web app (phone and laptop), an Android app and a Chrome extension, all the same screens |
 | **Who it's for** | Anyone holding QOR who could be phished: the person who types their 12 words into a fake "sync" page |
-| **The claim to check** | A transaction signed with only the 12 words is refused by QoreChain. Check it in ten seconds: make a wallet, then **Security → Test your protection** signs three attacks with your own 12 words and shows QoreChain refusing each ([`attacks.ts`](apps/web/src/lib/robme/attacks.ts), [`self-test-sheet.tsx`](apps/web/src/features/security/self-test-sheet.tsx)). Or bring your own tools: a funded wallet's 12 words are public on the testnet page [/rob-me?net=testnet](https://kannuki.xyz/rob-me?net=testnet), and on the mainnet dare at [/rob-me](https://kannuki.xyz/rob-me) for 72 hours once it starts ([`robme.tsx`](apps/web/src/features/robme/robme.tsx)) |
+| **The claim to check** | A transaction signed with only the 12 words is refused by QoreChain. Check it in ten seconds: make a wallet, then **Security → Test your protection** signs three attacks with your own 12 words and shows QoreChain refusing each ([`attacks.ts`](apps/web/src/lib/robme/attacks.ts), [`self-test-sheet.tsx`](apps/web/src/features/security/self-test-sheet.tsx)). Or bring your own tools: the mainnet dare at [/rob-me](https://kannuki.xyz/rob-me) publishes the 12 words of a wallet holding about $100 in real QOR for 72 hours from 2 Dec 2026, 19:50 UTC ([`qor17px9t9…rqcdqw`](https://explore.qore.network/address/qor17px9t920mjxl3nv6gyp2wln5wntlx87erqcdqw?network=mainnet); its second key was registered in [`C8928B46…C05634`](https://explore.qore.network/tx/C8928B46A9A949B3F0ADA1B19FD8BEFD3D82EB51877DCBDDCADA197756C05634?network=mainnet)), and the testnet wallet's words stay public at [/rob-me?net=testnet](https://kannuki.xyz/rob-me?net=testnet) ([`robme.tsx`](apps/web/src/features/robme/robme.tsx)) |
 | **Key two** | ML-DSA-87 from 32 random bytes, sealed by passkey PRF → HKDF → AES-GCM in IndexedDB ([`seal.ts`](apps/web/src/lib/keys/seal.ts), [`passkey.ts`](apps/web/src/lib/keys/passkey.ts)); registered first with proof of possession ([`protect.ts`](apps/web/src/lib/chain/protect.ts)) |
 | **Post-quantum on the EVM side** | `SavingsVault` checks every owner action with `pqcVerify` against `pqcKeyStatus` ([`QorePqc.sol`](contracts/src/QorePqc.sol), [`SavingsVault.sol`](contracts/src/SavingsVault.sol)); created through an EVM window scoped to the factory, one transaction ([`vault.ts`](apps/web/src/lib/chain/vault.ts)) |
 | **Two devices** | Key two can live on your phone: the laptop builds the transaction, the phone signs `hybridSignBytes(B0, authInfo)` after decoding what it does ([`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts), [`approve.tsx`](apps/web/src/features/approve/approve.tsx)). Pairing is a key exchange with a commitment and a six-digit number you pick on the laptop, so a photographed pairing code opens nothing ([`channel.ts`](apps/web/src/lib/pair/channel.ts)) |
@@ -101,7 +101,7 @@ Every screen of the live product on QoreChain testnet, photographed on 2 Dec 202
   </tr>
   <tr>
     <td width="33%" valign="top"><a href="https://kannuki.xyz/app/activity"><img src="apps/web/public/docs/shots/activity-light.webp" alt="Activity: every transaction with its type and explorer link." width="100%"></a><br/><sub><b>Activity.</b> Everything the account did, on the explorer.</sub></td>
-    <td width="33%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="Try to rob me: a funded wallet with its 12 words in plain text, what it holds, and Copy (the testnet wallet, shown here; the mainnet dare adds a 72-hour clock)." width="100%"></a><br/><sub><b>Try to rob me.</b> A funded wallet whose 12 words are public: the mainnet dare, and the testnet one open now. Take it if you can.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="Try to rob me: the mainnet dare with its 72-hour clock, the dollars in the wallet, 0 got through, and the 12 words in plain text." width="100%"></a><br/><sub><b>Try to rob me.</b> A mainnet wallet with real QOR and its 12 words public for 72 hours. Take it if you can.</sub></td>
     <td width="33%" valign="top"><a href="https://kannuki.xyz/connect"><img src="apps/web/public/docs/shots/connect-site-light.webp" alt="The example app connected to Kannuki, with a verified sign-in." width="100%"></a><br/><sub><b>An app using it.</b> The example app, connected through the extension.</sub></td>
   </tr>
 </table>
@@ -205,7 +205,7 @@ Follow the proof yourself in two minutes: [Two minutes for judges](https://kannu
 
 1. [/app](https://kannuki.xyz/app): make a wallet with one Face ID; watch it become **Protected**.
 2. Security → **Test your protection**: three attacks signed with only your 12 words (send everything, change the lock, open the EVM side), each refused by QoreChain while you watch.
-3. [/rob-me](https://kannuki.xyz/rob-me): the dare. A funded wallet's 12 words in plain text, to take into any wallet you like (the testnet one is open now at [/rob-me?net=testnet](https://kannuki.xyz/rob-me?net=testnet)).
+3. [/rob-me](https://kannuki.xyz/rob-me): the dare. A mainnet wallet with about $100 in QOR and its 12 words in plain text, for 72 hours from 2 Dec 2026, 19:50 UTC. Take them into any wallet you like; the page reads from the chain whether anything got through (the testnet wallet stays open at [/rob-me?net=testnet](https://kannuki.xyz/rob-me?net=testnet)).
 4. Send something and open the receipt's transaction on the explorer.
 5. Optional: [load the extension](https://kannuki.xyz/docs/extension), then let [/connect](https://kannuki.xyz/connect) ask it to sign in; the page checks both signatures.
 
@@ -528,7 +528,8 @@ Then the same account was attacked with its 12 words alone (send 1 QOR): **refus
 | `VaultFactory` | `0x4aa36338cfd4467377bAF3ABC887d08F61c56a91` |
 | The scripted run’s account (registration, send, swap, stake + lock, window, vault, cross-VM call, allowance) | `qor1r7mqq2rm9gn2ppz9etuhmwyzmfx2ghuwnj0usw` |
 | Its `SavingsVault` | `0x3c19d8e94a132b354fcf28470478df77172e734c` |
-| Public rob-me wallet | `qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926` |
+| Mainnet dare wallet (**mainnet**; its 12 words are public on /rob-me for 72 hours from 2 Dec 2026, 19:50 UTC; second key registered in [`C8928B46…C05634`](https://explore.qore.network/tx/C8928B46A9A949B3F0ADA1B19FD8BEFD3D82EB51877DCBDDCADA197756C05634?network=mainnet)) | [`qor17px9t920mjxl3nv6gyp2wln5wntlx87erqcdqw`](https://explore.qore.network/address/qor17px9t920mjxl3nv6gyp2wln5wntlx87erqcdqw?network=mainnet) |
+| Public rob-me wallet (testnet) | `qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926` |
 | Its `SavingsVault` (a withdrawal queued on 2 Dec comes due on 3 Dec) | `0x923ed72c0487ab0367ad051cc208afee1d6ff4a9` |
 | Deployer (starter funds) | `qor1j6k7nlt5fh3eq6l667ttdxmh0wylk7x6gt84nv` |
 | Allowance relayer | `qor1elnjwmv5fpyhes9nga4ymp7w45ucftuvcmkuc4` |

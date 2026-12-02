@@ -133,6 +133,15 @@ relayer's sequence stayed at 3).
 | Withdraw 1 QOR, inside the daily limit (pqcVerify) | `FD2D4D61AB2D31BA5CA758C380B62AE5D49004DB83C677F938EBB5A907D4727C` |
 | Withdraw 2.5 QOR, above what is left today: queued for 24 hours | `C8E2B74F9D0C06C70D4284B9064F627BA7161671BC21CF51F47755F6589A21AF` |
 
+## The mainnet dare
+
+| What | Where |
+|---|---|
+| The dare's wallet on QoreChain mainnet (`qorechain-vladi`); its 12 words are public on [/rob-me](/rob-me) from 2 December 2026, 19:50 UTC, for 72 hours | [`qor17px9t920mjxl3nv6gyp2wln5wntlx87erqcdqw`](https://explore.qore.network/address/qor17px9t920mjxl3nv6gyp2wln5wntlx87erqcdqw?network=mainnet) |
+| Its second key registered (the account's first transaction, before any word was published) | [`C8928B46A9A949B3F0ADA1B19FD8BEFD3D82EB51877DCBDDCADA197756C05634`](https://explore.qore.network/tx/C8928B46A9A949B3F0ADA1B19FD8BEFD3D82EB51877DCBDDCADA197756C05634?network=mainnet) |
+| The chain's record of that key (hybrid, possession proven; not the key the 12 words derive) | `https://api.qore.host/qorechain/pqc/v1/account/qor17px9t920mjxl3nv6gyp2wln5wntlx87erqcdqw` |
+| Mainnet's signing rule | `https://api.qore.host/qorechain/pqc/v1/params`: `hybrid_signature_mode: required`, `allow_classical_fallback: false` |
+
 ## Refusals
 
 Refused transactions never reach a block, so they have no explorer page: that's the point. Watch them happen in
