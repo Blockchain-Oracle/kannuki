@@ -33,7 +33,7 @@ export function leaveTo(path: '/start' | '/app') {
 }
 
 /** Which of the extension's windows this is; null on the site. */
-export type ExtensionSurface = 'popup' | 'sidepanel' | 'tab'
+export type ExtensionSurface = 'popup' | 'sidepanel' | 'tab' | 'approve'
 export const extensionSurface = (): ExtensionSurface | null =>
   inExtension() ? ((document.documentElement.dataset.surface as ExtensionSurface | undefined) ?? 'tab') : null
 

@@ -1,0 +1,346 @@
+import { Check, ExternalLink, Globe, KeyRound, PenLine, Send, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Logo } from '@/components/brand/gate-mark'
+import { Notice, PrimaryButton, SecondaryButton } from '@/features/start/ui'
+import { CONDITIONS } from '@/lib/availability/conditions'
+import { shortAddress } from '@/lib/chain/account'
+import { bankSend } from '@/lib/chain/msgs'
+import { feeFor, GAS, QOR } from '@/lib/chain/network'
+import { signAndSend } from '@/lib/chain/tx'
+import {
+  type ConnectedAccount,
+  ERR,
+  messageToSign,
+  type SendRequest,
+  type SendResult,
+} from '@/lib/connect/protocol'
+import { signMessageWith } from '@/lib/connect/sign'
+import { formatAmount, parseAmount } from '@/lib/format'
+import { PasskeyError } from '@/lib/keys/passkey'
+import { useProtection } from '@/lib/queries'
+import { parseRecipient } from '@/lib/recipients'
+import { useWithLock } from '@/lib/wallet/lock-label'
+import { useWallet } from '@/lib/wallet/wallet-context'
+import { useSearchParams } from '../shims/next-navigation'
+import { dropPending, type PendingRequest, setConnected, takePending } from './connect-store'
+import { openInTab } from './routes'
+
+const TEN_MINUTES = 10 * 60_000
+
+/**
+ * The window a site's request opens. It says which site is asking (as Chrome reports it), what exactly it asks for,
+ * and waits for the person. Closing the window is the same as declining.
+ */
+export function ApproveRequest() {
+  const { status, account, wallet, net, network, withActive, lookOnly } = useWallet()
+  const withLock = useWithLock()
+  const id = useSearchParams().get('id')
+  const [req, setReq] = useState<PendingRequest | null | undefined>(undefined)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const answered = useRef(false)
+  const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
+
+  useEffect(() => {
+    if (!id) return setReq(null)
+    takePending(id).then((r) => setReq(r && Date.now() - r.at < TEN_MINUTES ? r : null))
+  }, [id])
+
+  // Closing the window without choosing declines the request, so the site isn't left waiting.
+  useEffect(() => {
+    if (!req) return
+    const decline = () => {
+      if (answered.current) return
+      void chrome.tabs.sendMessage(req.tabId, { kind: 'kannuki-result', id: req.pageId, error: ERR.rejected })
+      void dropPending(req.id)
+    }
+    window.addEventListener('pagehide', decline)
+    return () => window.removeEventListener('pagehide', decline)
+  }, [req])
+
+  async function reply(body: { result: unknown } | { error: { code: number; message: string } }) {
+    if (!req) return
+    answered.current = true
+    await chrome.tabs
+      .sendMessage(req.tabId, { kind: 'kannuki-result', id: req.pageId, ...body })
+      .catch(() => {})
+    await dropPending(req.id)
+    window.close()
+  }
+
+  if (req === undefined || status === 'loading') {
+    return (
+      <Shell>
+        <div className="h-24 animate-pulse rounded-3xl bg-surface" aria-busy="true" />
+      </Shell>
+    )
+  }
+  if (req === null) {
+    return (
+      <Shell>
+        <h1 className="font-display text-[26px] leading-tight">This request has gone</h1>
+        <p className="mt-2 text-muted-foreground">
+          It was answered already, or it waited too long. Ask again from the site.
+        </p>
+        <div className="mt-auto pt-8">
+          <SecondaryButton onClick={() => window.close()}>Close</SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+  if (status === 'none' || !account || !wallet || lookOnly) {
+    return (
+      <Shell site={req}>
+        <h1 className="font-display text-[26px] leading-tight">Make your wallet first</h1>
+        <p className="mt-2 text-muted-foreground">
+          This site asked to use Kannuki, and there’s no wallet in this extension yet.
+        </p>
+        <div className="mt-auto space-y-3 pt-8">
+          <PrimaryButton
+            onClick={() => {
+              void reply({ error: ERR.noWallet })
+              openInTab('/start')
+            }}
+          >
+            Set up Kannuki
+          </PrimaryButton>
+          <SecondaryButton onClick={() => reply({ error: ERR.rejected })}>Not now</SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+
+  const told: ConnectedAccount = {
+    name: account.name,
+    qor1: account.qor1,
+    evm: account.evm,
+    pqcPublicKey: account.pqPublicKeyHex,
+    network,
+  }
+  const cancelled = (e: unknown) => e instanceof PasskeyError && e.kind === 'cancelled'
+
+  if (req.method === 'kannuki_connect') {
+    return (
+      <Shell site={req}>
+        <h1 className="font-display text-[26px] leading-tight">Connect to this site?</h1>
+        <AccountRow name={account.name} qor1={account.qor1} />
+        <ul className="mt-5 space-y-3 text-[15px]">
+          <Line Icon={Check}>It will see your address and your second key’s public half.</Line>
+          <Line Icon={ShieldCheck}>
+            It can’t move anything. Every signature is asked for here, one at a time.
+          </Line>
+        </ul>
+        <div className="mt-auto space-y-3 pt-8">
+          <PrimaryButton
+            onClick={async () => {
+              await setConnected(req.origin, told)
+              await reply({ result: told })
+            }}
+          >
+            Connect
+          </PrimaryButton>
+          <SecondaryButton onClick={() => reply({ error: ERR.rejected })}>Decline</SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+
+  if (req.method === 'kannuki_signMessage') {
+    const message = String((req.params as { message?: unknown } | null)?.message ?? '')
+    const tooLong = message.length > 4000
+    return (
+      <Shell site={req}>
+        <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
+          <PenLine className="size-6" /> Sign this message?
+        </h1>
+        <pre className="mt-4 max-h-[190px] overflow-auto rounded-2xl bg-surface p-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap">
+          {messageToSign(req.origin, message)}
+        </pre>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Both your keys sign exactly this text. It proves the account is yours and moves nothing.
+        </p>
+        <AccountRow name={account.name} qor1={account.qor1} />
+        <div className="mt-auto space-y-3 pt-6">
+          {error && <Notice tone="error">{error}</Notice>}
+          {(!message || tooLong) && (
+            <Notice tone="warning">
+              {message ? 'This message is too long to sign.' : 'The site sent an empty message.'}
+            </Notice>
+          )}
+          <PrimaryButton
+            busy={busy}
+            disabled={!message || tooLong}
+            onClick={async () => {
+              setBusy(true)
+              setError(null)
+              try {
+                const signed = await withActive(async (acct) => signMessageWith(acct, req.origin, message))
+                await reply({ result: signed })
+              } catch (e) {
+                setError(
+                  cancelled(e) ? 'Face ID was closed. Nothing was signed.' : 'Nothing was signed. Try again.',
+                )
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {withLock('Sign')}
+          </PrimaryButton>
+          <SecondaryButton disabled={busy} onClick={() => reply({ error: ERR.rejected })}>
+            Decline
+          </SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+
+  if (req.method === 'kannuki_send') {
+    const p = (req.params ?? {}) as Partial<SendRequest>
+    const to = parseRecipient(String(p.to ?? ''))
+    const qor1 = to.ok === true && to.recipient.kind === 'qor' ? to.recipient.qor1 : null
+    const amount = parseAmount(String(p.amount ?? ''), QOR.decimals)
+    const fee = BigInt(feeFor(GAS.bankSend).amount[0]?.amount ?? '0')
+    const bad = !qor1
+      ? 'The site gave an address Kannuki doesn’t recognise.'
+      : !amount || amount <= 0n
+        ? 'The site gave an amount Kannuki can’t read.'
+        : protection.data === 'none' || protection.data === 'other'
+          ? 'This account isn’t protected yet. Open Kannuki to finish that first.'
+          : null
+    return (
+      <Shell site={req}>
+        <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
+          <Send className="size-6" /> Send this payment?
+        </h1>
+        <p className="mt-3 font-display text-[40px] leading-none">
+          {amount ? formatAmount(amount, QOR.decimals) : '?'} <span className="text-[22px]">QOR</span>
+        </p>
+        <dl className="mt-4 divide-y rounded-2xl bg-surface text-sm">
+          <Row k="To" v={qor1 ? shortAddress(qor1, 12, 8) : String(p.to ?? '').slice(0, 30)} mono />
+          <Row k="From" v={`${account.name} · ${shortAddress(account.qor1)}`} />
+          <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} />
+          <Row k="Network" v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'} />
+          {p.memo ? <Row k="Note" v={String(p.memo).slice(0, 80)} /> : null}
+        </dl>
+        <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+          <KeyRound className="mt-0.5 size-4 shrink-0" /> Signed with both keys. QoreChain checks both.
+        </p>
+        <div className="mt-auto space-y-3 pt-6">
+          {error && <Notice tone="error">{error}</Notice>}
+          {bad && <Notice tone="warning">{bad}</Notice>}
+          <PrimaryButton
+            busy={busy}
+            disabled={Boolean(bad) || protection.data === undefined}
+            onClick={async () => {
+              if (!qor1 || !amount) return
+              setBusy(true)
+              setError(null)
+              try {
+                const out = await withActive((acct) =>
+                  signAndSend(
+                    net,
+                    acct,
+                    [bankSend(acct.cosmos, qor1, [{ denom: QOR.denom, amount: amount.toString() }])],
+                    {
+                      gas: GAS.bankSend,
+                      memo: p.memo ? String(p.memo).slice(0, 80) : undefined,
+                    },
+                  ),
+                )
+                const result: SendResult =
+                  out.status === 'included' || out.status === 'unknown'
+                    ? { status: out.status, hash: out.hash }
+                    : {
+                        status: 'refused',
+                        reason:
+                          CONDITIONS[out.refusal.condition as keyof typeof CONDITIONS]?.copy ??
+                          `QoreChain refused it (${out.refusal.codespace} ${out.refusal.code}).`,
+                      }
+                await reply({ result })
+              } catch (e) {
+                setError(
+                  cancelled(e) ? 'Face ID was closed. Nothing was sent.' : 'Nothing was sent. Try again.',
+                )
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {withLock('Approve')}
+          </PrimaryButton>
+          <SecondaryButton disabled={busy} onClick={() => reply({ error: ERR.rejected })}>
+            Decline
+          </SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+
+  return (
+    <Shell site={req}>
+      <h1 className="font-display text-[26px] leading-tight">Kannuki can’t do this</h1>
+      <p className="mt-2 text-muted-foreground">The site asked for something this version doesn’t support.</p>
+      <div className="mt-auto pt-8">
+        <SecondaryButton onClick={() => reply({ error: ERR.unsupported })}>Close</SecondaryButton>
+      </div>
+    </Shell>
+  )
+}
+
+function Shell({ site, children }: { site?: PendingRequest; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-background px-6 pt-5 pb-5">
+      <Logo />
+      {site && (
+        <div className="mt-5 flex items-center gap-3 rounded-2xl bg-surface p-3.5">
+          <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-background">
+            {site.favicon ? (
+              // biome-ignore lint/performance/noImgElement: the asking site's own icon, as Chrome reports it
+              <img src={site.favicon} alt="" className="size-6" />
+            ) : (
+              <Globe className="size-5" />
+            )}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs text-muted-foreground">A site is asking</span>
+            <span className="block truncate font-semibold">{site.origin.replace(/^https?:\/\//, '')}</span>
+          </span>
+          <ExternalLink className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </div>
+      )}
+      <div className="mt-6 flex flex-1 flex-col">{children}</div>
+    </div>
+  )
+}
+
+function AccountRow({ name, qor1 }: { name: string; qor1: string }) {
+  return (
+    <div className="mt-4 flex items-center gap-3 rounded-2xl border p-3.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-sm font-bold text-background">
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">{name}</span>
+        <span className="block font-mono text-xs text-muted-foreground">{shortAddress(qor1, 10, 6)}</span>
+      </span>
+    </div>
+  )
+}
+
+function Line({ Icon, children }: { Icon: typeof Check; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5">
+      <Icon className="mt-0.5 size-4 shrink-0 text-success" /> <span>{children}</span>
+    </li>
+  )
+}
+
+function Row({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-3.5 py-3">
+      <dt className="shrink-0 text-muted-foreground">{k}</dt>
+      <dd className={`min-w-0 truncate text-right ${mono ? 'font-mono text-[13px]' : 'font-medium'}`}>{v}</dd>
+    </div>
+  )
+}

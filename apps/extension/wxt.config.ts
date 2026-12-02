@@ -33,7 +33,8 @@ export default defineConfig({
     name: 'Kannuki',
     description: 'The QoreChain wallet a stolen seed phrase can’t empty.',
     key: PUBLIC_KEY,
-    permissions: ['unlimitedStorage', 'sidePanel'],
+    // storage: which sites are connected, and a site's request while it waits for an answer.
+    permissions: ['unlimitedStorage', 'sidePanel', 'storage'],
     // kannuki.xyz: the wallet's small server routes, and the passkey's home (one passkey for site and extension).
     host_permissions: ['https://kannuki.xyz/*'],
     content_security_policy: {

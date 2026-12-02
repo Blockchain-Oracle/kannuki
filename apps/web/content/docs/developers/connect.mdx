@@ -1,0 +1,102 @@
+---
+title: Connect a site
+description: How a website asks Kannuki's extension for an address, a sign-in signed by both keys, and a payment.
+icon: Plug
+---
+
+With the [extension](/docs/extension) installed, every page gets a small object, `window.kannuki`. A site uses it to
+ask; the person answers in the extension's own window, which names the site. Try all of it on the
+[live example](/connect).
+
+<Flow
+  caption="The site never holds a key. It gets an address after Connect, and one answer per request after that."
+  steps={[
+    { where: 'device', title: 'The site asks', line: 'window.kannuki.request({ method, params }) from the page.' },
+    { where: 'device', title: 'The extension checks', line: 'It knows which site is asking from Chrome, not from the page.' },
+    { where: 'device', title: 'You decide', line: 'Its own window shows the site and exactly what is asked. Closing it declines.' },
+    { where: 'chain', title: 'QoreChain, for a payment', line: 'Signed with both keys and checked like any other transaction.' },
+  ]}
+/>
+
+<Shot name="connect-approve" alt="The extension's three approval windows: connect, sign a message, send a payment" caption="What the person sees for each request: the site's address, exactly what is asked, and two buttons. An account that isn't protected yet can't be asked to pay." />
+
+## Find it
+
+```ts
+const kannuki = window.kannuki // { isKannuki: true, version: '1', request() }
+// It can appear a moment after the page starts:
+window.addEventListener('kannuki#initialized', () => { /* window.kannuki is there now */ })
+```
+
+## Requests
+
+| Method | Asks the person? | Returns |
+|---|---|---|
+| `kannuki_connect` | Yes, once per site | `{ name, qor1, evm, pqcPublicKey, network }` |
+| `kannuki_accounts` | No | The same object if this site is connected, otherwise `null` |
+| `kannuki_signMessage` `{ message }` | Yes, every time | `{ signed, signature, pqcSignature, publicKey, pqcPublicKey }` |
+| `kannuki_send` `{ to, amount, memo? }` | Yes, every time | `{ status: 'included' \| 'unknown', hash }` or `{ status: 'refused', reason }` |
+| `kannuki_disconnect` | No | `true` |
+
+```ts
+const account = await kannuki.request({ method: 'kannuki_connect' })
+
+const signed = await kannuki.request({
+  method: 'kannuki_signMessage',
+  params: { message: 'Sign in to example.org' },
+})
+
+const paid = await kannuki.request({
+  method: 'kannuki_send',
+  params: { to: 'qor1…', amount: '0.01', memo: 'Order 42' }, // amount in QOR
+})
+```
+
+A declined request rejects with `{ code: 4001 }`; a request from a site that isn't connected rejects with
+`{ code: 4100 }`; an unknown method with `{ code: 4200 }`; no wallet yet with `{ code: 4900 }`.
+
+## Sign in with both keys
+
+`kannuki_signMessage` signs this exact text, returned as `signed`:
+
+```text
+Kannuki signed message
+Site: https://example.org
+
+Sign in to example.org
+```
+
+The heading and the site's own address are part of what's signed, so a signature made for one site fails on another,
+and it can never be a transaction. Two signatures come back over the same bytes:
+
+- `signature`: key one, secp256k1 over `sha256(signed)`, compact hex.
+- `pqcSignature`: key two, ML-DSA-87 over `signed`, hex.
+
+Check both, then check that `pqcPublicKey` is the key QoreChain has registered for the account
+(`GET /qorechain/pqc/v1/account/{qor1}`). A phished seed phrase can produce the first signature, never the second.
+
+```ts
+import { secp256k1 } from '@noble/curves/secp256k1'
+import { sha256 } from '@noble/hashes/sha2'
+import { hexToBytes, utf8ToBytes } from '@noble/hashes/utils'
+import { pqcVerify } from '@qorechain/sdk'
+
+const bytes = utf8ToBytes(signed.signed)
+const one = secp256k1.verify(hexToBytes(signed.signature), sha256(bytes), hexToBytes(signed.publicKey.slice(2)))
+const two = pqcVerify(hexToBytes(signed.pqcPublicKey), bytes, hexToBytes(signed.pqcSignature))
+```
+
+Kannuki's own check is [`sign.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/web/src/lib/connect/sign.ts).
+
+<Shot name="connect-site" alt="The live example after a sign-in: both signatures verified on the page" caption="The live example checks both signatures in the page, then asks QoreChain whether the second key is the registered one." />
+
+## Payments
+
+`kannuki_send` asks for a QOR transfer on the network the wallet is on. The extension shows the amount, the recipient,
+the fee and the network, and signs it with both keys like any other Kannuki transaction. An account whose second key
+isn't registered yet can't be asked to pay: the window says so.
+
+## What isn't here
+
+There is no `eth_sendTransaction`: Kannuki never opens an EVM window for a transfer, so it doesn't pose as an EVM
+wallet. Arbitrary transactions (swaps, staking) from sites aren't offered yet; today a site can ask for a QOR payment.

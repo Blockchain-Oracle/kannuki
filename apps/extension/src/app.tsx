@@ -9,6 +9,7 @@ import { Home } from '@/features/home/home'
 import { Security } from '@/features/security/security'
 import { StartFlow } from '@/features/start/start-flow'
 import { usePathname, useSearchParams } from '../shims/next-navigation'
+import { ApproveRequest } from './approve'
 import { openInTab, type Surface, surface } from './routes'
 
 /** Making a wallet creates a passkey, and Chrome only does that reliably in a real tab. */
@@ -88,6 +89,14 @@ function Place({ on }: { on: Surface }) {
 
 export function App() {
   const on = surface()
+  // A site's request opens its own small window: only the question, nothing else of the wallet.
+  if (on === 'approve') {
+    return (
+      <Providers>
+        <ApproveRequest />
+      </Providers>
+    )
+  }
   return (
     <Providers>
       <div className="flex min-h-0 flex-1 flex-col">

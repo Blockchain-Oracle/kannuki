@@ -14,7 +14,7 @@ export function goTo(url: string, replace = false) {
   else window.location.hash = url
 }
 
-export type Surface = 'popup' | 'sidepanel' | 'tab'
+export type Surface = 'popup' | 'sidepanel' | 'tab' | 'approve'
 export const surface = (): Surface =>
   (document.documentElement.dataset.surface as Surface | undefined) ?? 'tab'
 

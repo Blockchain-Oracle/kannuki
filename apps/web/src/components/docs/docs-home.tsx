@@ -55,6 +55,7 @@ const PATHS: { Icon: LucideIcon; title: string; line: string; links: L[]; more?:
       ['How it works', '/docs/how-it-works'],
       ['Security model', '/docs/security-model'],
       ['Architecture', '/docs/developers/architecture'],
+      ['Connect a site', '/docs/developers/connect'],
       ['Contracts and audit', '/docs/developers/contracts'],
     ],
   },

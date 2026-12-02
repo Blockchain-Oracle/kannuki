@@ -78,8 +78,13 @@ Then **Load unpacked** on `apps/extension/.output/chrome-mv3`.
   backup code are the way back either way.
 - **Scanning a QR opens a full tab**, because the camera can only ask for permission there. Talking to Ask Kannuki
   needs the full tab for the same reason.
-- **What it can reach:** `kannuki.xyz` (price, starter funds, the allowance relay, phone pairing) and QoreChain's public
-  endpoints. It has no access to the pages you visit and runs no script on them.
+- **Sites can ask it to connect and sign.** The extension adds one small object, `window.kannuki`, to the pages you
+  visit, so a site can ask for your address, a sign-in or a payment. You answer each request in the extension's own
+  window, which names the site. Chrome describes this permission at install as access to the sites you visit; the
+  script reads nothing from them. Try it on the [live example](/connect); the calls are in
+  [Connect a site](/docs/developers/connect).
+- **What it talks to:** `kannuki.xyz` (price, starter funds, the allowance relay, phone pairing) and QoreChain's public
+  endpoints.
 - **Its ID is fixed:** `iolbidpiiedlnbfamknagghaoclogjmk`, the same on every machine, so the wallet's storage and
   passkey claims don't depend on where the folder sits.
 

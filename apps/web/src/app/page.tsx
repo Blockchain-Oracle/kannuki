@@ -150,7 +150,15 @@ export default function Landing() {
               <p className="mt-2 text-[17px] text-muted-foreground">
                 A popup, the side panel or a full tab. Sites can ask it to connect and sign.
               </p>
-              <GetExtension solid className="mt-6" />
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <GetExtension solid />
+                <Link
+                  href={'/connect' as Route}
+                  className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-link"
+                >
+                  See a site use it <ArrowRight className="size-4" />
+                </Link>
+              </div>
             </div>
             <div className="relative mt-10 ml-auto h-[230px] w-full max-w-[460px] overflow-hidden rounded-t-[20px] border border-b-0 bg-surface">
               <div className="flex h-11 items-center gap-2 border-b px-4">
@@ -291,6 +299,9 @@ export default function Landing() {
           </Link>
           <Link href={'/docs/extension' as Route} className="hover:text-foreground">
             Extension
+          </Link>
+          <Link href={'/connect' as Route} className="hover:text-foreground">
+            For sites
           </Link>
           <Link href="/rob-me" className="hover:text-foreground">
             Try to rob it
