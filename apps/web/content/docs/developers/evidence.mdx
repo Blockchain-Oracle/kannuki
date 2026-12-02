@@ -87,7 +87,7 @@ while a third device opens the same pairing code. See [why the number](/docs/fea
 
 | What the run checked | Result or hash |
 |---|---|
-| Laptop: wallet made behind a passkey | `qor15qxrr9upm9yl9yvjqpasqnrw6806he6x5smx9s` |
+| Laptop: wallet made behind a passkey | `qor1ulplfagu58yll323s7jcyqx9pd4q5e3ud5lh8n` |
 | Laptop: second key registered on QoreChain | observed |
 | Laptop: backup read back and saved | observed |
 | The pairing code on screen carries the link | `read by decoding the QR picture` |
@@ -96,13 +96,14 @@ while a third device opens the same pairing code. See [why the number](/docs/fea
 | “My phone shows a different number” throws the code away; nothing was sent | observed |
 | The laptop offers the phone’s number among three choices | observed |
 | Picking another number sends nothing and throws the code away | observed |
-| Paired: key two moved to the phone and locked there | observed |
+| Paired: the second key moved to the phone and locked there | observed |
 | The relay held the exchange and the sealed messages | `hello hello-ack reveal sealed sealed` |
 | With the code’s key, nothing after the exchange opens: the second key was never readable | `2 sealed message(s)` |
 | The key both devices keep is the exchanged one, not the code’s | observed |
-| A payment prepared on the laptop, read and approved on the phone: included | `20EBD1E34BFF2F76FD5890489A301E7E2A8708952C59214FF372F124D3D0555E` |
-| Key two moved back: the laptop checked it against the wallet before the phone forgot it | observed |
-| After the move back, the laptop signs with both keys again: included | `560BE15994FCF5808783700F76A2E7B9AE49542D99AB42B20FF7676D5932AA87` |
+| The phone shows the amount, the fee and the WHOLE address it pays | observed |
+| A payment prepared on the laptop, read and approved on the phone: included | `FABABFCF5B161458FD0016C7FEC0E6B010C0648AC051F8773464354E24E45BF6` |
+| The second key moved back: the laptop checked it against the wallet before the phone forgot it | observed |
+| After the move back, the laptop signs with both keys again: included | `44BA050E9108B2E4C6847A75870BD3DCE0E56D3C7DF776DD8BDF005B4E38EEF1` |
 
 ### A small wallet, after the relayer learned to check signatures
 

@@ -372,7 +372,7 @@ Passkey PRF output → HKDF → AES-GCM, with the lock's metadata as associated 
 <details>
 <summary><b>Signing across two devices</b></summary>
 
-[`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts) builds `B0` and `authInfo` with the SDK's own encoder, the phone signs `hybridSignBytes(version, chainId, B0, authInfo)`, and this device attaches the `PQCHybridSignature` extension and signs the final body classically. Checked against the chain's simulate before shipping. The relay ([`api/pair`](apps/web/src/app/api/pair/[channel]/route.ts)) carries AES-GCM ciphertext only. Pairing ([`channel.ts`](apps/web/src/lib/pair/channel.ts)) never trusts the code on screen: the phone commits to a fresh P-256 key (a SHA-256 of it), the laptop answers with a fresh key for that hello, the phone reveals, and both derive the session key (ECDH, then HKDF-SHA-256 salted with the code's key) and a six-digit number from the code's key and both public keys. The laptop asks which of three numbers the phone shows ([`phone-sheet.tsx`](apps/web/src/features/security/phone-sheet.tsx), [`pair-code.tsx`](apps/web/src/components/wallet/pair-code.tsx)); a wrong pick throws the code away, and a code answers five hellos at most. The second key's backup code crosses under the session key, both devices keep that key, and moving the key back is checked against every account's stored public key before the phone forgets it.
+[`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts) builds `B0` and `authInfo` with the SDK's own encoder, the phone signs `hybridSignBytes(version, chainId, B0, authInfo)`, and this device attaches the `PQCHybridSignature` extension and signs the final body classically. The phone shows the sentence, the fee and every address the transaction pays or authorises, whole, from the bytes themselves ([`describe.ts`](apps/web/src/lib/chain/describe.ts)). Checked against the chain's simulate before shipping. The relay ([`api/pair`](apps/web/src/app/api/pair/[channel]/route.ts)) carries AES-GCM ciphertext only. Pairing ([`channel.ts`](apps/web/src/lib/pair/channel.ts)) never trusts the code on screen: the phone commits to a fresh P-256 key (a SHA-256 of it), the laptop answers with a fresh key for that hello, the phone reveals, and both derive the session key (ECDH, then HKDF-SHA-256 salted with the code's key) and a six-digit number from the code's key and both public keys. The laptop asks which of three numbers the phone shows ([`phone-sheet.tsx`](apps/web/src/features/security/phone-sheet.tsx), [`pair-code.tsx`](apps/web/src/components/wallet/pair-code.tsx)); a wrong pick throws the code away, and a code answers five hellos at most. The second key's backup code crosses under the session key, both devices keep that key, and moving the key back is checked against every account's stored public key before the phone forgets it.
 
 </details>
 
@@ -455,11 +455,11 @@ Then the same account was attacked with its 12 words alone (send 1 QOR): **refus
 </details>
 
 <details>
-<summary><b>Phone approval: two devices pair on the live site while a third opens the same code</b> (16)</summary>
+<summary><b>Phone approval: two devices pair on the live site while a third opens the same code</b> (17)</summary>
 
 | What the run checked | Result or transaction |
 |---|---|
-| Laptop: wallet made behind a passkey | `qor15qxrr9upm9yl9yvjqpasqnrw6806he6x5smx9s` |
+| Laptop: wallet made behind a passkey | `qor1ulplfagu58yll323s7jcyqx9pd4q5e3ud5lh8n` |
 | Laptop: second key registered on QoreChain | observed |
 | Laptop: backup read back and saved | observed |
 | The pairing code on screen carries the link | `read by decoding the QR picture` |
@@ -468,13 +468,14 @@ Then the same account was attacked with its 12 words alone (send 1 QOR): **refus
 | “My phone shows a different number” throws the code away; nothing was sent | observed |
 | The laptop offers the phone’s number among three choices | observed |
 | Picking another number sends nothing and throws the code away | observed |
-| Paired: key two moved to the phone and locked there | observed |
+| Paired: the second key moved to the phone and locked there | observed |
 | The relay held the exchange and the sealed messages | `hello hello-ack reveal sealed sealed` |
 | With the code’s key, nothing after the exchange opens: the second key was never readable | `2 sealed message(s)` |
 | The key both devices keep is the exchanged one, not the code’s | observed |
-| A payment prepared on the laptop, read and approved on the phone: included | [`20EBD1E3…D0555E`](https://explore.qore.network/tx/20EBD1E34BFF2F76FD5890489A301E7E2A8708952C59214FF372F124D3D0555E?network=testnet) |
-| Key two moved back: the laptop checked it against the wallet before the phone forgot it | observed |
-| After the move back, the laptop signs with both keys again: included | [`560BE159…32AA87`](https://explore.qore.network/tx/560BE15994FCF5808783700F76A2E7B9AE49542D99AB42B20FF7676D5932AA87?network=testnet) |
+| The phone shows the amount, the fee and the WHOLE address it pays | observed |
+| A payment prepared on the laptop, read and approved on the phone: included | [`FABABFCF…E45BF6`](https://explore.qore.network/tx/FABABFCF5B161458FD0016C7FEC0E6B010C0648AC051F8773464354E24E45BF6?network=testnet) |
+| The second key moved back: the laptop checked it against the wallet before the phone forgot it | observed |
+| After the move back, the laptop signs with both keys again: included | [`44BA050E…38EEF1`](https://explore.qore.network/tx/44BA050E9108B2E4C6847A75870BD3DCE0E56D3C7DF776DD8BDF005B4E38EEF1?network=testnet) |
 
 </details>
 
