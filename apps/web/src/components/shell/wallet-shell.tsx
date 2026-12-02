@@ -87,7 +87,7 @@ function Frame({ children }: { children: ReactNode }) {
     // Desktop: indigo frame, sidebar, a main card with its top bar, and flows in a panel on the right.
     const panel = sheets.name !== null && !DESKTOP_MODAL.has(sheets.name)
     return (
-      <div className="flex h-dvh gap-4 bg-frame bg-[radial-gradient(1200px_600px_at_0%_0%,#1f2580_0%,transparent_60%)] p-4">
+      <div className="flex h-dvh gap-4 bg-frame bg-[image:var(--frame-glow)] p-4">
         <Sidebar qor1={account.qor1} protectedNow={protection.data === 'protected'} unseen={notices.unseen} />
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-background">
           {lookBanner}

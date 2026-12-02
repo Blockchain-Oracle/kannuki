@@ -3,9 +3,8 @@
 import NumberFlow from '@number-flow/react'
 import { useQuery } from '@tanstack/react-query'
 
-/** Live count of attempts on the public wallet (every one refused by QoreChain). */
-export function LiveCounter() {
-  const q = useQuery({
+function useRobStats() {
+  return useQuery({
     queryKey: ['rob-stats'],
     queryFn: async () =>
       (await fetch('/api/rob').then((r) => r.json())) as {
@@ -14,10 +13,27 @@ export function LiveCounter() {
       },
     refetchInterval: 10_000,
   })
+}
+
+/** Live count of attempts on the public wallet (every one refused by QoreChain), as one line. */
+export function LiveCounter() {
+  const q = useRobStats()
   return (
-    <span className="inline-flex items-baseline gap-2">
-      <NumberFlow value={q.data?.stats?.total ?? 0} className="font-display text-3xl text-error" />
-      <span className="text-sm text-muted-foreground">attempts on our public wallet, all refused</span>
+    <span className="inline-flex items-center gap-2.5 text-[15px] text-muted-foreground">
+      <span className="relative flex size-2.5">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-error opacity-60" />
+        <span className="relative inline-flex size-2.5 rounded-full bg-error" />
+      </span>
+      <span>
+        <NumberFlow value={q.data?.stats?.total ?? 0} className="font-semibold text-foreground tabular" />{' '}
+        robbery attempts on our public wallet. All refused.
+      </span>
     </span>
   )
+}
+
+/** The same count as a headline number. */
+export function RefusedNumber({ className }: { className?: string }) {
+  const q = useRobStats()
+  return <NumberFlow value={q.data?.stats?.total ?? 0} className={className} />
 }

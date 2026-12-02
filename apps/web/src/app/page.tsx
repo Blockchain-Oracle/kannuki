@@ -1,238 +1,284 @@
-import {
-  ArrowLeftRight,
-  ArrowRight,
-  ExternalLink,
-  MessageCircle,
-  PiggyBank,
-  RefreshCcw,
-  ScanLine,
-  Smartphone,
-  Sprout,
-  Wallet,
-} from 'lucide-react'
+import { ArrowRight, ExternalLink } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/gate-mark'
-import { LiveCounter } from '@/components/landing/live-counter'
-import { RefusalStage } from '@/components/landing/refusal-stage'
+import { AskStage } from '@/components/landing/ask-stage'
+import { Faq } from '@/components/landing/faq'
+import { FeatureCards } from '@/components/landing/feature-cards'
+import { HeroStack } from '@/components/landing/hero-stack'
+import { LandingNav } from '@/components/landing/landing-nav'
+import { LiveCounter, RefusedNumber } from '@/components/landing/live-counter'
+import { ThemeToggle } from '@/components/landing/theme-toggle'
+import { TwoKeys } from '@/components/landing/two-keys'
+import { Qr } from '@/components/wallet/qr'
 import { NETWORKS } from '@/lib/chain/network'
 
-/** Real testnet transactions from Kannuki's own checks (context: probes). */
-const PROOF = {
-  registered: '2D704E59F6846C5B952AB6A82A247916D99EEE9D7A4CAA212E2CBD63A5061417',
-  sent: 'F6C56207C1FDA262BBFD5213079BDCFB16F4CDA5097A095038AE7DF467913FD6',
-}
+const REPO = 'https://github.com/Blockchain-Oracle/kannuki'
+/** The account's first transaction: key two registered with proof of possession (testnet, from Kannuki's checks). */
+const REGISTERED_TX = '2D704E59F6846C5B952AB6A82A247916D99EEE9D7A4CAA212E2CBD63A5061417'
 
-const FEATURES = [
-  {
-    Icon: ArrowLeftRight,
-    title: 'Send, receive, swap',
-    body: 'Contacts, @handles, QR, QoreChain’s own pools.',
-    href: '/docs/features/send-and-receive' as Route,
-  },
-  {
-    Icon: ScanLine,
-    title: 'Scan to pay',
-    body: 'Pay a request in a token you don’t hold, with QOR.',
-    href: '/docs/features/swap-and-scan' as Route,
-  },
-  {
-    Icon: Sprout,
-    title: 'Stake',
-    body: 'Validators and staking-tier locks for a bonus.',
-    href: '/docs/features/earn' as Route,
-  },
-  {
-    Icon: PiggyBank,
-    title: 'Savings vault',
-    body: 'Withdrawals checked by pqcVerify on chain.',
-    href: '/docs/features/earn' as Route,
-  },
-  {
-    Icon: Wallet,
-    title: 'Daily allowance',
-    body: 'Small payments without Face ID; the chain holds the limit.',
-    href: '/docs/features/allowance' as Route,
-  },
-  {
-    Icon: Smartphone,
-    title: 'Phone approval',
-    body: 'Keep key two on your phone; approve there.',
-    href: '/docs/features/phone-approval' as Route,
-  },
-  {
-    Icon: RefreshCcw,
-    title: 'Change lock',
-    body: 'A new second key for every account, any time.',
-    href: '/docs/features/change-lock' as Route,
-  },
-  {
-    Icon: MessageCircle,
-    title: 'Ask Kannuki',
-    body: 'Type or say it, in four languages. You approve.',
-    href: '/docs/features/ask-kannuki' as Route,
-  },
-]
+const H2 = 'text-[36px] leading-[1.05] font-medium tracking-[-0.04em] sm:text-[52px]'
+const EYEBROW = 'text-[13px] font-semibold tracking-[0.2em] text-link uppercase'
+const LEAD = 'mt-5 text-[19px] leading-relaxed text-muted-foreground'
+const WRAP = 'mx-auto w-full max-w-[1280px] px-5 sm:px-8'
+const PILL =
+  'inline-flex h-14 items-center gap-2 rounded-full px-7 text-[17px] font-semibold transition-transform active:scale-[0.98]'
+const CARD = 'relative overflow-hidden rounded-[36px] bg-background p-8 sm:p-10'
+
+function Glow({ className }: { className: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-60 blur-2xl ${className}`}
+    />
+  )
+}
 
 export default function Landing() {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5">
-        <Logo />
-        <nav className="flex items-center gap-1 sm:gap-2">
-          <Link
-            href={'/demo' as Route}
-            className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-          >
-            Demo
-          </Link>
-          <Link
-            href={'/docs' as Route}
-            className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-          >
-            Docs
-          </Link>
-          <a
-            href="https://github.com/Blockchain-Oracle/kannuki"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground sm:inline"
-          >
-            GitHub
-          </a>
-          <Link
-            href="/app"
-            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
-            Open wallet
-          </Link>
-        </nav>
-      </header>
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5">
-        <section className="grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[1fr_420px]">
+    <div className="relative isolate flex flex-1 flex-col overflow-x-clip bg-frame">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] bg-[image:var(--frame-glow)]"
+      />
+      <div className="relative">
+        <LandingNav />
+      </div>
+      <main className="flex-1">
+        <section
+          className={`${WRAP} grid items-center gap-14 pt-8 pb-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6 lg:pt-14 lg:pb-20 xl:grid-cols-[560px_minmax(0,1fr)]`}
+        >
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted-foreground">
-              {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
-              <img src="/tokens/qor.png" alt="" width={16} height={16} className="size-4 rounded-full" />{' '}
-              Built on QoreChain
-            </p>
-            <h1 className="mt-6 max-w-3xl font-display text-[56px] leading-[0.95] sm:text-[88px]">
+            <h1 className="text-[48px] leading-[1.02] font-medium tracking-[-0.045em] sm:text-[64px] lg:text-[60px] xl:text-[76px]">
               Your 12 words can leak. Your coins stay.
             </h1>
-            <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-              Your second key lives behind your Face ID, not in your 12 words. Phish the words and QoreChain
-              still says no.
+            <p className="mt-6 max-w-md text-[20px] leading-snug text-muted-foreground">
+              A QoreChain wallet with a second key behind your Face ID. Phish the words and the chain still
+              says no.
             </p>
-            <div className="mt-6">
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="/app" className={`${PILL} bg-primary text-primary-foreground`}>
+                Open wallet <ArrowRight className="size-5" />
+              </Link>
+              <Link href="/rob-me" className={`${PILL} border bg-background hover:bg-surface`}>
+                Try to rob it
+              </Link>
+            </div>
+            <div className="mt-8">
               <LiveCounter />
             </div>
-            <div className="mt-8 flex flex-wrap gap-3">
+          </div>
+          <div className="lg:origin-top-left lg:scale-[0.8] xl:scale-100">
+            <HeroStack />
+          </div>
+        </section>
+
+        <FeatureCards />
+
+        <section
+          className={`${WRAP} grid items-center gap-14 py-16 lg:grid-cols-[minmax(0,460px)_1fr] lg:gap-24 lg:py-24`}
+        >
+          <div>
+            <p className={EYEBROW}>Two keys</p>
+            <h2 className={`mt-4 ${H2}`}>Phish the words. Get nothing.</h2>
+            <p className={LEAD}>
+              QoreChain asks for two signatures on every transaction. Most wallets make both from your 12
+              words, so a leaked phrase takes everything. Kannuki makes the second key at random on your
+              device and seals it behind your Face ID or fingerprint.
+            </p>
+            <Link
+              href={'/docs/how-it-works' as Route}
+              className="mt-6 inline-flex items-center gap-1.5 font-semibold text-link"
+            >
+              How it works <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <TwoKeys />
+        </section>
+
+        <section className={`${WRAP} grid gap-5 py-10 md:grid-cols-2`}>
+          <div className={CARD}>
+            <Glow className="-right-24 -bottom-32 size-[420px]" />
+            <div className="relative flex items-start justify-between gap-6">
+              <div>
+                <h3 className="text-[30px] leading-tight font-medium tracking-[-0.03em]">
+                  Take Kannuki with you
+                </h3>
+                <p className="mt-3 max-w-xs text-[17px] text-muted-foreground">
+                  It runs in Safari and Chrome on your phone. Add it to your Home Screen and it opens like an
+                  app.
+                </p>
+                <Link
+                  href="/app"
+                  className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
+                >
+                  Open on this device
+                </Link>
+              </div>
+              <div className="hidden shrink-0 sm:block [&>div]:rounded-[28px]">
+                <Qr value="https://kannuki.xyz/app" size={132} label="Open Kannuki on your phone" />
+                <p className="mt-2 text-center text-xs text-muted-foreground">Scan with your phone</p>
+              </div>
+            </div>
+          </div>
+          <div className={CARD}>
+            <Glow className="-right-24 -bottom-32 size-[420px]" />
+            <div className="relative">
+              <h3 className="text-[30px] leading-tight font-medium tracking-[-0.03em]">
+                Two devices, if you want
+              </h3>
+              <p className="mt-3 max-w-sm text-[17px] text-muted-foreground">
+                Move the second key to your phone. Your laptop prepares the payment; your phone shows it and
+                approves with Face ID.
+              </p>
               <Link
-                href="/app"
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground"
+                href={'/docs/features/phone-approval' as Route}
+                className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
               >
-                Open wallet <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                href="/rob-me"
-                className="inline-flex h-12 items-center rounded-full bg-surface px-6 font-semibold hover:bg-surface-2"
-              >
-                Try to rob me
+                How phone approval works
               </Link>
             </div>
           </div>
-          <RefusalStage />
         </section>
-        <section className="grid gap-3 pb-6 sm:grid-cols-2">
-          <div className="rounded-3xl bg-surface p-6">
-            <p className="text-sm text-muted-foreground">Key one</p>
-            <p className="mt-1 text-2xl font-semibold">Your 12 words</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              The classical key. The thing scammers phish. On its own, it gets nothing past QoreChain.
+
+        <section
+          className={`${WRAP} grid items-center gap-14 py-16 lg:grid-cols-[1fr_minmax(0,460px)] lg:gap-24 lg:py-24`}
+        >
+          <div className="order-2 lg:order-1">
+            <AskStage />
+          </div>
+          <div className="order-1 lg:order-2">
+            <p className={EYEBROW}>Ask Kannuki</p>
+            <h2 className={`mt-4 ${H2}`}>Say it. It fills the screen. You approve.</h2>
+            <p className={LEAD}>
+              Type or speak in English, French, Turkish or Pidgin. Kannuki opens the right screen with
+              everything filled in. It never signs for you.
             </p>
+            <Link
+              href={'/docs/features/ask-kannuki' as Route}
+              className="mt-6 inline-flex items-center gap-1.5 font-semibold text-link"
+            >
+              How Ask Kannuki works <ArrowRight className="size-4" />
+            </Link>
           </div>
-          <div className="rounded-3xl bg-surface p-6">
-            <p className="text-sm text-muted-foreground">Key two</p>
-            <p className="mt-1 text-2xl font-semibold text-success">Behind your Face ID</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              A post-quantum ML-DSA-87 key made on your device, never from the words, registered on chain
-              first. QoreChain checks both on every transaction.
+        </section>
+
+        <section className={`${WRAP} grid gap-5 py-10 md:grid-cols-3`}>
+          <Link
+            href="/rob-me"
+            className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
+          >
+            <RefusedNumber className="text-[88px] leading-none font-semibold tracking-[-0.05em] tabular" />
+            <p className={`mt-1 ${EYEBROW}`}>Robberies refused</p>
+            <p className="mt-10 text-[21px] font-medium tracking-tight">The words are public</p>
+            <p className="mt-2 text-[17px] text-muted-foreground">
+              Every attempt was signed with the wallet’s real 12 words. QoreChain refused each one.
             </p>
-          </div>
-        </section>
-        <section className="py-14">
-          <h2 className="text-[28px] font-semibold">A whole wallet around it</h2>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map((f) => (
-              <Link
-                key={f.title}
-                href={f.href}
-                className="rounded-3xl bg-surface p-5 transition-colors hover:bg-surface-2"
-              >
-                <f.Icon className="size-5 text-link" />
-                <p className="mt-3 font-semibold">{f.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{f.body}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section className="grid gap-3 pb-20 sm:grid-cols-3">
-          <Link href="/rob-me" className="rounded-3xl bg-surface p-6 transition-colors hover:bg-surface-2">
-            <p className="text-sm text-muted-foreground">Someone has your 12 words</p>
-            <p className="mt-2 font-display text-3xl text-error">Refused</p>
-            <p className="mt-2 text-sm text-muted-foreground">The chain turns it down. Nothing moves.</p>
-            <p className="mt-2 text-xs font-semibold text-link">Try it on our public wallet →</p>
           </Link>
           <a
-            href={NETWORKS.testnet.explorerTx(PROOF.registered)}
+            href={NETWORKS.testnet.explorerTx(REGISTERED_TX)}
             target="_blank"
             rel="noreferrer"
-            className="rounded-3xl bg-surface p-6 transition-colors hover:bg-hover"
+            className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
           >
-            <p className="text-sm text-muted-foreground">Your second key, registered</p>
-            <p className="mt-2 font-display text-3xl text-success">Protected</p>
-            <p className="mt-2 inline-flex items-center gap-1 font-mono text-xs text-link">
-              {PROOF.registered.slice(0, 10)}… <ExternalLink className="size-3" />
+            <p className="text-[88px] leading-none font-semibold tracking-[-0.05em]">2</p>
+            <p className={`mt-1 ${EYEBROW}`}>Signatures, every time</p>
+            <p className="mt-10 text-[21px] font-medium tracking-tight">Checked by the chain</p>
+            <p className="mt-2 text-[17px] text-muted-foreground">
+              A classical signature and an ML-DSA-87 one. The second key is registered on chain first.
+            </p>
+            <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-link">
+              See a registration <ExternalLink className="size-3.5" />
             </p>
           </a>
           <a
-            href={NETWORKS.testnet.explorerTx(PROOF.sent)}
+            href={`${REPO}/blob/main/docs/AUDIT.md`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-3xl bg-surface p-6 transition-colors hover:bg-hover"
+            className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
           >
-            <p className="text-sm text-muted-foreground">You pay with Face ID</p>
-            <p className="mt-2 font-display text-3xl">Both keys</p>
-            <p className="mt-2 inline-flex items-center gap-1 font-mono text-xs text-link">
-              {PROOF.sent.slice(0, 10)}… <ExternalLink className="size-3" />
+            {/* biome-ignore lint/performance/noImgElement: local logo */}
+            <img src="/tokens/qor.png" alt="" width={88} height={88} className="size-[88px] rounded-full" />
+            <p className={`mt-1 pt-0.5 ${EYEBROW}`}>Built on QoreChain</p>
+            <p className="mt-10 text-[21px] font-medium tracking-tight">Open source, audited twice</p>
+            <p className="mt-2 text-[17px] text-muted-foreground">
+              MIT licence. The savings vault went through QoreChain’s own QCAI audit in two stages.
+            </p>
+            <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-link">
+              Read the audit <ExternalLink className="size-3.5" />
             </p>
           </a>
         </section>
+
+        <section
+          className={`${WRAP} grid gap-10 py-16 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-24 lg:py-24`}
+        >
+          <div>
+            <h2 className={H2}>Questions people ask</h2>
+            <Link
+              href={'/docs/faq' as Route}
+              className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
+            >
+              More answers <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <Faq />
+        </section>
+
+        <section className={`${WRAP} pb-20`}>
+          <div className={`${CARD} text-center sm:p-16`}>
+            <Glow className="-bottom-40 left-1/2 size-[640px] -translate-x-1/2" />
+            <div className="relative">
+              <h2 className={`mx-auto max-w-2xl ${H2}`}>One Face ID. About ten seconds.</h2>
+              <p className="mx-auto mt-4 max-w-md text-[19px] text-muted-foreground">
+                Make a wallet on QoreChain testnet. Then try to rob it yourself.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <Link href="/app" className={`${PILL} bg-primary text-primary-foreground`}>
+                  Open wallet <ArrowRight className="size-5" />
+                </Link>
+                <Link href={'/demo' as Route} className={`${PILL} border bg-background hover:bg-surface`}>
+                  Watch the demo
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
-      <footer className="border-t">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-2">
-            {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
-            <img src="/tokens/qor.png" alt="" width={16} height={16} className="size-4 rounded-full" /> Built
-            on QoreChain · MIT
-          </span>
-          <span className="flex gap-4">
+
+      <footer className={`${WRAP} pb-10`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-t pt-8">
+          <Logo />
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-muted-foreground"
+          >
+            <Link href="/app" className="hover:text-foreground">
+              Wallet
+            </Link>
+            <Link href="/rob-me" className="hover:text-foreground">
+              Try to rob it
+            </Link>
+            <Link href={'/demo' as Route} className="hover:text-foreground">
+              Demo
+            </Link>
             <Link href={'/docs' as Route} className="hover:text-foreground">
               Docs
             </Link>
-            <Link href="/rob-me" className="hover:text-foreground">
-              Try to rob me
+            <Link href={'/docs/judges' as Route} className="hover:text-foreground">
+              For judges
             </Link>
-            <a
-              href="https://github.com/Blockchain-Oracle/kannuki"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-foreground"
-            >
+            <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-foreground">
               GitHub
             </a>
-          </span>
+          </nav>
+          <ThemeToggle />
         </div>
+        <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+          {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
+          <img src="/tokens/qor.png" alt="" width={16} height={16} className="size-4 rounded-full" />
+          Built on QoreChain · MIT licence
+        </p>
       </footer>
     </div>
   )

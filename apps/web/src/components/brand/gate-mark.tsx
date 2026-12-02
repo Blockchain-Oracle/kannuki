@@ -1,10 +1,10 @@
 /**
- * Kannuki's mark: a gate's two posts with the bar (閂) across them. The bar is the success colour: it is key two, the part a
+ * Kannuki's mark: a gate's two posts with the bar (閂) across them. The bar is the brand's lime: it is key two, the part a
  * stolen seed phrase doesn't have.
  */
 export function GateMark({
   className,
-  barClassName = 'fill-success',
+  barClassName = 'fill-brand',
 }: {
   className?: string
   barClassName?: string

@@ -8,8 +8,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Kannuki's colour tokens (shadcn variable names). Indigo and the bar: an indigo frame and sidebar, ink (dark) or
- * white (light) cards, and the lime bar as the one action colour. Selections are foreground pills, never lime.
+ * Kannuki's colour tokens (shadcn variable names). Neutral by default: white with a soft gradient (light), greys
+ * (dark), one action colour. Selections are foreground pills, never the action colour.
  */
 @theme inline {
   --color-background: var(--background);
@@ -47,11 +47,13 @@
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
   --color-on-success: var(--on-success);
+  --color-brand: var(--brand);
   --color-frame: var(--frame);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 14px;
@@ -61,89 +63,172 @@
   --radius-4xl: 28px;
 }
 
-/* Light theme: white cards on a pale indigo frame; the lime bar is the action colour in both themes. */
+/*
+ * Palettes. Each is a full token set for light and dark. The default (Graphite) is neutral: near-white with a soft
+ * blue glow in light, greys in dark, ink or white pills for actions (the lime stays on the mark). The others exist for the Colours picker
+ * (components/dev/palette-picker.tsx) while the palette is being chosen; `data-palette` on <html> selects one.
+ */
 :root {
-  --frame: #e9ecff;
-  --sidebar: #1a1f5c;
-  --sidebar-foreground: #ffffff;
-  --sidebar-muted: #b9bfff;
-  --sidebar-active: #0b0c14;
+  --brand: #b9f302;
+  --frame: #f5f5f6;
+  --frame-glow:
+    radial-gradient(1100px 620px at 88% -12%, #cfdaff 0%, transparent 62%),
+    radial-gradient(820px 520px at -6% 104%, #e6defd 0%, transparent 60%);
+  --card-glow: radial-gradient(520px 260px at 100% 0%, #cfdaff99, transparent 70%);
+  --glow: #a9b9ff;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0e1016;
+  --sidebar-muted: #6a6d7a;
+  --sidebar-active: #0e1016;
+  --sidebar-active-foreground: #ffffff;
   --background: #ffffff;
-  --foreground: #0e1022;
-  --surface: #f3f4fa;
-  --surface-2: #e8eaf5;
-  --hover: #1a1f5c14;
-  --faint: #a9adc6;
-  --card: #f3f4fa;
-  --card-foreground: #0e1022;
+  --foreground: #0e1016;
+  --surface: #f4f5f7;
+  --surface-2: #eaecef;
+  --hover: #0e101612;
+  --faint: #b3b6c0;
+  --card: #f4f5f7;
+  --card-foreground: #0e1016;
   --popover: #ffffff;
-  --popover-foreground: #0e1022;
-  --primary: #b9f302;
-  --primary-foreground: #0b0c14;
-  --secondary: #f3f4fa;
-  --secondary-foreground: #0e1022;
-  --muted: #f3f4fa;
-  --muted-foreground: #5c6080;
-  --accent: #e8eaf5;
-  --accent-foreground: #0e1022;
+  --popover-foreground: #0e1016;
+  --secondary: #f4f5f7;
+  --secondary-foreground: #0e1016;
+  --muted: #f4f5f7;
+  --muted-foreground: #5f6370;
+  --accent: #eaecef;
+  --accent-foreground: #0e1016;
   --destructive: #ca3542;
-  --border: #1a1f5c24;
-  --input: #1a1f5c24;
-  --ring: #3b46e0;
+  --border: #0e10161f;
+  --input: #0e10161f;
   --radius: 14px;
-  --link: #3b46e0;
-  --link-muted: #3b46e01a;
-  --success: #457a39;
-  --success-muted: #457a391a;
+  --success: #3f7d2c;
+  --success-muted: #3f7d2c1a;
   --on-success: #ffffff;
   --error: #ca3542;
   --error-muted: #ca35421a;
   --warning: #9a6300;
   --warning-muted: #9a63001a;
-  --overlay: #0a0c245c;
-  --sheet-shadow: 0 8px 30px rgb(10 12 36 / 0.14);
+  --overlay: #0e101652;
+  --sheet-shadow: 0 8px 30px rgb(14 16 22 / 0.12);
+  --primary: #0e1016;
+  --primary-foreground: #ffffff;
+  --ring: #2f4bff;
+  --link: #2f4bff;
+  --link-muted: #2f4bff1a;
 }
 
-/* Dark theme (default): ink cards on an indigo-night frame, the lime bar across it. */
 .dark {
-  --frame: #0a0c24;
-  --sidebar: #1a1f5c;
+  --frame: #0b0b0d;
+  --frame-glow: radial-gradient(1000px 560px at 88% -14%, #2b2f4a66 0%, transparent 62%);
+  --card-glow: radial-gradient(520px 260px at 100% 0%, #ffffff0d, transparent 70%);
+  --glow: #33386b;
+  --sidebar: #151518;
   --sidebar-foreground: #ffffff;
-  --sidebar-muted: #aab1f5;
-  --sidebar-active: #0b0c14;
-  --background: #0b0c14;
+  --sidebar-muted: #9a9aa5;
+  --sidebar-active: #2a2a31;
+  --sidebar-active-foreground: #ffffff;
+  --background: #111114;
   --foreground: #ffffff;
-  --surface: #151724;
-  --surface-2: #1e2133;
-  --hover: #8b99ff1f;
-  --faint: #6b6f8a;
-  --card: #151724;
+  --surface: #1a1a1f;
+  --surface-2: #24242b;
+  --hover: #ffffff14;
+  --faint: #6b6b76;
+  --card: #1a1a1f;
   --card-foreground: #ffffff;
-  --popover: #151724;
+  --popover: #1a1a1f;
   --popover-foreground: #ffffff;
-  --primary: #b9f302;
-  --primary-foreground: #0b0c14;
-  --secondary: #151724;
+  --secondary: #1a1a1f;
   --secondary-foreground: #ffffff;
-  --muted: #151724;
-  --muted-foreground: #a4a8bf;
-  --accent: #1e2133;
+  --muted: #1a1a1f;
+  --muted-foreground: #a1a1aa;
+  --accent: #24242b;
   --accent-foreground: #ffffff;
   --destructive: #ff7584;
-  --border: #8b99ff2e;
-  --input: #8b99ff2e;
-  --ring: #9aa5ff;
-  --link: #9aa5ff;
-  --link-muted: #9aa5ff26;
+  --border: #ffffff1f;
+  --input: #ffffff1f;
   --success: #b9f302;
   --success-muted: #b9f30226;
-  --on-success: #0b0c14;
+  --on-success: #0b0c0e;
   --error: #ff7584;
   --error-muted: #ff758426;
   --warning: #f0b034;
   --warning-muted: #f0b03426;
-  --overlay: #05061499;
+  --overlay: #000000a6;
   --sheet-shadow: none;
+  --primary: #ffffff;
+  --primary-foreground: #0b0c0e;
+  --ring: #9aa5ff;
+  --link: #9aa5ff;
+  --link-muted: #9aa5ff26;
+}
+
+/* Lime: the same neutrals; the brand's lime bar as the action colour. */
+html[data-palette="lime"] {
+  --primary: #b9f302;
+  --primary-foreground: #0e1016;
+}
+html[data-palette="lime"].dark {
+  --primary: #b9f302;
+  --primary-foreground: #0b0c0e;
+  --card-glow: radial-gradient(520px 260px at 100% 0%, #b9f30214, transparent 70%);
+}
+
+/* Cobalt: the same neutrals; a blue action. */
+html[data-palette="cobalt"] {
+  --primary: #1f4bff;
+  --primary-foreground: #ffffff;
+}
+html[data-palette="cobalt"].dark {
+  --primary: #4d7cff;
+  --primary-foreground: #ffffff;
+  --card-glow: radial-gradient(520px 260px at 100% 0%, #4d7cff26, transparent 70%);
+}
+
+/* Solar: near-black and warm white; a yellow action. */
+html[data-palette="solar"] {
+  --frame: #f6f5f0;
+  --frame-glow: radial-gradient(1100px 620px at 88% -12%, #fff0a8 0%, transparent 62%);
+  --card-glow: radial-gradient(520px 260px at 100% 0%, #fff0a8aa, transparent 70%);
+  --primary: #ffe838;
+  --primary-foreground: #111111;
+}
+html[data-palette="solar"].dark {
+  --frame: #060607;
+  --frame-glow: radial-gradient(1000px 560px at 88% -14%, #3a35101f 0%, transparent 62%);
+  --background: #0e0e0f;
+  --sidebar: #121213;
+  --surface: #18181a;
+  --surface-2: #222225;
+  --card: #18181a;
+  --popover: #18181a;
+  --primary: #ffef46;
+  --primary-foreground: #0b0b0c;
+  --card-glow: radial-gradient(520px 260px at 100% 0%, #ffef461a, transparent 70%);
+}
+
+/* Indigo: the first try (indigo frame and sidebar). Kept only for comparison in the picker. */
+html[data-palette="indigo"] {
+  --frame: #e9ecff;
+  --frame-glow: none;
+  --sidebar: #1a1f5c;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted: #b9bfff;
+  --sidebar-active: #0b0c14;
+  --sidebar-active-foreground: #ffffff;
+}
+html[data-palette="indigo"].dark {
+  --frame: #0a0c24;
+  --frame-glow: radial-gradient(1200px 600px at 0% 0%, #1f2580 0%, transparent 60%);
+  --sidebar: #1a1f5c;
+  --sidebar-muted: #aab1f5;
+  --sidebar-active: #0b0c14;
+  --background: #0b0c14;
+  --surface: #151724;
+  --surface-2: #1e2133;
+  --card: #151724;
+  --popover: #151724;
+  --border: #8b99ff2e;
+  --card-glow: radial-gradient(520px 260px at 100% 0%, #2b36a866, transparent 70%);
 }
 
 @layer base {

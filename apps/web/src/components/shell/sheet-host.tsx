@@ -219,7 +219,7 @@ export function SheetPanel() {
       />
       <aside
         aria-label={TITLES[name]}
-        className="absolute inset-y-0 right-0 z-30 flex w-[440px] max-w-full flex-col overflow-y-auto border-l bg-background shadow-2xl motion-safe:animate-in motion-safe:slide-in-from-right-8 motion-safe:duration-200"
+        className="absolute inset-y-0 right-0 z-30 flex w-[440px] max-w-full flex-col overflow-y-auto rounded-l-[28px] border-l bg-background shadow-2xl motion-safe:animate-in motion-safe:slide-in-from-right-8 motion-safe:duration-200"
       >
         <Content key={name} name={name} params={params} close={close} />
       </aside>

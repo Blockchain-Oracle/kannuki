@@ -81,7 +81,7 @@ export function Sidebar({
                 <Link
                   href={href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex h-11 items-center gap-3 rounded-full px-4 text-[15px] font-semibold transition-colors ${active ? 'bg-sidebar-active text-white' : 'text-sidebar-muted hover:bg-white/10 hover:text-white'}`}
+                  className={`flex h-11 items-center gap-3 rounded-full px-4 text-[15px] font-semibold transition-colors ${active ? 'bg-sidebar-active text-sidebar-active-foreground' : 'text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground'}`}
                 >
                   <Icon className="size-5" strokeWidth={active ? 2.3 : 1.9} />
                   {t(label)}
@@ -91,13 +91,13 @@ export function Sidebar({
           })}
         </ul>
       </nav>
-      <ul className="mt-6 space-y-0.5 border-t border-white/10 pt-4">
+      <ul className="mt-6 space-y-0.5 border-t border-sidebar-foreground/10 pt-4">
         {more.map(({ sheet, label, Icon, badge }) => (
           <li key={sheet}>
             <button
               type="button"
               onClick={() => sheets.open(sheet)}
-              className={`flex h-9 w-full items-center gap-3 rounded-full px-4 text-sm font-medium transition-colors ${sheets.name === sheet ? 'bg-white/15 text-white' : 'text-sidebar-muted hover:bg-white/10 hover:text-white'}`}
+              className={`flex h-9 w-full items-center gap-3 rounded-full px-4 text-sm font-medium transition-colors ${sheets.name === sheet ? 'bg-sidebar-foreground/15 text-sidebar-foreground' : 'text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground'}`}
             >
               <Icon className="size-4" />
               <span className="flex-1 text-left">{label}</span>
@@ -112,7 +112,7 @@ export function Sidebar({
         <li>
           <Link
             href={'/docs' as Route}
-            className="flex h-9 items-center gap-3 rounded-full px-4 text-sm font-medium text-sidebar-muted transition-colors hover:bg-white/10 hover:text-white"
+            className="flex h-9 items-center gap-3 rounded-full px-4 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground"
           >
             <BookOpen className="size-4" /> {t('menu.docs')}
           </Link>
@@ -121,7 +121,7 @@ export function Sidebar({
       <div className="mt-auto space-y-3 pt-6">
         <Link
           href="/rob-me"
-          className="block rounded-2xl bg-sidebar-active/60 p-3.5 transition-colors hover:bg-sidebar-active"
+          className="block rounded-2xl bg-sidebar-foreground/8 p-3.5 transition-colors hover:bg-sidebar-foreground/12"
         >
           <span className="flex items-center gap-2 text-xs font-semibold text-sidebar-muted">
             <ShieldX className="size-3.5 text-error" /> Public wallet
@@ -131,13 +131,13 @@ export function Sidebar({
               ? `${rob.data.stats.total} robbery attempts, all refused`
               : 'Its 12 words are public'}
           </span>
-          <span className="mt-0.5 block text-xs text-primary">Try to rob it →</span>
+          <span className="mt-0.5 block text-xs font-semibold text-link">Try to rob it →</span>
         </Link>
         <button
           type="button"
           onClick={() => sheets.open('receive')}
           title="Your address: copy it or show its QR"
-          className="flex h-10 w-full items-center gap-2 rounded-full bg-sidebar-active px-3 text-left"
+          className="flex h-10 w-full items-center gap-2 rounded-full bg-sidebar-foreground/8 px-3 text-left hover:bg-sidebar-foreground/12"
         >
           {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
           <img src="/tokens/qor.png" alt="" width={20} height={20} className="size-5 rounded-full bg-white" />

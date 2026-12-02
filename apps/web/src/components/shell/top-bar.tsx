@@ -50,7 +50,7 @@ export function TopBar({
           onClick={onAccounts}
           className="flex h-11 items-center gap-2.5 rounded-full border bg-surface pr-3 pl-1.5 transition-colors hover:bg-surface-2"
         >
-          <span className="grid size-8 place-items-center rounded-full bg-sidebar text-sm font-bold text-white">
+          <span className="grid size-8 place-items-center rounded-full bg-foreground text-sm font-bold text-background">
             {accountName.slice(0, 1).toUpperCase()}
           </span>
           <span className="text-left leading-tight">

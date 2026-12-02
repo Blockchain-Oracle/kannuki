@@ -93,7 +93,7 @@ export function Home() {
         )}
 
         {/* The balance and its four actions: one card on desktop. */}
-        <section className="space-y-5 lg:rounded-[28px] lg:bg-surface lg:bg-[radial-gradient(520px_260px_at_100%_0%,#2b36a866,transparent_70%)] lg:p-7">
+        <section className="space-y-5 lg:rounded-[28px] lg:bg-surface lg:bg-[image:var(--card-glow)] lg:p-7">
           {empty ? (
             <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:flex-row lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
               <FundArt className="h-[104px] w-auto shrink-0" />
@@ -262,7 +262,7 @@ export function Home() {
             <span className="text-xs text-muted-foreground">MEXC</span>
           </div>
           <p className="mt-1 font-display text-[30px] leading-none tabular">
-            {qorUsd !== null ? fiat.format(qorUsd) : '—'}
+            {fiat.price(qorUsd)}
             {changePct !== null && (
               <span className={`ml-2 text-sm font-medium ${changePct >= 0 ? 'text-success' : 'text-error'}`}>
                 {changePct >= 0 ? '+' : ''}
