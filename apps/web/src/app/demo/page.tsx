@@ -107,7 +107,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
                   href={p.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex h-12 items-center justify-center gap-2 rounded-full border bg-background px-5 font-semibold max-sm:flex-1"
+                  className="flex h-12 items-center justify-center gap-2 rounded-full border bg-background px-5 font-semibold whitespace-nowrap max-sm:flex-1 max-sm:px-3"
                 >
                   <BrandMark name={p.site} className="size-5" />
                   {p.label}
