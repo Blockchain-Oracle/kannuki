@@ -486,8 +486,7 @@ export function ConnectDemo() {
       go: contractCall,
       label: 'Approve 1 fUSD',
       title: 'Call a contract from EVM code',
-      blurb:
-        'Plain viem, unchanged: Kannuki carries the call on the native lane with both keys, so no EVM window opens.',
+      blurb: 'Plain viem, unchanged: the call goes out on the native lane with both keys, no EVM window.',
     },
     evm: {
       go: evmSignIn,
