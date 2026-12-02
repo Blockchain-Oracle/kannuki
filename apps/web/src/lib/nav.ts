@@ -43,7 +43,12 @@ interface ExtensionApi {
   windows: { getCurrent(): Promise<{ id?: number }> }
   sidePanel: { open(o: { windowId: number }): Promise<void> }
 }
-const ext = (): ExtensionApi | null => (globalThis as unknown as { chrome?: ExtensionApi }).chrome ?? null
+// Chrome gives ordinary web pages a `chrome` object too (without these APIs), so being in the extension is checked first.
+const ext = (): ExtensionApi | null => {
+  if (!inExtension()) return null
+  const api = (globalThis as unknown as { chrome?: Partial<ExtensionApi> }).chrome
+  return api?.tabs && api.runtime && api.windows && api.sidePanel ? (api as ExtensionApi) : null
+}
 
 /** Extension only: the same place, with its open flow, in a full tab (a new passkey, the camera and the microphone need one). */
 export function openFullTab(path: string = appPath() + appSearch()) {

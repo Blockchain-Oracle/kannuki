@@ -52,7 +52,7 @@ export function DemoPlayer({ steps }: { steps: Step[] }) {
       </div>
       <ol className="mt-8 grid gap-2 sm:grid-cols-2">
         {steps.map((s) => (
-          <li key={s.at} className="flex items-stretch gap-1 rounded-2xl bg-surface">
+          <li key={s.at} className="flex items-stretch gap-1 rounded-2xl bg-background">
             <button
               type="button"
               disabled={Boolean(DEMO_YOUTUBE_ID)}

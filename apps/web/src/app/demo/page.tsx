@@ -1,6 +1,6 @@
-import type { Metadata, Route } from 'next'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Logo } from '@/components/brand/gate-mark'
+import { LandingNav } from '@/components/landing/landing-nav'
 import { DemoPlayer } from './demo-player'
 
 export const metadata: Metadata = {
@@ -28,26 +28,18 @@ const STEPS: { at: string; what: string; href: string }[] = [
 
 export default function Page() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5">
-        <Logo />
-        <nav className="flex items-center gap-1 sm:gap-2">
-          <Link
-            href={'/docs' as Route}
-            className="rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-          >
-            Docs
-          </Link>
-          <Link
-            href="/app"
-            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
-            Open wallet
-          </Link>
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-16">
-        <h1 className="font-display text-[40px] leading-none sm:text-[56px]">Kannuki in 90 seconds</h1>
+    <div className="relative isolate flex min-h-dvh flex-col bg-frame">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[800px] bg-[image:var(--frame-glow)] [mask-image:linear-gradient(to_bottom,black_45%,transparent)]"
+      />
+      <div className="relative">
+        <LandingNav />
+      </div>
+      <main className="mx-auto w-full max-w-[1180px] flex-1 px-5 pt-6 pb-20 sm:px-8">
+        <h1 className="text-[40px] leading-[1.02] font-medium tracking-[-0.045em] sm:text-[60px]">
+          Kannuki in 90 seconds
+        </h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
           Recorded on kannuki.xyz against QoreChain testnet: the refusals are the chain’s real answers.
         </p>
@@ -59,7 +51,10 @@ export default function Page() {
           >
             Try to rob it yourself
           </Link>
-          <Link href="/start" className="flex h-12 items-center rounded-full bg-surface px-6 font-semibold">
+          <Link
+            href="/start"
+            className="flex h-12 items-center rounded-full border bg-background px-6 font-semibold"
+          >
             Make your own wallet
           </Link>
         </div>
