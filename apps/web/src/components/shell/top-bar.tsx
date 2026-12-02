@@ -2,6 +2,7 @@
 
 /** Desktop top bar: Ask Kannuki as the search field, the network, and the account switcher. */
 import { ChevronDown, Search } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import { GateMark } from '@/components/brand/gate-mark'
 import { NetworkChip } from '@/components/wallet/network-chip'
 import { ProtectedBadge } from '@/components/wallet/protected-badge'
@@ -27,6 +28,8 @@ export function TopBar({
   onAsk: () => void
 }) {
   const t = useT()
+  // On Home the protection card says it in full; the chip is for every other place.
+  const path = usePathname()
   return (
     <header className="flex h-[72px] shrink-0 items-center gap-3 border-b px-6">
       <button
@@ -41,7 +44,7 @@ export function TopBar({
         <kbd className="shrink-0 rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px]">⌘K</kbd>
       </button>
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <ProtectedBadge protectedNow={protectedNow} />
+        {path !== '/app' && <ProtectedBadge protectedNow={protectedNow} />}
         <NetworkChip network={network} onClick={onNetwork} />
         <button
           type="button"

@@ -107,7 +107,27 @@ export function Earn() {
                 ? ` · ${formatAmount(locks.data.claimable, 6)} QOR tier bonus`
                 : ''}
             </p>
-            <div className="mt-4 flex gap-2">
+            {tiers.length > 0 && (
+              <div className="mt-5">
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <Lock className="size-4" /> Lock it for a bonus
+                </p>
+                <ul className="mt-2 divide-y rounded-2xl bg-background">
+                  {tiers.map((tier) => (
+                    <li key={tier.months} className="flex items-center justify-between px-4 py-3">
+                      <span className="text-[15px]">{tier.months} months</span>
+                      <span className="text-[17px] font-semibold tabular">
+                        +{(tier.bonusBps / 100).toFixed(1)}%
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Read from QoreChain. At least 10 QOR; you choose when you stake.
+                </p>
+              </div>
+            )}
+            <div className="mt-5 flex gap-2">
               <button
                 type="button"
                 onClick={() => sheets.open('stake', { mode: 'stake' })}
@@ -203,30 +223,6 @@ export function Earn() {
         </div>
 
         <div className="space-y-4">
-          {tiers.length > 0 && (
-            <div className="rounded-3xl bg-surface p-5 lg:rounded-[28px] lg:p-7">
-              <p className="flex items-center gap-2 font-semibold">
-                <Lock className="size-5" /> Lock for a bonus
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">Read from QoreChain. At least 10 QOR.</p>
-              <ul className="mt-4 space-y-2">
-                {tiers.map((tier, i) => (
-                  <li key={tier.months}>
-                    <button
-                      type="button"
-                      onClick={() => sheets.open('stake', { mode: 'stake' })}
-                      className={`flex w-full items-center justify-between rounded-2xl px-5 py-4 text-left transition-colors ${i === tiers.length - 1 ? 'bg-foreground text-background' : 'bg-background hover:bg-surface-2'}`}
-                    >
-                      <span className="font-medium">{tier.months} months</span>
-                      <span className="text-[22px] leading-none font-semibold tabular">
-                        +{(tier.bonusBps / 100).toFixed(1)}%
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           <div className="rounded-3xl bg-surface p-5 lg:rounded-[28px] lg:p-7">
             <p className="flex items-center gap-2 font-semibold">
               <PiggyBank className="size-5" /> Savings vault
@@ -240,8 +236,18 @@ export function Earn() {
                 <p className="mt-2 text-sm text-muted-foreground">
                   {vault.data
                     ? 'Big withdrawals wait 24 hours and can be cancelled.'
-                    : 'Small withdrawals are instant; big ones wait 24 hours.'}
+                    : 'A contract only you can open, checked by your second key.'}
                 </p>
+                <ul className="mt-4 divide-y rounded-2xl bg-background">
+                  <li className="flex items-center justify-between px-4 py-3">
+                    <span className="text-[15px]">Up to your daily limit</span>
+                    <span className="text-[15px] font-semibold">At once</span>
+                  </li>
+                  <li className="flex items-center justify-between px-4 py-3">
+                    <span className="text-[15px]">Anything bigger</span>
+                    <span className="text-[15px] font-semibold">24 hours, cancel any time</span>
+                  </li>
+                </ul>
                 <button
                   type="button"
                   onClick={() => sheets.open('vault')}

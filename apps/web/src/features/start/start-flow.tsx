@@ -407,7 +407,7 @@ function WordsStep({
       <p className="mt-2 text-muted-foreground">
         Write them down in order. With your backup code they restore this wallet anywhere.
       </p>
-      <div className="relative mt-6">
+      <div className="relative mt-6 overflow-hidden rounded-2xl">
         <ol className={`grid grid-cols-3 gap-2 ${shown ? '' : 'blur-md select-none'}`}>
           {words.map((w, i) => (
             <li // biome-ignore lint/suspicious/noArrayIndexKey: the 12 words are a fixed, ordered list (a word can repeat)

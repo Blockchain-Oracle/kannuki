@@ -107,7 +107,7 @@ export function Home() {
                 <h2 className="mt-4 text-[26px] leading-tight font-bold lg:font-display lg:text-[32px] xl:mt-0 xl:text-[36px] [@media(max-height:640px)]:mt-0">
                   {t('home.fund.title')}
                 </h2>
-                <p className="mt-1 text-muted-foreground">
+                <p className="mt-1 text-pretty text-muted-foreground">
                   {t(net.testnetOnlyFeatures ? 'home.fund.body' : 'home.fund.bodyMainnet')}
                 </p>
               </div>

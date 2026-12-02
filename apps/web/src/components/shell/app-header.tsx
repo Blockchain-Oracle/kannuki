@@ -93,7 +93,7 @@ export function AppHeader({
         </div>
       </div>
       <div className="mt-1.5 flex items-center gap-1.5">
-        <AddressChip qor1={qor1} evm={evm} />
+        <AddressChip qor1={qor1} evm={evm} short={surface !== null && surface !== 'tab'} />
         <ProtectedBadge protectedNow={protectedNow} />
         {surface && surface !== 'tab' && (
           <span className="ml-auto flex shrink-0 items-center">

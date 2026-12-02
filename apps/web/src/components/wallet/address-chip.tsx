@@ -31,16 +31,16 @@ function CopyRow({ label, value, evm = false }: { label: string; value: string; 
 }
 
 /** The account's address. One account has two forms of the same address; both are listed here. */
-export function AddressChip({ qor1, evm }: { qor1: string; evm: string }) {
+export function AddressChip({ qor1, evm, short = false }: { qor1: string; evm: string; short?: boolean }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface pr-2.5 pl-1 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-surface pr-2.5 pl-1 font-mono text-xs whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
         >
           <NetworkLogo size={18} />
-          {shortAddress(qor1)}
+          {short ? shortAddress(qor1, 6, 4) : shortAddress(qor1)}
           <Copy className="size-3.5" />
         </button>
       </PopoverTrigger>

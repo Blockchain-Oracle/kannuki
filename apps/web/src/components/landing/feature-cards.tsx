@@ -247,7 +247,7 @@ export function FeatureCards() {
   return (
     <section className="py-16 sm:py-24">
       <div className="mx-auto flex w-full max-w-[1280px] items-end justify-between gap-4 px-5 sm:px-8">
-        <h2 className="max-w-2xl text-[36px] leading-[1.05] font-medium tracking-[-0.04em] sm:text-[52px]">
+        <h2 className="max-w-3xl text-[36px] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[52px]">
           A whole wallet behind the lock
         </h2>
         <div className="hidden shrink-0 gap-2 sm:flex">

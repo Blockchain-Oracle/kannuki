@@ -17,7 +17,7 @@ const REPO = 'https://github.com/Blockchain-Oracle/kannuki'
 /** The account's first transaction: key two registered with proof of possession (testnet, from Kannuki's checks). */
 const REGISTERED_TX = '2D704E59F6846C5B952AB6A82A247916D99EEE9D7A4CAA212E2CBD63A5061417'
 
-const H2 = 'text-[36px] leading-[1.05] font-medium tracking-[-0.04em] sm:text-[52px]'
+const H2 = 'text-[36px] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[52px]'
 const EYEBROW = 'text-[13px] font-semibold tracking-[0.2em] text-link uppercase'
 const LEAD = 'mt-5 text-[19px] leading-relaxed text-muted-foreground'
 const WRAP = 'mx-auto w-full max-w-[1280px] px-5 sm:px-8'
@@ -103,12 +103,12 @@ export default function Landing() {
             <div className="relative flex flex-1 items-start justify-between gap-6">
               <div className="flex h-full flex-col">
                 <h3 className={H3}>On your phone</h3>
-                <p className="mt-3 max-w-xs text-[17px] text-muted-foreground">
+                <p className="mt-3 max-w-xs pb-6 text-[17px] text-muted-foreground">
                   Safari or Chrome. Add it to your Home Screen.
                 </p>
                 <Link
                   href="/app"
-                  className={`${PILL} mt-auto h-12 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
+                  className={`${PILL} mt-auto h-12 shrink-0 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
                 >
                   Open it here
                 </Link>
@@ -122,12 +122,12 @@ export default function Landing() {
             <Glow className="-right-24 -bottom-32 size-[420px]" />
             <div className="relative flex flex-1 flex-col">
               <h3 className={H3}>In Chrome’s toolbar</h3>
-              <p className="mt-3 max-w-sm text-[17px] text-muted-foreground">
+              <p className="mt-3 max-w-sm pb-6 text-[17px] text-muted-foreground">
                 A popup, the side panel or a full tab.
               </p>
               <Link
                 href={'/docs/extension' as Route}
-                className={`${PILL} mt-auto h-12 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
+                className={`${PILL} mt-auto h-12 shrink-0 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
               >
                 <Puzzle className="size-4" /> Get the extension
               </Link>
@@ -137,12 +137,12 @@ export default function Landing() {
             <Glow className="-right-24 -bottom-32 size-[420px]" />
             <div className="relative flex flex-1 flex-col">
               <h3 className={H3}>Across two devices</h3>
-              <p className="mt-3 max-w-sm text-[17px] text-muted-foreground">
+              <p className="mt-3 max-w-sm pb-6 text-[17px] text-muted-foreground">
                 Your laptop prepares. Your phone approves.
               </p>
               <Link
                 href={'/docs/features/phone-approval' as Route}
-                className={`${PILL} mt-auto h-12 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
+                className={`${PILL} mt-auto h-12 shrink-0 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
               >
                 How it works
               </Link>
@@ -183,6 +183,9 @@ export default function Landing() {
             <p className="mt-10 text-[21px] font-medium tracking-tight">The words are public</p>
             <p className="mt-2 text-[17px] text-muted-foreground">
               Every attempt was signed with the wallet’s real 12 words. QoreChain refused each one.
+            </p>
+            <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-link">
+              Try it yourself <ArrowRight className="size-3.5" />
             </p>
           </Link>
           <a

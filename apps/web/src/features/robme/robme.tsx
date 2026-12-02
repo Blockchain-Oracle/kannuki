@@ -326,7 +326,7 @@ export function RobMe() {
                         onClick={() => attack(id)}
                         className="flex items-center gap-4 rounded-2xl bg-surface p-4 text-left transition-colors hover:bg-surface-2 disabled:opacity-50"
                       >
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-error-muted text-error">
+                        <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-error-muted text-error sm:grid">
                           {busy === id ? (
                             <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           ) : (

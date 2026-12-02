@@ -14,7 +14,7 @@ export function NetworkLogo({
   return (
     <span className={`relative inline-flex shrink-0 ${className}`} style={{ width: size, height: size }}>
       {/* biome-ignore lint/performance/noImgElement: tiny local logo at a fixed size */}
-      <img src="/tokens/qor.png" alt="" width={size} height={size} className="rounded-[28%] bg-white" />
+      <img src="/tokens/qor.png" alt="" width={size} height={size} className="rounded-full bg-white" />
       {evm && (
         <span
           className="absolute -right-1 -bottom-1 rounded-[4px] border border-background bg-surface-2 px-[3px] font-semibold leading-tight text-foreground"

@@ -16,8 +16,11 @@ body,
 #root {
   height: 100%;
 }
+/* Chrome gives extension pages a 75% body font size; the wallet's screens are designed at the site's 16 px. */
 body {
   font-family: var(--font-inter);
+  font-size: 1rem;
+  line-height: 1.5;
 }
 #root {
   display: flex;

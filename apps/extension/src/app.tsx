@@ -44,10 +44,7 @@ function PinHint() {
   return (
     <div className="fixed right-5 bottom-5 z-[90] flex w-[min(440px,calc(100vw-2rem))] items-center gap-3 rounded-3xl bg-foreground py-3 pr-3 pl-5 text-sm text-background shadow-2xl">
       <Pin className="size-4 shrink-0" />
-      <span className="flex-1">
-        Pin Kannuki: click the puzzle piece in Chrome’s toolbar, then the pin beside Kannuki. After that it
-        opens from the toolbar.
-      </span>
+      <span className="flex-1">Pin Kannuki: the puzzle piece in the toolbar, then the pin.</span>
       <button
         type="button"
         aria-label="Hide this tip"
