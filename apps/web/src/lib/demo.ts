@@ -1,7 +1,35 @@
-/** The demo video. Set the YouTube id once it's uploaded; until then /demo plays the recording served by this app. */
-export const DEMO_YOUTUBE_ID: string | null = null
-export const DEMO_FILE = '/demo/kannuki-demo.mp4'
-export const DEMO_POSTER = '/demo/cover.jpg'
-/** The same demo recorded at phone width (390), for phones: the desktop cut is too small to read there. */
-export const DEMO_FILE_PHONE = '/demo/kannuki-demo-phone.mp4'
-export const DEMO_POSTER_PHONE = '/demo/cover-phone.jpg'
+/** The videos on /demo, in tab order. A video shows once its YouTube id is set; /demo?v=<id> opens its tab. */
+export interface DemoVideo {
+  id: 'demo' | 'dare'
+  tab: string
+  blurb: string
+  youtube: string | null
+  /** Where its story continues on this site. */
+  next: { label: string; href: '/rob-me' | '/start' | '/docs/judges' }
+  /** The same video posted elsewhere. */
+  posts: { site: 'youtube' | 'x'; label: string; href: string }[]
+}
+
+export const DEMO_VIDEOS: DemoVideo[] = [
+  {
+    id: 'demo',
+    tab: 'The demo',
+    blurb:
+      'Robbing our own wallet with its 12 words, refused by QoreChain, then the wallet around it: a real send, the Chrome extension and Ask Kannuki.',
+    youtube: null,
+    next: { label: 'Check it in two minutes', href: '/docs/judges' },
+    posts: [],
+  },
+  {
+    id: 'dare',
+    tab: 'The $100 dare',
+    blurb:
+      'A mainnet wallet with $100 in QOR and its 12 words posted in public. Break it, you keep it. Open until Sat 5 Dec, 19:50 UTC.',
+    youtube: '44dYXojn4Yk',
+    next: { label: 'Try to rob it', href: '/rob-me' },
+    posts: [
+      { site: 'youtube', label: 'YouTube', href: 'https://youtu.be/44dYXojn4Yk' },
+      { site: 'x', label: 'The post on X', href: 'https://x.com/Chain_Oracle/status/2128249279080985004' },
+    ],
+  },
+]
