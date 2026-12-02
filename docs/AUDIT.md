@@ -4,8 +4,8 @@ Two-stage QCAI audit, as the Post-Quantum dApp category asks. Contracts: `contra
 
 | Stage | Date | Input | Score | Report |
 |---|---|---|---|---|
-| 1 | 2026-12-01 | `docs/audit/KannukiVault_v1_flat.sol` (commit `3ea4bc7`) | 85 / 100, MEDIUM | [stage1-2026-12-01.md](audit/stage1-2026-12-01.md), audit id `QCAIA-1796155274801-35B84098` |
-| 2 | 2026-12-02 | `docs/audit/KannukiVault_v2_flat.sol` (after the fixes below) | 85 / 100, MEDIUM: the same five patterns re-raised, each answered below with its test | [stage2-2026-12-02.md](audit/stage2-2026-12-02.md), [screenshot](audit/stage2-2026-12-02.jpg) |
+| 1 | 2026-12-01 | `docs/audit/KannukiVault_v1_flat.sol` (commit `3ea4bc7`) | 85 / 100, MEDIUM | [stage1-2026-12-01.md](audit/stage1-2026-12-01.md), audit id `QCAIA-1796155274801-35B84098` (read on screen and transcribed; the dashboard keeps no audit history, so its PDF could not be exported afterwards) |
+| 2 | 2026-12-02 | `docs/audit/KannukiVault_v2_flat.sol` (after the fixes below) | 85 / 100, MEDIUM: the same five patterns re-raised, each answered below with its test | [qcai-stage2-2026-12-02.pdf](audit/qcai-stage2-2026-12-02.pdf) (QCAI export), [stage2-2026-12-02.md](audit/stage2-2026-12-02.md) (our answers) |
 
 ## Where the post-quantum checks happen
 | Call site | What it checks | Tests |
