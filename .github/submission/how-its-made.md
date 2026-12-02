@@ -1,4 +1,4 @@
-One Next.js 16 app (apps/web) and Foundry contracts (contracts/, scaffolded with create-qorechain-dapp 0.14.0). Keys never leave the browser.
+One Next.js 16 app (apps/web), a Chrome MV3 extension built with WXT that imports the app's own screens (apps/extension: popup, side panel, full tab; pinned ID; passkeys under kannuki.xyz through one host permission), and Foundry contracts (contracts/, scaffolded with create-qorechain-dapp 0.14.0). Keys never leave the browser.
 
 Key two: @qorechain/sdk's unifiedAccountFromSeed(seed, { recoveryCode }) with a recovery code made from 32 random bytes (generatePqcRecoveryCode), independent of the 12 words. The secrets are sealed with the passkey's PRF output (HKDF to AES-GCM, IndexedDB); browsers without PRF get a non-extractable browser key. Registration is MsgRegisterPQCKeyV2 with proof of possession, classical-signed, as the account's first transaction; the chain's record is read first so we never overwrite another key. Every other transaction is hybrid-signed by EthNativeSigner with fixed per-message fees and a pinned sign-bytes version.
 

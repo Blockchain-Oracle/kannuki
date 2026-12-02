@@ -12,7 +12,7 @@
 <p align="center"><b>The QoreChain wallet a stolen seed phrase can't empty.</b><br/>Your second key lives behind your Face ID, never in your 12 words.</p>
 
 <p align="center">
-  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
+  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs/extension">Extension</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
 </p>
 
 **A QoreChain wallet whose second key is locked behind your Face ID or fingerprint, never in your 12 words, so a phished seed phrase can't move a coin.** QoreChain asks every transaction for two signatures: a classical one and a post-quantum ML-DSA-87 one. Kannuki makes the second key from 32 random bytes on your device, seals it behind your passkey, and registers it on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (`pqc` 21). Around that sits a full wallet: send, receive, swap on QoreChain's pools, scan to pay, stake (with staking-tier locks), a savings vault whose withdrawals `pqcVerify` checks on chain, a daily allowance, phone approval, and Ask Kannuki by text or voice.
@@ -23,17 +23,27 @@ Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qor
 
 | | |
 |---|---|
-| **What it is** | A web wallet for QoreChain (one app, phone and laptop) that keeps the post-quantum key out of the seed phrase |
+| **What it is** | A wallet for QoreChain that keeps the post-quantum key out of the seed phrase: a web app (phone and laptop) and a Chrome extension built from the same screens |
 | **Who it's for** | Anyone holding QOR who could be phished: the person who types their 12 words into a fake "sync" page |
 | **The claim to check** | A transaction signed with only the 12 words is refused by QoreChain: try it live at [/rob-me](https://kannuki.xyz/rob-me) against a wallet whose words are public ([`robme.tsx`](apps/web/src/features/robme/robme.tsx), [`attacks.ts`](apps/web/src/lib/robme/attacks.ts)) |
 | **Key two** | ML-DSA-87 from 32 random bytes, sealed by passkey PRF → HKDF → AES-GCM in IndexedDB ([`seal.ts`](apps/web/src/lib/keys/seal.ts), [`passkey.ts`](apps/web/src/lib/keys/passkey.ts)); registered first with proof of possession ([`protect.ts`](apps/web/src/lib/chain/protect.ts)) |
 | **Post-quantum on the EVM side** | `SavingsVault` checks every owner action with `pqcVerify` against `pqcKeyStatus` ([`QorePqc.sol`](contracts/src/QorePqc.sol), [`SavingsVault.sol`](contracts/src/SavingsVault.sol)); created through an EVM window scoped to the factory, one transaction ([`vault.ts`](apps/web/src/lib/chain/vault.ts)) |
 | **Two devices** | Key two can live on your phone: the laptop builds the transaction, the phone signs `hybridSignBytes(B0, authInfo)` after decoding what it does ([`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts), [`approve.tsx`](apps/web/src/features/approve/approve.tsx)) |
+| **Browser extension** | The same wallet in a toolbar popup, Chrome's side panel and a full tab (MV3); its ID is pinned and its passkeys live under kannuki.xyz ([`apps/extension`](apps/extension), [`nav.ts`](apps/web/src/lib/nav.ts)); [install it](https://kannuki.xyz/docs/extension) |
 | **AI** | Ask Kannuki: Claude Haiku 5.5 turns a typed request into one intent ([`api/command`](apps/web/src/app/api/command/route.ts)); an ElevenLabs voice agent fills the same screens with client tools ([`voice.ts`](apps/web/src/server/voice.ts)); neither can approve |
 | **Proof** | 40 Foundry tests, two-stage QCAI audit (stage 1 and stage 2 on the fixed contract, both 85/100, every finding answered with a named test: [`docs/AUDIT.md`](docs/AUDIT.md)), testnet transactions [below](#proof) |
 | **Try it** | [kannuki.xyz/app](https://kannuki.xyz/app) (testnet, starter QOR sent automatically) |
 
 **Reviewing with an AI?** Read this README and [kannuki.xyz/llms-full.txt](https://kannuki.xyz/llms-full.txt) (every docs page as text). The full reference is in [Everything Kannuki does](#everything-kannuki-does), [Under the hood](#under-the-hood) and the [code map](#code-map).
+
+<p align="center">
+  <a href="https://kannuki.xyz/app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/home-dark.webp">
+      <img src="apps/web/public/docs/shots/home-light.webp" alt="Kannuki on a laptop: sidebar, balance and actions, tokens, protection status and the QOR price." width="100%">
+    </picture>
+  </a>
+</p>
 
 ## The problem
 
@@ -47,7 +57,7 @@ Kannuki splits the two keys where it matters. **Key one is your 12 words. Key tw
 
 **One journey that proves it:**
 
-1. Ada opens [kannuki.xyz/app](https://kannuki.xyz/app) and taps **Quick start**. One Face ID makes the wallet; starter test QOR arrives and key two registers as the account's first transaction. The header says **Protected**.
+1. Ada opens [kannuki.xyz/app](https://kannuki.xyz/app) and, under **Quick start**, presses **Create my wallet**. One Face ID makes the wallet; starter test QOR arrives and key two registers as the account's first transaction. The header says **Protected**.
 2. She sends 5 QOR. The review says it's signed with both keys; the receipt links the transaction, where the explorer shows `pqc_hybrid_verify: verified`.
 3. A scammer phishes her 12 words and tries to send everything, then to change her lock, then to open an EVM window. **All three are refused by QoreChain** (`pqc` 21 at CheckTx: no block, no fee). She can watch the same attacks in **Security → Test your protection**, or on the public wallet at [/rob-me](https://kannuki.xyz/rob-me), whose words are printed on the page.
 
@@ -164,6 +174,19 @@ Follow the proof yourself in two minutes: [Two minutes for judges](https://kannu
 
 </details>
 
+<details>
+<summary><b>Browser extension</b>: popup, side panel, full tab</summary>
+
+| Capability | What you can do | Code |
+|---|---|---|
+| Three ways to open it | A 400 × 600 popup from the toolbar, Chrome's side panel beside any page, or a full tab; a strip at the top moves the wallet between them | [`app.tsx`](apps/extension/src/app.tsx), [`routes.ts`](apps/extension/src/routes.ts) |
+| Setup on install | Installing opens the setup tab (a new passkey needs a real tab); the popup sends you there if there's no wallet yet | [`background.ts`](apps/extension/entrypoints/background.ts) |
+| The same screens | Home, Send, Receive, Swap, Earn, Security and the rest are the web app's own components, imported, not copied | [`wxt.config.ts`](apps/extension/wxt.config.ts), [`next-navigation.ts`](apps/extension/shims/next-navigation.ts) |
+| Same keys model | Key two sealed by a passkey registered under kannuki.xyz (the extension's one host permission), stored in the extension's own IndexedDB under a pinned ID | [`nav.ts`](apps/web/src/lib/nav.ts), [`passkey.ts`](apps/web/src/lib/keys/passkey.ts) |
+| No reach into your pages | No content scripts and no site permissions beyond kannuki.xyz (price, starter funds, relay, pairing) | [`wxt.config.ts`](apps/extension/wxt.config.ts), [`site.ts`](apps/extension/src/site.ts) |
+
+</details>
+
 ## Under the hood
 
 <details>
@@ -248,6 +271,8 @@ Refused transactions never reach a block, so they have no explorer page; [/rob-m
 
 ```text
 apps/web/                 Next.js 16 app: the wallet, /rob-me, /approve (phone), /docs, API routes
+  src/components/shell/   the two shells: sidebar + dashboard + right panel (laptop), tabs + full pages (phone)
+  src/lib/nav.ts          the few URL helpers that differ between the site and the extension
   src/lib/chain/          QoreChain: accounts, signing (tx.ts, split-sign.ts), messages, reads, vault, swap, staking, allowance
   src/lib/keys/           passkey PRF seal, session, change lock (rotate.ts)
   src/lib/pair/           encrypted laptop ↔ phone channel
@@ -255,6 +280,10 @@ apps/web/                 Next.js 16 app: the wallet, /rob-me, /approve (phone),
   src/server/             starter funds, relayer, rob-me feed, voice agent, rate limits
   src/app/api/            starter, relay, pair, command, voice, rob, handle, price, fx, health
   content/docs/           the docs site (Fumadocs, MDX)
+apps/extension/           Chrome extension (WXT, MV3): popup, side panel and full tab around apps/web/src's screens
+  src/app.tsx             its router and the strip that moves the wallet between popup, side panel and tab
+  shims/                  Next's Link and router over the page's #fragment
+  wxt.config.ts           manifest: pinned key, kannuki.xyz host permission, CSP
 contracts/                Foundry: QorePqc.sol, SavingsVault.sol, VaultFactory.sol, tests, scripts
 docs/                     AUDIT.md and the flattened sources sent to QCAI
 .github/                  CI, README assets and diagram sources
@@ -270,6 +299,7 @@ Needs Node 24 and pnpm 11 (and Foundry for the contracts). With no outside accou
 pnpm install
 pnpm --filter @kannuki/web dev        # http://localhost:3040 (wallet, rob-me, docs)
 cd contracts && forge test            # 40 tests
+pnpm --filter @kannuki/extension build   # then chrome://extensions → Load unpacked → apps/extension/.output/chrome-mv3
 ```
 
 Making a wallet needs a passkey-capable browser (or "Lock to this browser"); funds come from the starter account only when it's configured.
@@ -288,6 +318,7 @@ Making a wallet needs a passkey-capable browser (or "Lock to this browser"); fun
 - Swap, the savings vault, the daily allowance and IBC sends are testnet only: mainnet doesn't run those modules yet. Send, receive and stake work on mainnet.
 - Phone approval needs the phone's approvals page open while you approve (no push notifications).
 - Base staking rewards on testnet are fees only (inflation is 0); the tier bonuses come from the chain's tier pool.
+- The extension isn't on the Chrome Web Store: you load it unpacked ([five steps](https://kannuki.xyz/docs/extension)). It keeps its own wallet, separate from the site's (restore with the 12 words and backup code to use the same account). It was walked in Chrome with a virtual passkey; with real authenticators its popup and side panel are untested, and the full tab is always there. Scanning and voice open the full tab; "Bring funds from QoreX" works on the site only.
 
 ## Credits and licence
 

@@ -13,4 +13,6 @@ Around that sits a complete everyday wallet:
 - Security: test your protection with your own words, change lock (new second key for every account, resumable), reveal words, a daily allowance (small payments without Face ID, limits enforced by the chain), and phone approval (the second key lives on your phone; the laptop prepares, the phone approves).
 - Ask Kannuki: type or say "pay Mama 2 fUSD" in English, French, Turkish or Pidgin and the right screen opens filled in (Claude + an ElevenLabs voice agent). It never approves anything.
 
+It runs in the browser on a phone or a laptop, and as a Chrome extension (toolbar popup, side panel, full tab) built from the same screens: kannuki.xyz/docs/extension.
+
 Live on QoreChain testnet (qorechain-diana) at kannuki.xyz, with send, receive and stake on mainnet. Docs: kannuki.xyz/docs (and kannuki.xyz/llms-full.txt for AI-assisted review).

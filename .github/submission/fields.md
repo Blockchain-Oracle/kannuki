@@ -7,7 +7,7 @@
 | Category | Post-Quantum dApp |
 | Description (5000) | see `description.md` |
 | How it's made (5000) | see `how-its-made.md` |
-| Cover image (16:9, ≥1200×675, ≤5 MB) | `.github/assets/cover-16x9.jpg` (1920×1080) |
+| Cover image (16:9, ≥1200×675, ≤5 MB) | `.github/assets/cover-16x9.jpg` (2560×1440, the live landing hero) |
 | Public GitHub repository | https://github.com/Blockchain-Oracle/kannuki |
 | Video (≤3:00) | upload `context/kannuki-demo.mp4` (1:27) to YouTube as unlisted or public, paste the link here; meanwhile it plays at https://kannuki.xyz/demo |
 | Demo | https://kannuki.xyz (judges' path: https://kannuki.xyz/docs/judges) |
