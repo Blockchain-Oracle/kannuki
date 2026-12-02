@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Try to rob me',
     description,
-    openGraph: { title: 'Try to rob me', description, url: '/rob-me' },
+    openGraph: { type: 'website', siteName: 'Kannuki', title: 'Try to rob me', description, url: '/rob-me' },
     twitter: { card: 'summary_large_image', title: 'Try to rob me', description },
   }
 }
