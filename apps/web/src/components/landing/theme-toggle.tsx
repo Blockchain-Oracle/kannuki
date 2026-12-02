@@ -3,18 +3,19 @@
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 
-/** Light or dark, for the public pages (the wallet has the same choice in Settings). */
-export function ThemeToggle() {
+/** Light or dark, in the public pages' header (the wallet has the same choice in Settings). */
+export function ThemeToggle({ className = '' }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme()
   return (
     <button
       type="button"
       onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
       aria-label="Switch between light and dark"
-      className="grid size-11 place-items-center rounded-full bg-background transition-colors hover:bg-surface-2"
+      title="Light or dark"
+      className={`grid shrink-0 place-items-center ${className}`}
     >
-      <Sun className="size-5 dark:hidden" />
-      <Moon className="hidden size-5 dark:block" />
+      <Sun className="size-[18px] dark:hidden" />
+      <Moon className="hidden size-[18px] dark:block" />
     </button>
   )
 }

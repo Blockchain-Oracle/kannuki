@@ -7,14 +7,16 @@
  */
 import { useQueryClient } from '@tanstack/react-query'
 import { MsgSend } from 'cosmjs-types/cosmos/bank/v1beta1/tx'
-import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowDownLeft, ChevronRight, ExternalLink, Link2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
-import { Notice, PrimaryButton } from '@/features/start/ui'
+import { Notice, PrimaryButton, SecondaryButton } from '@/features/start/ui'
 import { shortAddress } from '@/lib/chain/account'
 import { restGet } from '@/lib/chain/rest'
 import { formatAmount, parseAmount } from '@/lib/format'
+import { SITE } from '@/lib/nav'
 import { qk } from '@/lib/queries'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 interface QorexNative {
@@ -44,7 +46,28 @@ export function QorexSheet({ onClose }: { onClose: () => void }) {
     'idle',
   )
   const [hash, setHash] = useState<string | null>(null)
-  const provider = typeof window === 'undefined' ? null : qorex()
+  const sheets = useSheets()
+  // QoreX injects itself a moment after the page loads, so look for a few seconds before saying it isn't here.
+  const [provider, setProvider] = useState<QorexNative | null>(null)
+  const [looking, setLooking] = useState(true)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!looking) return
+    let tries = 0
+    const look = () => {
+      const p = qorex()
+      if (p) setProvider(p)
+      tries += 1
+      if (p || tries >= 6) {
+        setLooking(false)
+        return true
+      }
+      return false
+    }
+    if (look()) return
+    const t = setInterval(() => look() && clearInterval(t), 500)
+    return () => clearInterval(t)
+  }, [looking])
   if (!account) return null
 
   async function connect() {
@@ -104,23 +127,99 @@ export function QorexSheet({ onClose }: { onClose: () => void }) {
     <>
       <SheetHeader title="Bring funds from QoreX" onClose={onClose} />
       <div className="flex flex-1 flex-col px-5 pb-8">
-        {!provider ? (
+        {!provider && looking ? (
+          <p className="flex items-center gap-3 text-[17px] text-muted-foreground">
+            {/* biome-ignore lint/performance/noImgElement: QoreX's own mark */}
+            <img
+              src="/tokens/qorex.png"
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 animate-pulse rounded-full"
+            />
+            Looking for QoreX…
+          </p>
+        ) : !provider ? (
           <>
-            <p className="text-[17px]">
-              Open this page where QoreX is installed: the QoreX browser extension, or the QoreX app’s
-              browser.
+            <div className="flex items-center gap-3.5">
+              {/* biome-ignore lint/performance/noImgElement: QoreX's own mark */}
+              <img src="/tokens/qorex.png" alt="" width={48} height={48} className="size-12 rounded-full" />
+              <div>
+                <p className="text-[19px] leading-tight font-semibold">QoreX isn’t in this browser</p>
+                <p className="text-sm text-muted-foreground">QoreX is QoreChain’s own wallet.</p>
+              </div>
+            </div>
+            <p className="mt-4 text-[15px] text-muted-foreground">
+              If you keep QOR in QoreX, it can send it here with one approval. Its 12 words stay inside it;
+              you never type them anywhere.
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              QoreX signs one transfer into this wallet. Your QoreX words stay in QoreX.
-            </p>
-            <a
-              href="https://qorechain.io"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-link"
-            >
-              Get QoreX <ExternalLink className="size-3.5" />
-            </a>
+            <ul className="mt-5 space-y-2">
+              <li>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await navigator.clipboard
+                      ?.writeText(`${SITE}/app?sheet=qorex`)
+                      .then(() => true)
+                      .catch(() => false)
+                    setCopied(ok)
+                  }}
+                  className="flex w-full items-center gap-3.5 rounded-2xl bg-surface p-3.5 text-left transition-colors hover:bg-surface-2"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-background">
+                    <Link2 className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">I have QoreX</span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {copied
+                        ? 'Link copied. Open it in the browser where QoreX is.'
+                        : 'Copy this page’s link and open it in the browser where QoreX is.'}
+                    </span>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => sheets.open('receive')}
+                  className="flex w-full items-center gap-3.5 rounded-2xl bg-surface p-3.5 text-left transition-colors hover:bg-surface-2"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-background">
+                    <ArrowDownLeft className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">I don’t use QoreX</span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      Send from any wallet or exchange to your address.
+                    </span>
+                  </span>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </button>
+              </li>
+              <li>
+                <a
+                  href="https://qorechain.io"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex w-full items-center gap-3.5 rounded-2xl bg-surface p-3.5 text-left transition-colors hover:bg-surface-2"
+                >
+                  {/* biome-ignore lint/performance/noImgElement: QoreX's own mark */}
+                  <img
+                    src="/tokens/qorex.png"
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="size-10 rounded-full"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">Get QoreX</span>
+                    <span className="block text-[13px] text-muted-foreground">From QoreChain’s site.</span>
+                  </span>
+                  <ExternalLink className="size-4 text-muted-foreground" />
+                </a>
+              </li>
+            </ul>
           </>
         ) : !from ? (
           <p className="text-[17px]">
@@ -164,6 +263,9 @@ export function QorexSheet({ onClose }: { onClose: () => void }) {
                 View
               </a>
             </Notice>
+          )}
+          {!provider && !looking && (
+            <SecondaryButton onClick={() => setLooking(true)}>Check again</SecondaryButton>
           )}
           {provider && !from && (
             <PrimaryButton busy={state === 'connecting'} onClick={connect}>

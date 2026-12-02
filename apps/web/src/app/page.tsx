@@ -9,7 +9,6 @@ import { LandingNav } from '@/components/landing/landing-nav'
 import { LiveCounter, RefusedNumber } from '@/components/landing/live-counter'
 import { RotatingLine } from '@/components/landing/rotating-word'
 import { Scenes } from '@/components/landing/scenes'
-import { ThemeToggle } from '@/components/landing/theme-toggle'
 import { NETWORKS } from '@/lib/chain/network'
 
 const REPO = 'https://github.com/Blockchain-Oracle/kannuki'
@@ -318,7 +317,6 @@ export default function Landing() {
           <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-foreground">
             GitHub
           </a>
-          <ThemeToggle />
         </nav>
       </footer>
     </div>

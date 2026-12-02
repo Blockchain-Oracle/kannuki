@@ -1,10 +1,11 @@
 'use client'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDownLeft, ChevronRight, ExternalLink } from 'lucide-react'
+import { ArrowDownLeft, ChevronRight, Clock, Copy, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { NetworkLogo } from '@/components/wallet/network-logo'
 import { Notice } from '@/features/start/ui'
 import { formatAmount } from '@/lib/format'
 import { qk, useStarterStatus } from '@/lib/queries'
@@ -34,16 +35,23 @@ function Logos({ srcs }: { srcs: string[] }) {
         // biome-ignore lint/performance/noImgElement: small local logo
         <img src={srcs[0]} alt="" width={40} height={40} className="size-10 rounded-full" />
       ) : (
+        // Three marks as one tidy cluster inside the slot: one on top, two beneath.
         srcs.slice(0, 3).map((src, i) => (
           // biome-ignore lint/performance/noImgElement: small local logos
           <img
             key={src}
             src={src}
             alt=""
-            width={24}
-            height={24}
-            className="absolute size-6 rounded-full bg-white p-px ring-2 ring-background"
-            style={{ left: i * 8, top: i % 2 ? 14 : 2 }}
+            width={22}
+            height={22}
+            className="absolute size-[22px] rounded-full bg-white ring-2 ring-background"
+            style={
+              [
+                { left: 9, top: 0 },
+                { left: 0, top: 17 },
+                { left: 18, top: 17 },
+              ][i]
+            }
           />
         ))
       )}
@@ -178,59 +186,66 @@ export function AddFundsSheet({ onClose }: { onClose: () => void }) {
         <Row
           media={<Logos srcs={['/tokens/qorex.png']} />}
           title="Bring funds from QoreX"
-          sub="Send from your QoreX wallet; its 12 words stay in QoreX"
+          sub="QoreChain’s own wallet sends it here in one approval"
           onClick={() => sheets.open('qorex')}
         />
         {testnet && (
           <Row
             media={<Logos srcs={['/tokens/atom.png', '/tokens/osmo.png', '/tokens/inj.png']} />}
             title="From another chain (IBC)"
-            sub="Cosmos Hub, Osmosis, Injective and more"
+            sub={`Cosmos Hub, Osmosis and ${Object.values(IBC_CHAINS).filter((c) => !c.expired).length - 2} more`}
             onClick={() => setIbcOpen((o) => !o)}
           />
         )}
         {testnet && ibcOpen && (
-          <div className="mx-3 rounded-2xl bg-surface p-4 text-sm">
-            <p>Send to this address over IBC from one of these testnets. It arrives as an IBC token.</p>
-            <div className="mt-2 flex items-center gap-2 rounded-xl bg-background p-2 pl-3">
-              <span className="min-w-0 flex-1 font-mono text-xs break-all">{account.qor1}</span>
-              <button
-                type="button"
-                onClick={async () => {
-                  const copied = await navigator.clipboard
-                    ?.writeText(account.qor1)
-                    .then(() => true)
-                    .catch(() => false)
-                  setNote(
-                    copied
-                      ? { tone: 'success', text: 'Address copied.' }
-                      : { tone: 'warning', text: 'Couldn’t copy: select the address above and copy it.' },
-                  )
-                }}
-                className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-xs font-semibold"
-              >
-                Copy
-              </button>
-            </div>
-            <ul className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mx-3 rounded-3xl bg-surface p-4">
+            <p className="text-sm text-muted-foreground">Send to your address from any of these testnets.</p>
+            <button
+              type="button"
+              onClick={async () => {
+                const copied = await navigator.clipboard
+                  ?.writeText(account.qor1)
+                  .then(() => true)
+                  .catch(() => false)
+                setNote(
+                  copied
+                    ? { tone: 'success', text: 'Address copied.' }
+                    : { tone: 'warning', text: `Copy this address: ${account.qor1}` },
+                )
+              }}
+              className="mt-3 flex h-12 w-full items-center gap-2.5 rounded-full bg-background pr-1.5 pl-3 text-left transition-colors hover:bg-hover"
+            >
+              <NetworkLogo size={24} />
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px]">
+                {account.qor1.slice(0, 14)}…{account.qor1.slice(-10)}
+              </span>
+              <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground">
+                <Copy className="size-3.5" /> Copy
+              </span>
+            </button>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
               {Object.entries(IBC_CHAINS)
                 .filter(([, c]) => !c.expired)
                 .map(([prefix, c]) => (
-                  <li key={prefix} className="flex items-center gap-2">
+                  <li
+                    key={prefix}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-background py-1 pr-2.5 pl-1 text-[13px] font-medium"
+                  >
                     {/* biome-ignore lint/performance/noImgElement: small local logo */}
                     <img
                       src={`/tokens/${CHAIN_LOGO[prefix] ?? prefix}.png`}
                       alt=""
                       width={20}
                       height={20}
-                      className="size-5 rounded-full bg-white p-px"
+                      className="size-5 rounded-full bg-white"
                     />
-                    <span className="truncate">{c.chain.replace(/ (testnet|sandbox)$/i, '')}</span>
+                    {c.chain.replace(/ (testnet|sandbox)$/i, '')}
                   </li>
                 ))}
             </ul>
-            <p className="mt-2 text-warning">
-              Testnet relayers are idle right now, so a transfer can wait until one runs.
+            <p className="mt-3 flex items-start gap-2 text-[13px] text-warning">
+              <Clock className="mt-0.5 size-3.5 shrink-0" />
+              It arrives as an IBC token. Testnet relayers are quiet right now, so it can wait until one runs.
             </p>
           </div>
         )}

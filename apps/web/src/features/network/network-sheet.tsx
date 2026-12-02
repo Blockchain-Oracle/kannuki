@@ -1,9 +1,9 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
-import { Notice, PrimaryButton } from '@/features/start/ui'
+import { PrimaryButton, SecondaryButton } from '@/features/start/ui'
 import type { NetworkId } from '@/lib/chain/network'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -13,17 +13,48 @@ const ROWS: { id: NetworkId; name: string; sub: string }[] = [
   { id: 'mainnet', name: 'QoreChain Mainnet', sub: 'Real QOR: send, receive and stake.' },
 ]
 
-/** Testnet or mainnet. Mainnet needs the backup saved first, and says once that it's real money. */
+/**
+ * Testnet or mainnet. Mainnet needs the backup saved first: tapping it without one opens that step directly (and
+ * comes back here when the backup is saved), then says once that it's real money.
+ */
 export function NetworkSheet({ onClose }: { onClose: () => void }) {
   const { network, setNetwork, wallet } = useWallet()
   const sheets = useSheets()
-  const [confirming, setConfirming] = useState(false)
   const backedUp = Boolean(wallet?.backupSavedAt)
+  const [step, setStep] = useState<'list' | 'backup-first' | 'confirm'>(
+    sheets.params.go === 'mainnet' && backedUp && network !== 'mainnet' ? 'confirm' : 'list',
+  )
 
-  if (confirming) {
+  if (step === 'backup-first') {
     return (
       <>
-        <SheetHeader title="Switch to mainnet" onBack={() => setConfirming(false)} />
+        <SheetHeader title="Mainnet" onBack={() => setStep('list')} />
+        <div className="flex flex-1 flex-col px-5 pb-8">
+          <span className="grid size-14 place-items-center rounded-full bg-warning-muted text-warning">
+            <KeyRound className="size-6" />
+          </span>
+          <h3 className="mt-5 text-[24px] leading-tight font-semibold tracking-tight">
+            Save your backup first
+          </h3>
+          <p className="mt-2 text-[17px] text-muted-foreground">
+            Mainnet holds real QOR. Your 12 words and your backup code are the only way back if this device is
+            lost. It takes a minute.
+          </p>
+          <div className="mt-auto space-y-2 pt-8">
+            <PrimaryButton onClick={() => sheets.open('backup', { next: 'mainnet' })}>
+              Save my backup
+            </PrimaryButton>
+            <SecondaryButton onClick={() => setStep('list')}>Stay on testnet</SecondaryButton>
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 'confirm') {
+    return (
+      <>
+        <SheetHeader title="Switch to mainnet" onBack={() => setStep('list')} />
         <div className="flex flex-1 flex-col px-5 pb-8">
           <p className="text-[17px]">
             Mainnet uses real QOR. Send, receive and stake work there; the vault, the daily allowance and
@@ -57,10 +88,7 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={async () => {
               if (r.id === network) return onClose()
-              if (r.id === 'mainnet') {
-                if (backedUp) setConfirming(true)
-                return
-              }
+              if (r.id === 'mainnet') return setStep(backedUp ? 'confirm' : 'backup-first')
               await setNetwork(r.id)
               onClose()
             }}
@@ -68,23 +96,22 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
           >
             {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
             <img src="/tokens/qor.png" alt="" width={36} height={36} className="size-9 rounded-full" />
-            <span className="flex-1">
+            <span className="min-w-0 flex-1">
               <span className="block font-semibold">{r.name}</span>
               <span className="block text-[13px] text-muted-foreground">{r.sub}</span>
             </span>
-            {r.id === network && <Check className="size-4" />}
+            {r.id === network ? (
+              <Check className="size-4" />
+            ) : (
+              r.id === 'mainnet' &&
+              !backedUp && (
+                <span className="shrink-0 rounded-full bg-warning-muted px-2.5 py-1 text-xs font-semibold text-warning">
+                  Backup first
+                </span>
+              )
+            )}
           </button>
         ))}
-        {!backedUp && (
-          <div className="px-3 pt-3">
-            <Notice tone="warning">
-              Save your backup before using mainnet.{' '}
-              <button type="button" className="underline" onClick={() => sheets.open('backup')}>
-                Save it now
-              </button>
-            </Notice>
-          </div>
-        )}
       </div>
     </>
   )

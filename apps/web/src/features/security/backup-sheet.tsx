@@ -9,12 +9,14 @@ import { PasskeyError } from '@/lib/keys/passkey'
 import { openSecrets } from '@/lib/keys/session'
 import { KEY_TWO_ON_PHONE } from '@/lib/keys/store'
 import { useWithLock } from '@/lib/wallet/lock-label'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Show the 12 words and backup code (behind Face ID), check one group, and mark the backup saved. */
 export function BackupSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
   const { wallet, update } = useWallet()
+  const sheets = useSheets()
   const [secrets, setSecrets] = useState<WalletSecrets | null>(null)
   const [check, setCheck] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -122,7 +124,9 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
               onClick={async () => {
                 await update({ backupSavedAt: new Date().toISOString() })
                 setSecrets(null)
-                onClose()
+                // Came here from "Mainnet"? Go straight back to that switch.
+                if (sheets.params.next === 'mainnet') sheets.open('network', { go: 'mainnet' })
+                else onClose()
               }}
             >
               I saved them
