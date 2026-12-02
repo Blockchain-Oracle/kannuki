@@ -1,4 +1,4 @@
-import { Globe, Smartphone } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import type { Metadata } from 'next'
 import { BrandMark } from '@/components/brand/brand-mark'
 import { Logo } from '@/components/brand/gate-mark'
@@ -42,7 +42,7 @@ export default function Banner() {
               <Globe className="size-4" /> Web
             </li>
             <li className={CHIP}>
-              <Smartphone className="size-4" /> Phone
+              <BrandMark name="android" className="size-4" /> Android app
             </li>
             <li className={CHIP}>
               <BrandMark name="chrome" className="size-4" /> Chrome extension

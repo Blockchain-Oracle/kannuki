@@ -109,7 +109,7 @@ One wallet, four ways in, all built from the same screens.
     </td>
     <td width="52%" align="center" valign="top">
       <b>Asked by an app</b><br/><sub>Connect, sign in, pay, any transaction, contract calls: one window per request, naming the site</sub><br/><br/>
-      <a href="https://kannuki.xyz/connect"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/connect-approve-dark.webp"><img src="apps/web/public/docs/shots/connect-approve-light.webp" alt="The extension's three approval windows: connect, sign a message, send a payment." width="100%"></picture></a>
+      <a href="https://kannuki.xyz/connect"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/connect-approve-dark.webp"><img src="apps/web/public/docs/shots/connect-approve-light.webp" alt="The extension's approval windows: connect, sign in, a two-step transaction request, a contract call." width="100%"></picture></a>
     </td>
   </tr>
 </table>
