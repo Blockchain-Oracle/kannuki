@@ -6,30 +6,24 @@ export interface DemoVideo {
   youtube: string | null
   /** Where its story continues on this site. */
   next: { label: string; href: '/rob-me' | '/start' | '/docs/judges' }
-  /** The same video posted elsewhere. */
-  posts: { site: 'youtube' | 'x'; label: string; href: string }[]
+  /** The same video posted on X, if it was. */
+  x?: string
 }
 
 export const DEMO_VIDEOS: DemoVideo[] = [
   {
     id: 'demo',
     tab: 'The demo',
-    blurb:
-      'Robbing our own wallet with its 12 words, refused by QoreChain three times, then how the lock works, a real send on QoreChain\'s explorer, the Chrome extension and the rest of the wallet.',
+    blurb: 'Robbing our own wallet with its 12 words, then the wallet around it.',
     youtube: 'j79M19SUClM',
-    next: { label: 'Check it in two minutes', href: '/docs/judges' },
-    posts: [{ site: 'youtube', label: 'YouTube', href: 'https://youtu.be/j79M19SUClM' }],
+    next: { label: 'Two minutes for judges', href: '/docs/judges' },
   },
   {
     id: 'dare',
     tab: 'The $100 dare',
-    blurb:
-      'A mainnet wallet with $100 in QOR and its 12 words posted in public. Break it, you keep it. Open until Sat 5 Dec, 19:50 UTC.',
+    blurb: 'A mainnet wallet with $100 in QOR and its 12 words in public.',
     youtube: '44dYXojn4Yk',
     next: { label: 'Try to rob it', href: '/rob-me' },
-    posts: [
-      { site: 'youtube', label: 'YouTube', href: 'https://youtu.be/44dYXojn4Yk' },
-      { site: 'x', label: 'The post on X', href: 'https://x.com/Chain_Oracle/status/2128249279080985004' },
-    ],
+    x: 'https://x.com/Chain_Oracle/status/2128249279080985004',
   },
 ]
