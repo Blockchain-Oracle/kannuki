@@ -10,6 +10,8 @@ Kannuki uses AI in two places: inside the product, and to build it.
 ## To build it
 - **Claude Code (Claude Opus)** is the lead engineer: research, the build plan, every line of product code, the contracts and their tests, and the end-to-end walks of the deployed app.
 - **Codex** captured the reference screens used for the UX study and reviews the plan and the code at checkpoints.
+- **A separate reviewer agent** grades each screen from its screenshots against a written rubric and the owner's reference frames; its findings are fixed before the next stage (the 2 Dec redesign went through it).
+- **ElevenLabs text-to-speech** narrates the demo and the extension's install video; the pictures in both are recordings of the live product.
 - **QoreChain's QCAI auditor** audits the vault contracts in two stages (`docs/audit/`, `docs/AUDIT.md`).
 
 Every chain claim in this repo is backed by a testnet transaction hash, and every refusal shown in the app comes from the chain itself.

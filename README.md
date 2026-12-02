@@ -32,7 +32,7 @@ Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qor
 | **Browser extension** | The same wallet in a toolbar popup, Chrome's side panel and a full tab (MV3); its ID is pinned and its passkeys live under kannuki.xyz ([`apps/extension`](apps/extension), [`nav.ts`](apps/web/src/lib/nav.ts)); [install it](https://kannuki.xyz/docs/extension) |
 | **AI** | Ask Kannuki: Claude Haiku 5.5 turns a typed request into one intent ([`api/command`](apps/web/src/app/api/command/route.ts)); an ElevenLabs voice agent fills the same screens with client tools ([`voice.ts`](apps/web/src/server/voice.ts)); neither can approve |
 | **Proof** | 40 Foundry tests, two-stage QCAI audit (stage 1 and stage 2 on the fixed contract, both 85/100, every finding answered with a named test: [`docs/AUDIT.md`](docs/AUDIT.md)), testnet transactions [below](#proof) |
-| **Try it** | [kannuki.xyz/app](https://kannuki.xyz/app) (testnet, starter QOR sent automatically) |
+| **Try it** | [kannuki.xyz/app](https://kannuki.xyz/app) (testnet; starter QOR is sent automatically while Kannuki's starter account has some, and **Add funds** links QoreChain's faucet when it doesn't) |
 
 **Reviewing with an AI?** Read this README and [kannuki.xyz/llms-full.txt](https://kannuki.xyz/llms-full.txt) (every docs page as text). The full reference is in [Everything Kannuki does](#everything-kannuki-does), [Under the hood](#under-the-hood) and the [code map](#code-map).
 

@@ -101,10 +101,10 @@ export function Home() {
         {/* The balance and its four actions: one card on desktop. */}
         <section className="space-y-5 lg:rounded-[28px] lg:bg-surface lg:bg-[image:var(--card-glow)] lg:p-7">
           {empty ? (
-            <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center [@media(max-height:640px)]:py-5 lg:flex-row lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
+            <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center [@media(max-height:640px)]:py-5 lg:bg-transparent lg:p-0 xl:flex-row xl:gap-6 xl:text-left">
               <FundArt className="h-[104px] w-auto shrink-0 [@media(max-height:640px)]:hidden" />
-              <div className="lg:flex-1">
-                <h2 className="mt-4 text-[26px] leading-tight font-bold lg:mt-0 lg:font-display lg:text-[36px] [@media(max-height:640px)]:mt-0">
+              <div className="xl:flex-1">
+                <h2 className="mt-4 text-[26px] leading-tight font-bold lg:font-display lg:text-[32px] xl:mt-0 xl:text-[36px] [@media(max-height:640px)]:mt-0">
                   {t('home.fund.title')}
                 </h2>
                 <p className="mt-1 text-muted-foreground">
@@ -114,7 +114,7 @@ export function Home() {
               <button
                 type="button"
                 onClick={() => sheets.open('add-funds')}
-                className="mt-6 h-14 w-full rounded-full bg-primary text-[17px] font-semibold text-primary-foreground lg:mt-0 lg:w-auto lg:px-8"
+                className="mt-6 h-14 w-full rounded-full bg-primary text-[17px] font-semibold whitespace-nowrap text-primary-foreground lg:w-auto lg:px-10 xl:mt-0 xl:px-8"
               >
                 {t('home.fund.cta')}
               </button>

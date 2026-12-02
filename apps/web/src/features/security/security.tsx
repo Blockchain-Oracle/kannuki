@@ -17,7 +17,7 @@ import { allowanceState } from '@/lib/chain/allowance'
 import { formatAmount, formatWhen } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { lockChangeUnfinished } from '@/lib/keys/rotate'
-import { useProtection } from '@/lib/queries'
+import { useBalances, useProtection } from '@/lib/queries'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -32,8 +32,11 @@ export function Security() {
     queryFn: () => allowanceState(net, account?.qor1 ?? ''),
     enabled: Boolean(account) && net.testnetOnlyFeatures,
   })
+  const balances = useBalances(net, account?.qor1, account?.evm)
   if (!wallet || !account) return null
   const prot = p.data === 'protected'
+  // Same words as Home: with nothing in the wallet there is nothing to register with yet.
+  const empty = balances.data?.every((b) => b.main + b.evm === 0n) ?? false
   return (
     <div className="px-4 py-6 lg:px-8">
       <h1 className="px-2 text-[28px] font-semibold lg:px-0">{t('security.title')}</h1>
@@ -68,7 +71,11 @@ export function Security() {
             <p className="mt-1 text-sm">
               {prot
                 ? 'Every transaction needs your 12 words and your second key. The chain refuses the words alone.'
-                : 'Your 12 words alone can still move this account until the second key is registered.'}
+                : p.data === 'other'
+                  ? 'This account already has a second key registered, and it isn’t the one on this device.'
+                  : empty
+                    ? 'Nothing to do yet: your second key registers itself the moment the first QOR arrives.'
+                    : 'Your 12 words alone can still move this account until the second key is registered.'}
             </p>
             {/* The two keys this account answers to, and where each one is. */}
             <dl className="mt-5 space-y-2">
@@ -103,13 +110,13 @@ export function Security() {
                 </div>
               </div>
             </dl>
-            {!prot && p.data !== 'other' && (
+            {p.data === 'none' && (
               <button
                 type="button"
-                onClick={() => sheets.open('protect')}
+                onClick={() => sheets.open(empty ? 'add-funds' : 'protect')}
                 className="mt-4 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
               >
-                Protect now
+                {empty ? t('home.fund.cta') : 'Protect now'}
               </button>
             )}
           </div>
