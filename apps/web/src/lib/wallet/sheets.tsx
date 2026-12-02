@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { appPath, appSearch, pushAppUrl, replaceAppUrl } from '@/lib/nav'
 
 export type SheetName =
   | 'receive'
@@ -89,7 +90,7 @@ interface SheetState {
 const Ctx = createContext<SheetState | null>(null)
 
 function fromLocation(): { name: SheetName | null; params: Record<string, string> } {
-  const q = new URLSearchParams(window.location.search)
+  const q = new URLSearchParams(appSearch())
   const sheet = q.get('sheet')
   if (!sheet || !NAMES.has(sheet)) return { name: null, params: {} }
   q.delete('sheet')
@@ -121,22 +122,22 @@ export function SheetProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const open = useCallback((n: SheetName, p: Record<string, string> = {}) => {
-    const url = `${window.location.pathname}?${new URLSearchParams({ sheet: n, ...p })}`
-    const already = new URLSearchParams(window.location.search).has('sheet')
-    if (already) window.history.replaceState(null, '', url)
+    const url = `${appPath()}?${new URLSearchParams({ sheet: n, ...p })}`
+    const already = new URLSearchParams(appSearch()).has('sheet')
+    if (already) replaceAppUrl(url)
     else {
-      window.history.pushState(null, '', url)
+      pushAppUrl(url)
       pushed.current = true
     }
     setState({ name: n, params: p })
   }, [])
 
   const close = useCallback(() => {
-    if (!new URLSearchParams(window.location.search).has('sheet')) return setState({ name: null, params: {} })
+    if (!new URLSearchParams(appSearch()).has('sheet')) return setState({ name: null, params: {} })
     if (pushed.current) {
       pushed.current = false
       window.history.back()
-    } else window.history.replaceState(null, '', window.location.pathname)
+    } else replaceAppUrl(appPath())
     setState({ name: null, params: {} })
   }, [])
 

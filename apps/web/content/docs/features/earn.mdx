@@ -13,11 +13,23 @@ testnet the base is fees only, and the tiers add +1.5%, +3% or +5%. Delegate and
 Unstaking takes 21 days (the chain's unbonding time); moving to another validator is instant. **Claim** collects every
 validator's rewards and the tier bonus in one transaction.
 
+<Shot name="earn" alt="Earn: staking with the chain's rate and the savings vault" />
+
 ## Savings vault (testnet)
 
 A contract only you can open. Small withdrawals are instant up to a daily limit; bigger ones wait **24 hours** and can be
 cancelled. Every owner action (withdraw, cancel, change the limit) carries your ML-DSA-87 signature, which the vault
 checks on chain with QoreChain's `pqcVerify` precompile against the key `pqcKeyStatus` says is registered and proven.
+
+<Flow
+  caption="Every owner action carries your ML-DSA-87 signature, checked on chain by pqcVerify."
+  steps={[
+    { where: 'device', title: 'You ask to withdraw', line: 'Signed with your second key, for this vault, amount and deadline.' },
+    { where: 'chain', title: 'The vault checks it', line: 'pqcVerify against the key pqcKeyStatus says is registered and proven.' },
+    { where: 'chain', title: 'Small: paid at once', line: 'Up to the daily limit you chose.' },
+    { where: 'chain', title: 'Big: waits 24 hours', line: 'You can cancel it at any point before it’s released.' },
+  ]}
+/>
 
 **Start saving** is one approval: a one-time EVM window scoped to the vault factory only (one transaction, about 90
 seconds), then `createVault` with your first deposit. "Ready" shows only once the chain has the vault, with the limit you

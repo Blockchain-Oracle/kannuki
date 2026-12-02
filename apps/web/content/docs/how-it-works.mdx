@@ -13,6 +13,8 @@ icon: KeyRound
 | Lives | Sealed on your device | Sealed behind your passkey (or on your phone) |
 | Backed up by | The 12 words | The **backup code** (QRC1-…), on paper |
 
+<TwoKeysDiagram />
+
 QoreChain checks **both** on every native transaction: the classical signature in `TxRaw.signatures`, and the ML-DSA-87
 signature in the body's `PQCHybridSignature` extension. Kannuki signs both with the SDK's `EthNativeSigner`, using an
 account built by `unifiedAccountFromSeed(seed, { recoveryCode })`.
@@ -23,6 +25,16 @@ The second key is registered with `MsgRegisterPQCKeyV2` (classical signature + p
 **first** transaction, the moment funds land. Until then, someone with the words could register *their* key first;
 Kannuki closes that window by registering immediately, and checks the chain's record before ever registering, so it never
 overwrites a key that isn't yours.
+
+<Flow
+  caption="Registration is the account's first transaction, so nobody with the words can register a key of their own first."
+  steps={[
+    { where: 'device', title: '32 random bytes', line: 'Made on your device. Never derived from the 12 words.' },
+    { where: 'device', title: 'Sealed by your passkey', line: 'Face ID or fingerprint opens it. The backup code on paper is the same secret.' },
+    { where: 'chain', title: 'Registered first', line: 'MsgRegisterPQCKeyV2 with proof of possession, the moment funds land.' },
+    { where: 'chain', title: 'Checked every time', line: 'From then on every transaction needs this key’s signature too.' },
+  ]}
+/>
 
 ## Why the words alone are refused
 

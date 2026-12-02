@@ -13,6 +13,7 @@ import { parseAmount } from '@/lib/format'
  * turns green, "Address copied") and a QR button that opens the QR with QoreChain's logo in its centre.
  */
 import { useT } from '@/lib/i18n'
+import { siteOrigin } from '@/lib/nav'
 import { requestLink } from '@/lib/payment-request'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
@@ -81,7 +82,7 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   if (open) {
     const reqBase = asking && reqToken ? parseAmount(reqAmount, reqToken.decimals) : null
     const payload = reqBase
-      ? requestLink(window.location.origin, { to: open.address, amount: reqAmount, denom: reqToken.denom })
+      ? requestLink(siteOrigin(), { to: open.address, amount: reqAmount, denom: reqToken.denom })
       : open.address
     const isCopied = copied === payload
     return (

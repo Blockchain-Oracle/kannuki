@@ -27,6 +27,7 @@ import { ensureProtected, lockState } from '@/lib/chain/protect'
 import { accountSequence } from '@/lib/chain/tx'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { createWallet } from '@/lib/keys/session'
+import { leaveTo, SITE, siteOrigin } from '@/lib/nav'
 import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { Notice, OptionRow, PrimaryButton, SecondaryButton, StartFrame } from './ui'
 
@@ -171,7 +172,7 @@ export function StartFlow() {
             disabled={busy}
             onClick={() => {
               sessionStorage.setItem(LOOK_KEY, '1')
-              window.location.href = '/app'
+              leaveTo('/app')
             }}
           />
         </div>
@@ -222,8 +223,7 @@ export function StartFlow() {
     )
 
   if (step.name === 'no-prf') {
-    const here =
-      typeof window !== 'undefined' ? `${window.location.origin}/start` : 'https://kannuki.xyz/start'
+    const here = typeof window !== 'undefined' ? `${siteOrigin()}/start` : `${SITE}/start`
     // Already on a phone: "scan this with your phone" makes no sense, so the QR card only shows on larger screens.
     const onPhone =
       typeof window !== 'undefined' && window.matchMedia('(pointer: coarse) and (max-width: 767px)').matches

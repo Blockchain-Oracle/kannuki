@@ -1,0 +1,46 @@
+/**
+ * A real capture of the product in the docs. Every shot exists in light and dark (public/docs/shots/<name>-light.webp
+ * and -dark.webp) and the page shows the one that matches the reader's theme.
+ */
+export function Shot({
+  name,
+  alt,
+  caption,
+  phone,
+}: {
+  name: string
+  alt: string
+  caption?: string
+  phone?: boolean
+}) {
+  const cls = `w-full rounded-[20px] border ${phone ? 'max-w-[320px]' : ''}`
+  return (
+    <figure className="not-prose my-8">
+      <div className={`rounded-[28px] bg-surface p-3 sm:p-5 ${phone ? 'flex justify-center' : ''}`}>
+        {/* biome-ignore lint/performance/noImgElement: static captures served from /public */}
+        <img
+          src={`/docs/shots/${name}-light.webp`}
+          alt={alt}
+          loading="lazy"
+          className={`${cls} dark:hidden`}
+        />
+        {/* biome-ignore lint/performance/noImgElement: static captures served from /public */}
+        <img
+          src={`/docs/shots/${name}-dark.webp`}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className={`${cls} hidden dark:block`}
+        />
+      </div>
+      {caption && (
+        <figcaption className="mt-3 text-center text-sm text-muted-foreground">{caption}</figcaption>
+      )}
+    </figure>
+  )
+}
+
+/** Two or three phone captures side by side. */
+export function Shots({ children }: { children: React.ReactNode }) {
+  return <div className="not-prose my-8 grid gap-4 sm:grid-cols-2 [&>figure]:my-0">{children}</div>
+}

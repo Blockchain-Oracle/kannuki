@@ -18,6 +18,7 @@ import { formatWhen } from '@/lib/format'
 import { lockChangeUnfinished } from '@/lib/keys/rotate'
 import { openLock, reseal } from '@/lib/keys/session'
 import { KEY_TWO_ON_PHONE, saveWallet } from '@/lib/keys/store'
+import { siteOrigin } from '@/lib/nav'
 import { newPairing, PairChannel, type Pairing, pairingLink, pairWords } from '@/lib/pair/channel'
 import { useWithLock } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
@@ -194,7 +195,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
             <p className="text-center text-[15px]">Scan with your phone’s camera</p>
             <div className="mt-4">
               <Qr
-                value={pairingLink(window.location.origin, pairing)}
+                value={pairingLink(siteOrigin(), pairing)}
                 size={220}
                 label="Pairing code for your phone"
                 logo="/tokens/qor.png"
@@ -204,7 +205,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
               type="button"
               onClick={() =>
                 void navigator.clipboard
-                  .writeText(pairingLink(window.location.origin, pairing))
+                  .writeText(pairingLink(siteOrigin(), pairing))
                   .then(() => setCopied(true))
               }
               className="mt-3 text-sm font-semibold text-link"

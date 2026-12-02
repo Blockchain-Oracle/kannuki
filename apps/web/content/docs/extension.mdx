@@ -1,0 +1,82 @@
+---
+title: Browser extension
+description: Kannuki in Chrome's toolbar and side panel. Install it in about a minute.
+icon: Puzzle
+---
+
+The extension is the same wallet, built from the same screens as the site. It opens three ways: a popup from the
+toolbar, Chrome's side panel beside whatever page you're on, and a full tab.
+
+<Shot name="ext-popup" alt="The extension's popup: Home, Swap and Security" caption="The popup: Home, a swap, and Security. The strip at the top moves the wallet to the side panel or a full tab." />
+
+## Install
+
+The extension isn't on the Chrome Web Store yet (store review takes days), so you load it yourself. It takes five steps.
+
+<Steps>
+<Step>
+
+### Download it
+
+[Download kannuki-extension.zip](/downloads/kannuki-extension.zip) and unzip it. Keep the folder somewhere it can
+stay: Chrome runs the extension from it.
+
+</Step>
+<Step>
+
+### Open the extensions page
+
+Type `chrome://extensions` in the address bar. In Brave, Edge or Arc it's `brave://extensions`, `edge://extensions` or
+`arc://extensions`.
+
+</Step>
+<Step>
+
+### Turn on Developer mode
+
+The switch is in the top right corner of that page.
+
+</Step>
+<Step>
+
+### Load unpacked
+
+Press **Load unpacked** and choose the unzipped `kannuki-extension` folder.
+
+</Step>
+<Step>
+
+### Set up and pin
+
+A setup tab opens by itself. Make a wallet with one Face ID, or restore yours with its 12 words and backup code. Then
+click the puzzle piece in the toolbar and the pin beside Kannuki.
+
+</Step>
+</Steps>
+
+<Shot name="ext-setup" alt="The setup tab that opens after installing" caption="Installing opens the setup tab. Making a wallet happens here because a new passkey needs a full tab." />
+
+## Build it yourself
+
+```bash
+pnpm install
+pnpm --filter @kannuki/extension build
+```
+
+Then **Load unpacked** on `apps/extension/.output/chrome-mv3`.
+
+## Good to know
+
+- **It keeps its own wallet.** A browser gives the site and the extension separate storage. Make a new wallet in the
+  extension, or restore your site wallet there with its 12 words and backup code: it's the same account on chain.
+- **Passkeys live under kannuki.xyz**, the same home the site uses, through the extension's one host permission.
+- **Removing the extension deletes its wallet data.** Reloading it or clearing browsing data doesn't. Your 12 words and
+  backup code are the way back either way.
+- **Scanning a QR opens a full tab**, because the camera can only ask for permission there. Talking to Ask Kannuki
+  needs the full tab for the same reason.
+- **What it can reach:** `kannuki.xyz` (price, starter funds, the allowance relay, phone pairing) and QoreChain's public
+  endpoints. It has no access to the pages you visit and runs no script on them.
+- **Its ID is fixed:** `iolbidpiiedlnbfamknagghaoclogjmk`, the same on every machine, so the wallet's storage and
+  passkey claims don't depend on where the folder sits.
+
+<Shot name="ext-tab" alt="The extension in a full tab, with the tip for pinning it" caption="The same wallet in a full tab." />

@@ -1,0 +1,39 @@
+/* The web app's own tokens and utilities, plus its fonts (the site loads them through next/font). */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist-mono";
+@import "../../web/src/app/globals.css";
+@source "../../web/src";
+@source "../src";
+@source "../entrypoints";
+
+:root {
+  --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: "Geist Mono Variable", ui-monospace, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  font-family: var(--font-inter);
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The toolbar popup: a phone-sized window (Chrome allows up to 800 × 600). The page itself scrolls, as on a phone. */
+html[data-surface="popup"] {
+  width: 400px;
+  height: auto;
+}
+html[data-surface="popup"] body {
+  width: 400px;
+  height: auto;
+  min-height: 600px;
+}
+html[data-surface="popup"] #root {
+  min-height: 600px;
+}

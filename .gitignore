@@ -27,3 +27,9 @@ spike/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+
+# Browser extension build output and WXT's generated types.
+.output/
+.wxt/
+apps/extension/public/tokens/
+apps/extension/public/wasm/

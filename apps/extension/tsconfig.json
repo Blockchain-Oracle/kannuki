@@ -1,0 +1,16 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["../web/src/*"],
+      "next/link": ["./shims/next-link.tsx"],
+      "next/navigation": ["./shims/next-navigation.ts"]
+    },
+    "noUncheckedIndexedAccess": false,
+    "types": ["chrome"]
+  },
+  "include": ["entrypoints", "src", "shims", "wxt.config.ts", ".wxt/wxt.d.ts"]
+}

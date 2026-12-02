@@ -24,6 +24,7 @@ import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/brand/gate-mark'
 import { shortAddress } from '@/lib/chain/account'
 import { useT } from '@/lib/i18n'
+import { appPath } from '@/lib/nav'
 import { type SheetName, useSheets } from '@/lib/wallet/sheets'
 
 const PLACES = [
@@ -63,7 +64,7 @@ export function Sidebar({
         href="/app"
         aria-label="Kannuki home"
         onClick={(e) => {
-          if (sheets.name && window.location.pathname === '/app') {
+          if (sheets.name && appPath() === '/app') {
             e.preventDefault()
             sheets.close()
           }

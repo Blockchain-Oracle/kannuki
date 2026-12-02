@@ -9,6 +9,16 @@ ed25519 key in this browser and links it to your account with QoreChain's abstra
 `MsgUpdateSpendingRules` + `MsgRegisterAuthenticator`, one owner transaction under Face ID. The key can only **send QOR**,
 only up to those limits, for **29 days** (the chain refuses more than 30).
 
+<Flow
+  caption="QoreChain holds the limit. Neither this browser's key nor the relayer can go over it."
+  steps={[
+    { where: 'device', title: 'You set a limit', line: 'A cap per payment and per day, linked on chain under one Face ID.' },
+    { where: 'device', title: 'A small payment', line: 'Signed by a key that lives in this browser. No Face ID.' },
+    { where: 'server', title: 'Relayed', line: 'Kannuki’s relayer broadcasts it and pays the fee. It can’t change a field.' },
+    { where: 'chain', title: 'Checked against the rule', line: 'Over the limit, or a day too many, and the chain refuses it.' },
+  ]}
+/>
+
 A payment inside the allowance is a `MsgExecuteCosmos` signed by that key and broadcast by Kannuki's relayer, which pays
 the fee. The relayer can't change it (the chain checks the key's signature over every field and its nonce) and can't go
 over the limits (the chain checks the rule). If the chain takes the request but refuses the transfer, Kannuki reports it as

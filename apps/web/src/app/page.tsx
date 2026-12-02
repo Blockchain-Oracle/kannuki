@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink } from 'lucide-react'
+import { ArrowRight, ExternalLink, Puzzle } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/gate-mark'
@@ -96,7 +96,7 @@ export default function Landing() {
           <TwoKeys />
         </section>
 
-        <section className={`${WRAP} grid gap-5 py-10 md:grid-cols-2`}>
+        <section className={`${WRAP} grid gap-5 py-10 lg:grid-cols-3`}>
           <div className={CARD}>
             <Glow className="-right-24 -bottom-32 size-[420px]" />
             <div className="relative flex items-start justify-between gap-6">
@@ -115,10 +115,27 @@ export default function Landing() {
                   Open on this device
                 </Link>
               </div>
-              <div className="hidden shrink-0 sm:block [&>div]:rounded-[28px]">
+              <div className="hidden shrink-0 sm:block lg:hidden 2xl:block [&>div]:rounded-[28px]">
                 <Qr value="https://kannuki.xyz/app" size={132} label="Open Kannuki on your phone" />
                 <p className="mt-2 text-center text-xs text-muted-foreground">Scan with your phone</p>
               </div>
+            </div>
+          </div>
+          <div className={CARD}>
+            <Glow className="-right-24 -bottom-32 size-[420px]" />
+            <div className="relative">
+              <h3 className="text-[30px] leading-tight font-medium tracking-[-0.03em]">
+                Kannuki in your browser
+              </h3>
+              <p className="mt-3 max-w-sm text-[17px] text-muted-foreground">
+                The same wallet in Chrome’s toolbar and side panel. Install it in about a minute.
+              </p>
+              <Link
+                href={'/docs/extension' as Route}
+                className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
+              >
+                <Puzzle className="size-4" /> Get the extension
+              </Link>
             </div>
           </div>
           <div className={CARD}>

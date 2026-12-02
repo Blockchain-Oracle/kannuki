@@ -14,6 +14,16 @@ with **its own** Face ID, and only then does the laptop drop its copy.
 
 QoreChain's hybrid contract makes the split clean:
 
+<Flow
+  caption="The phone reads the transaction's own bytes before it signs. It never trusts the laptop's summary."
+  steps={[
+    { where: 'device', title: 'Laptop prepares', line: 'Builds the transaction body without the post-quantum part.' },
+    { where: 'server', title: 'Encrypted mailbox', line: 'Carries ciphertext only. The key is in the pairing link’s #fragment.' },
+    { where: 'phone', title: 'Phone shows it', line: 'Decodes the bytes itself: “Send 5 QOR to qor1…”. You approve with Face ID.' },
+    { where: 'device', title: 'Laptop finishes', line: 'Attaches the phone’s signature, adds its own, and broadcasts.' },
+  ]}
+/>
+
 1. The laptop (12 words, key one) builds the transaction body **without** the post-quantum extension (`B0`) and its
    `authInfo`, with the SDK's own encoder.
 2. The phone decodes `B0` itself and shows what it does ("Send 5 QOR to qor1…", or an EVM window's exact scope),

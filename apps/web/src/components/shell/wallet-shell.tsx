@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useNotices } from '@/features/notifications/notices'
 import { VoicePill, VoiceProvider } from '@/features/voice/voice'
+import { leaveTo } from '@/lib/nav'
 import { useProtection } from '@/lib/queries'
 import { useIsDesktop } from '@/lib/use-desktop'
 import { MODAL_SHEETS, SheetProvider, useSheets } from '@/lib/wallet/sheets'
@@ -74,7 +75,7 @@ function Frame({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => {
             sessionStorage.removeItem(LOOK_KEY)
-            window.location.href = '/start'
+            leaveTo('/start')
           }}
           className="rounded-full bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
         >

@@ -6,20 +6,29 @@ icon: Rocket
 
 ## Quick start (testnet)
 
-Open [/app](/app) → **Quick start**. One Face ID prompt makes the wallet, seals it, and asks Kannuki for starter test QOR.
+Open [the wallet](/app). The first screen asks how you want to start; **Quick start → Create my wallet** is one Face ID
+prompt. It makes the wallet, seals it, and asks Kannuki for starter test QOR.
+
+<Shot name="start" alt="The first screen: Quick start, Step by step, I have a Kannuki wallet, Just looking" caption="Choose how to start. The bar along the top of the card fills as you go." />
+
 As soon as the funds land, the wallet registers your second key as the account's first transaction. Home shows
 **Protected** when the chain confirms it.
 
 Your 12 words and backup code are made at the same time and stay sealed. A **Save your backup** card stays on Home until
 you write them down (mainnet requires it).
 
+<Shot name="home" alt="Home on a laptop: sidebar, balance, the four actions, tokens, protection and the QOR price" caption="Home on a laptop. On a phone the same wallet is one column with tabs at the bottom." />
+
 ## Step by step
 
-**Set up step by step** shows the 12 words and the backup code first, checks you wrote them down, then locks the wallet.
+**Step by step** shows the 12 words and the backup code first, checks you saved them, then locks the wallet. The words
+stay blurred until you choose to show them; you can copy them or hide them again.
+
+<Shot name="start-words" alt="The 12 words step, blurred until you press Show my 12 words" />
 
 ## Restore
 
-**I have a wallet** → type the 12 words and the backup code. Every account is restored: one backup code covers them
+**I have a Kannuki wallet** → type the 12 words and the backup code. Every account is restored: one backup code covers them
 all, because each account's second key is derived from the code **and** that account's address.
 
 ## No passkey on this browser?
@@ -30,4 +39,15 @@ upgrade prompt). Even then, the 12 words alone can't move the account.
 
 ## Just looking
 
-**Look around** opens the public rob-me wallet read-only: real balance, real activity, real refusals.
+**Just looking** opens the public rob-me wallet read-only: real balance, real activity, real refusals.
+
+## Getting test QOR
+
+**Add funds** lists every way in: Kannuki's own starter account, QoreChain's faucet, your address and QR for any wallet
+or exchange, a send from QoreX, and other chains over IBC.
+
+<Shot name="add-funds" alt="Add funds: free test QOR, QoreChain faucet, Receive, Bring funds from QoreX, From another chain" />
+
+## In your browser's toolbar
+
+Kannuki also runs as a [browser extension](/docs/extension): the same wallet in a popup and in Chrome's side panel.

@@ -24,6 +24,7 @@ import { RevealSheet } from '@/features/security/reveal-sheet'
 import { SelfTestSheet } from '@/features/security/self-test-sheet'
 import { SendSheet } from '@/features/send/send-sheet'
 import { SwapSheet } from '@/features/swap/swap-sheet'
+import { leaveTo } from '@/lib/nav'
 import { MODAL_SHEETS, type SheetName, useSheets } from '@/lib/wallet/sheets'
 import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
 import { ResponsiveSheet } from './responsive-sheet'
@@ -93,7 +94,7 @@ function LookOnly({ close }: { close: () => void }) {
             type="button"
             onClick={() => {
               sessionStorage.removeItem(LOOK_KEY)
-              window.location.href = '/start'
+              leaveTo('/start')
             }}
             className="flex h-14 w-full items-center justify-center rounded-full bg-primary text-[17px] font-semibold text-primary-foreground"
           >

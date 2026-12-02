@@ -4,9 +4,11 @@ description: One Next.js app, keys only in the browser, and a few small server r
 icon: Boxes
 ---
 
+<ArchitectureDiagram />
+
 | Layer | What | Where |
 |---|---|---|
-| App | Next.js 16 (App Router), one column like the reference wallet; flows open as pages with their own URL | `apps/web/src/app`, `src/features/*` |
+| App | Next.js 16 (App Router). On a phone: one column with bottom tabs, flows as full pages. On a laptop: a sidebar, a dashboard Home and flows in a panel on the right. Every flow has its own URL | `apps/web/src/app`, `src/features/*`, `src/components/shell/*` |
 | Chain | `@qorechain/sdk` 0.14: unified accounts, `EthNativeSigner` hybrid signing, message composers; REST reads with a second node as fallback | `src/lib/chain/*` |
 | Keys | Passkey PRF → HKDF → AES-GCM seal in IndexedDB; a non-extractable browser key when there's no PRF; one submission at a time per account (Web Locks) | `src/lib/keys/*` |
 | Data | TanStack Query: balances every 8 s, quotes every 10 s, protection until confirmed | `src/lib/queries.ts` |

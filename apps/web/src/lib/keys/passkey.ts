@@ -5,6 +5,7 @@
  * The PRF result is read on `create()` when the platform gives it, otherwise from an immediate `get()` (some
  * platforms only evaluate PRF on assertion). Passkeys are bound to the site's hostname (kannuki.xyz).
  */
+import { passkeyRpId } from '@/lib/nav'
 import { toBase64Url, utf8 } from './bytes'
 
 /** The public PRF input. Changing it changes every lock: never change it. */
@@ -87,7 +88,7 @@ export async function assertLock(credentialId: string): Promise<Uint8Array> {
     const r = await startAuthentication({
       optionsJSON: {
         challenge: challenge(),
-        rpId: location.hostname,
+        rpId: passkeyRpId(),
         allowCredentials: [{ id: credentialId, type: 'public-key' }],
         userVerification: 'required',
         timeout: 120_000,
@@ -113,7 +114,7 @@ export async function createLock(label: string): Promise<{ credentialId: string;
     const r = await startRegistration({
       optionsJSON: {
         challenge: challenge(),
-        rp: { id: location.hostname, name: 'Kannuki' },
+        rp: { id: passkeyRpId(), name: 'Kannuki' },
         user: { id: toBase64Url(userId), name: label, displayName: label },
         pubKeyCredParams: [
           { type: 'public-key', alg: -7 },
