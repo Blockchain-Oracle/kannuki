@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: '%s · Kannuki',
   },
   description:
-    'Your second key lives behind your Face ID, never in your 12 words. A phished seed phrase can’t move a coin: QoreChain itself refuses it.',
+    'A post-quantum second key, locked behind your Face ID and never in your 12 words. QoreChain itself refuses the words alone.',
   applicationName: 'Kannuki',
 }
 

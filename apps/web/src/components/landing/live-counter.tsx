@@ -19,8 +19,8 @@ function useRobStats() {
 export function LiveCounter() {
   const q = useRobStats()
   return (
-    <span className="inline-flex items-center gap-2.5 text-[15px] text-muted-foreground">
-      <span className="relative flex size-2.5">
+    <span className="inline-block text-[15px] text-muted-foreground">
+      <span className="relative mr-2.5 inline-flex size-2.5 align-[0.05em]">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-error opacity-60" />
         <span className="relative inline-flex size-2.5 rounded-full bg-error" />
       </span>

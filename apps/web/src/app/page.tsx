@@ -99,17 +99,23 @@ export default function Landing() {
       <main className="flex-1">
         {/* Hero: words left, the live cards right; centred with the cards beneath on a phone. */}
         <section
-          className={`${WRAP} grid items-center gap-12 pt-6 pb-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6 lg:pt-12 lg:pb-16 xl:grid-cols-[540px_minmax(0,1fr)]`}
+          className={`${WRAP} grid items-center gap-12 pt-6 pb-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6 lg:pt-12 lg:pb-16 xl:grid-cols-[560px_minmax(0,1fr)] 2xl:grid-cols-[600px_minmax(0,1fr)]`}
         >
           <div className="text-center lg:text-left">
-            <h1 className="text-[40px] leading-[1.08] font-medium tracking-[-0.04em] sm:text-[56px] xl:text-[60px]">
-              <span className="block">Your 12 words</span>
-              <span className="block">can leak. Your</span>
+            {/* The feeling, small; the last words change. */}
+            <p className="flex items-center justify-center gap-[0.3em] text-[15px] leading-6 font-semibold text-link lg:justify-start">
+              <span className="whitespace-nowrap">Your 12 words can leak. Your</span>
               <RotatingLine lines={['coins stay.', 'tokens stay.', 'savings stay.', 'rewards stay.']} />
+            </p>
+            {/* What it is, in one line a stranger can repeat. */}
+            <h1 className="mt-4 text-[40px] leading-[1.08] font-medium tracking-[-0.04em] text-balance sm:text-[56px] lg:text-[44px] xl:text-[56px] 2xl:text-[60px]">
+              The QoreChain wallet <br className="hidden lg:block" />a stolen seed phrase{' '}
+              <br className="hidden lg:block" />
+              can’t empty.
             </h1>
-            <p className="mx-auto mt-5 max-w-md text-[20px] leading-8 text-muted-foreground lg:mx-0">
-              A QoreChain wallet with a second key behind your Face ID. Phish the words and the chain still
-              says no.
+            <p className="mx-auto mt-5 max-w-[30rem] text-[20px] leading-8 text-muted-foreground lg:mx-0">
+              A post-quantum second key, locked behind your Face ID and never in your 12 words. QoreChain
+              itself refuses the words alone.
             </p>
             <div className="mt-8 hidden flex-wrap gap-2.5 sm:flex sm:justify-center lg:justify-start">
               <OpenWallet />

@@ -2,20 +2,22 @@
   <a href="https://kannuki.xyz">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-      <img src=".github/assets/banner-light.png" alt="Kannuki: the QoreChain wallet a stolen seed phrase can't empty. Your second key lives behind your Face ID, never in your 12 words." width="100%">
+      <img src=".github/assets/banner-light.png" alt="Kannuki: the QoreChain wallet a stolen seed phrase can't empty. A post-quantum second key, locked behind your Face ID and never in your 12 words. QoreChain itself refuses the words alone." width="100%">
     </picture>
   </a>
 </p>
 
 <h1 align="center">Kannuki · 閂</h1>
 
-<p align="center"><b>The QoreChain wallet a stolen seed phrase can't empty.</b><br/>Your second key lives behind your Face ID, never in your 12 words.</p>
+<p align="center"><i>Your 12 words can leak. Your coins stay.</i><br/><b>The QoreChain wallet a stolen seed phrase can't empty.</b></p>
 
 <p align="center">
-  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs/extension">Extension</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
+  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs/extension">Get the Chrome extension</a> · <a href="https://kannuki.xyz/connect">See a site use it</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
 </p>
 
-**A QoreChain wallet whose second key is locked behind your Face ID or fingerprint, never in your 12 words, so a phished seed phrase can't move a coin.** QoreChain asks every transaction for two signatures: a classical one and a post-quantum ML-DSA-87 one. Kannuki makes the second key from 32 random bytes on your device, seals it behind your passkey, and registers it on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (`pqc` 21). Around that sits a full wallet: send, receive, swap on QoreChain's pools, scan to pay, stake (with staking-tier locks), a savings vault whose withdrawals `pqcVerify` checks on chain, a daily allowance, phone approval, and Ask Kannuki by text or voice.
+**A QoreChain wallet whose post-quantum second key is locked behind your Face ID or fingerprint, never in your 12 words, so a phished seed phrase can't move a coin.** QoreChain asks every transaction for two signatures: a classical one and a post-quantum ML-DSA-87 one. Kannuki makes the second key from 32 random bytes on your device, seals it behind your passkey, and registers it on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (`pqc` 21).
+
+Around that sits a full wallet: send, receive, swap on QoreChain's pools, scan to pay, stake (with staking-tier locks), a savings vault whose withdrawals `pqcVerify` checks on chain, a daily allowance, phone approval, and Ask Kannuki by text or voice. It runs **in the browser on a phone or a laptop, and as a Chrome extension** (toolbar popup, side panel, full tab) that sites can ask to connect, sign in and pay.
 
 Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qorechain.io)** · Post-Quantum dApp · Best AI-Native Build. [How Kannuki meets the hackathon ↓](#how-kannuki-meets-the-hackathon). *Kannuki (閂) is the wooden bar that locks a gate from inside.*
 
@@ -89,6 +91,45 @@ Follow the proof yourself in two minutes: [Two minutes for judges](https://kannu
 2. [/app](https://kannuki.xyz/app): make a wallet with one Face ID; watch it become **Protected**.
 3. Security → **Test your protection**: the same attacks against your own account.
 4. Send something and open the receipt's transaction on the explorer.
+5. Optional: [load the extension](https://kannuki.xyz/docs/extension), then let [/connect](https://kannuki.xyz/connect) ask it to sign in; the page checks both signatures.
+
+## Where it runs
+
+One wallet, three ways in, all built from the same screens.
+
+<table>
+  <tr>
+    <td width="24%" align="center" valign="top">
+      <b>On your phone</b><br/><sub>Safari or Chrome; add it to your Home Screen</sub><br/><br/>
+      <a href="https://kannuki.xyz/app"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/home-phone-dark.webp"><img src="apps/web/public/docs/shots/home-phone-light.webp" alt="Kannuki on a phone: balance, actions and tokens in one column with tabs." width="100%"></picture></a>
+    </td>
+    <td width="24%" align="center" valign="top">
+      <b>In Chrome's toolbar</b><br/><sub>A popup, the side panel or a full tab</sub><br/><br/>
+      <a href="https://kannuki.xyz/docs/extension"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/ext-popup-home-dark.webp"><img src="apps/web/public/docs/shots/ext-popup-home-light.webp" alt="The Kannuki extension's popup showing the wallet's home." width="100%"></picture></a>
+    </td>
+    <td width="52%" align="center" valign="top">
+      <b>Asked by a site</b><br/><sub>Connect, sign in with both keys, pay: one window per request, naming the site</sub><br/><br/>
+      <a href="https://kannuki.xyz/connect"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/connect-approve-dark.webp"><img src="apps/web/public/docs/shots/connect-approve-light.webp" alt="The extension's three approval windows: connect, sign a message, send a payment." width="100%"></picture></a>
+    </td>
+  </tr>
+</table>
+
+- **The web app** is the whole wallet at [kannuki.xyz/app](https://kannuki.xyz/app): a sidebar, dashboard and right-side panels on a laptop; one column with tabs on a phone.
+- **The Chrome extension** ([`apps/extension`](apps/extension), MV3) imports those screens instead of copying them. [Install it in five steps](https://kannuki.xyz/docs/extension) (a 40-second video shows them); its ID is pinned and its passkeys live under kannuki.xyz, so the second key is sealed the same way.
+- **Sites reach it through `window.kannuki`** ([connector docs](https://kannuki.xyz/docs/developers/connect), [live example](https://kannuki.xyz/connect)). The asking site's address comes from Chrome, never from the page, and closing the window declines. There is no EVM provider: Kannuki never opens an EVM window for a transfer.
+
+```js
+const account = await window.kannuki.request({ method: 'kannuki_connect' })
+// { name, qor1, evm, pqcPublicKey, network }
+
+const signed = await window.kannuki.request({ method: 'kannuki_signMessage', params: { message: 'Sign in to Shop' } })
+// { signed, signature, pqcSignature, publicKey, pqcPublicKey }: check pqcSignature against the key QoreChain has on record
+
+const paid = await window.kannuki.request({ method: 'kannuki_send', params: { to: 'qor1…', amount: '2.5' } })
+// { status: 'included', hash } or { status: 'refused', reason }
+```
+
+A phished seed phrase can produce the first signature of a sign-in, never the second ([`sign.ts`](apps/web/src/lib/connect/sign.ts), [`protocol.ts`](apps/web/src/lib/connect/protocol.ts)).
 
 ## How it works
 
@@ -175,7 +216,7 @@ Follow the proof yourself in two minutes: [Two minutes for judges](https://kannu
 </details>
 
 <details>
-<summary><b>Browser extension</b>: popup, side panel, full tab</summary>
+<summary><b>Browser extension</b>: popup, side panel, full tab, sites that connect and sign</summary>
 
 | Capability | What you can do | Code |
 |---|---|---|
@@ -239,7 +280,7 @@ Passkey PRF output → HKDF → AES-GCM, with the lock's metadata as associated 
 | QoreChain tech, in repo and on chain (25%) | Hybrid signing, registration, rotation, windows, precompiles, cross-VM, AMM, staking tiers, abstract accounts, IBC, handles | [Built on QoreChain](#built-on-qorechain) |
 | Post-quantum correctness and security (20%) | Key two independent of the seed; chain-side refusal; PQ checks in the contract; split signing across devices | [Under the hood](#under-the-hood) |
 | Originality (15%) | Separates the post-quantum key from the seed so the chain itself defeats seed phishing, and lets anyone test it against a public wallet | [/rob-me](https://kannuki.xyz/rob-me) |
-| Clarity, UX and documentation (15%) | A full everyday wallet, readable reviews, docs with `llms.txt` | [Docs](https://kannuki.xyz/docs) |
+| Clarity, UX and documentation (15%) | A full everyday wallet on the web and as a Chrome extension, readable reviews, docs with `llms.txt` | [Docs](https://kannuki.xyz/docs) |
 
 **Best AI-Native Build:** Ask Kannuki (Claude Haiku 5.5 structured output) and a live ElevenLabs voice agent whose client tools fill the wallet's screens; AI was also used to build it. Both disclosed in [`AI_USAGE.md`](AI_USAGE.md).
 

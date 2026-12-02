@@ -11,13 +11,13 @@ export function RotatingLine({ lines, every = 2600 }: { lines: string[]; every?:
     return () => clearInterval(t)
   }, [lines.length, every])
   return (
-    <span className="block overflow-hidden pb-[0.12em]">
+    <span className="inline-block overflow-hidden">
       {/* Screen readers get the first line once; the changing one is decoration. */}
       <span className="sr-only">{lines[0]}</span>
       <span
         key={i}
         aria-hidden="true"
-        className="block motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500"
+        className="inline-block whitespace-nowrap motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500"
       >
         {lines[i]}
       </span>
