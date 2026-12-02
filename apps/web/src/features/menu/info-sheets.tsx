@@ -2,9 +2,12 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, ExternalLink, Plus, Share, Trash2 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { BrandMark } from '@/components/brand/brand-mark'
 import { GateMark } from '@/components/brand/gate-mark'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { NetworkLogo } from '@/components/wallet/network-logo'
 import { shortAddress } from '@/lib/chain/account'
 import { listContacts, removeContact, saveContact } from '@/lib/contacts'
 import { parseRecipient } from '@/lib/recipients'
@@ -52,10 +55,25 @@ export function HowSheet({ onClose }: { onClose: () => void }) {
 
 /** Support: where people get help (public channels only). */
 export function SupportSheet({ onClose }: { onClose: () => void }) {
-  const links = [
-    { label: 'QoreChain Telegram', href: 'https://t.me/qorechain' },
-    { label: 'Source code on GitHub', href: 'https://github.com/Blockchain-Oracle/kannuki' },
-    { label: 'QoreChain docs', href: 'https://docs.qorechain.io' },
+  const links: { label: string; sub: string; href: string; mark: ReactNode }[] = [
+    {
+      label: 'QoreChain on Telegram',
+      sub: 'Ask the community and the team',
+      href: 'https://t.me/qorechain',
+      mark: <BrandMark name="telegram" className="size-6" />,
+    },
+    {
+      label: 'Kannuki on GitHub',
+      sub: 'Source code and issues',
+      href: 'https://github.com/Blockchain-Oracle/kannuki',
+      mark: <BrandMark name="github" className="size-6" />,
+    },
+    {
+      label: 'QoreChain docs',
+      sub: 'How the chain itself works',
+      href: 'https://docs.qorechain.io',
+      mark: <NetworkLogo size={24} />,
+    },
   ]
   return (
     <>
@@ -67,9 +85,13 @@ export function SupportSheet({ onClose }: { onClose: () => void }) {
             href={l.href}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between rounded-2xl px-3 py-3.5 hover:bg-hover"
+            className="flex items-center gap-3.5 rounded-2xl px-3 py-3 hover:bg-hover"
           >
-            <span className="font-medium">{l.label}</span>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface">{l.mark}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{l.label}</span>
+              <span className="block text-sm text-muted-foreground">{l.sub}</span>
+            </span>
             <ExternalLink className="size-4 text-muted-foreground" />
           </a>
         ))}

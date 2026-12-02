@@ -1,11 +1,12 @@
 'use client'
 
-import { Check, Trash2 } from 'lucide-react'
+import { Check, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import { markUnlocked } from '@/components/shell/lock-gate'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { CurrencyFlag, LanguageFlag } from '@/components/wallet/flag'
 import { Notice } from '@/features/start/ui'
 import { useT } from '@/lib/i18n'
 import { deleteWallet } from '@/lib/keys/store'
@@ -68,9 +69,16 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 key={t}
                 type="button"
                 onClick={() => setTheme(t)}
-                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold capitalize ${theme === t ? 'bg-foreground text-background' : 'bg-surface'}`}
+                className={`flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold capitalize ${theme === t ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
-                {theme === t && <Check className="size-4" />} {t}
+                {t === 'system' ? (
+                  <Monitor className="size-4" />
+                ) : t === 'dark' ? (
+                  <Moon className="size-4" />
+                ) : (
+                  <Sun className="size-4" />
+                )}
+                {t}
               </button>
             ))}
           </div>
@@ -85,9 +93,12 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 key={l.code}
                 type="button"
                 onClick={() => setPrefs({ language: l.code })}
-                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold ${prefs.language === l.code ? 'bg-foreground text-background' : 'bg-surface'}`}
+                aria-pressed={prefs.language === l.code}
+                className={`flex h-12 items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold ${prefs.language === l.code ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
-                {prefs.language === l.code && <Check className="size-4" />} {l.name}
+                <LanguageFlag code={l.code} />
+                <span className="flex-1 text-left">{l.name}</span>
+                {prefs.language === l.code && <Check className="size-4" />}
               </button>
             ))}
           </div>
@@ -99,19 +110,21 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {t('settings.currency')}
           </h3>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2">
             {CURRENCIES.map((c) => (
               <button
                 key={c.code}
                 type="button"
+                aria-pressed={prefs.currency === c.code}
                 onClick={() => setPrefs({ currency: c.code })}
-                className={`flex h-12 flex-col items-center justify-center rounded-xl text-sm font-semibold ${prefs.currency === c.code ? 'bg-foreground text-background' : 'bg-surface'}`}
+                className={`flex h-14 items-center gap-2.5 rounded-xl px-3.5 text-left text-sm font-semibold ${prefs.currency === c.code ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
-                <span className="inline-flex items-center gap-1">
-                  {prefs.currency === c.code && <Check className="size-3.5" />}
-                  {c.code}
+                <CurrencyFlag code={c.code} size={26} />
+                <span className="min-w-0 flex-1">
+                  <span className="block leading-tight">{c.code}</span>
+                  <span className="block text-[11px] leading-tight font-normal opacity-70">{c.name}</span>
                 </span>
-                <span className="text-[11px] font-normal opacity-70">{c.name}</span>
+                {prefs.currency === c.code && <Check className="size-4" />}
               </button>
             ))}
           </div>
