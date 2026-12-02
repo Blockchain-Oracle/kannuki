@@ -1,33 +1,93 @@
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
 
+/**
+ * The first-run card: one centred card on the app's frame (the whole screen on a phone), a progress bar along its top
+ * edge, a back arrow, and the step's own content with its main button at the bottom.
+ */
 export function StartFrame({
-  step,
-  total,
+  progress,
+  onBack,
   children,
 }: {
-  step?: number
-  total?: number
+  /** 0 to 1; leave out on screens that aren't a step. */
+  progress?: number
+  onBack?: () => void
   children: ReactNode
 }) {
+  const pct = progress === undefined ? null : Math.round(Math.min(1, Math.max(0, progress)) * 100)
   return (
-    <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-5 pt-5 pb-8">
-      <div className="flex items-center justify-between">
+    <div className="relative isolate flex flex-1 flex-col items-center bg-frame sm:justify-center sm:px-5 sm:py-10">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[image:var(--frame-glow)]"
+      />
+      <Link href="/" aria-label="Kannuki, home" className="mb-6 hidden sm:block">
         <Logo />
-        {step !== undefined && total ? (
-          <div className="flex gap-1.5">
-            <span className="sr-only">{`Step ${step} of ${total}`}</span>
-            {Array.from({ length: total }, (_, i) => `dot-${i}`).map((id, i) => (
-              <span
-                key={id}
-                className={`h-1.5 rounded-full transition-all ${i < step ? 'w-5 bg-foreground' : 'w-1.5 bg-surface-2'}`}
-              />
-            ))}
-          </div>
-        ) : null}
+      </Link>
+      <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-background sm:min-h-[680px] sm:max-w-[520px] sm:flex-none sm:rounded-[36px] sm:shadow-[0_30px_80px_rgb(14_16_22/0.14)]">
+        <div className="h-1.5 w-full bg-surface">
+          {pct !== null && (
+            <div
+              role="progressbar"
+              aria-label="Setup progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              className="h-full rounded-r-full bg-brand transition-[width] duration-500"
+              style={{ width: `${pct}%` }}
+            />
+          )}
+        </div>
+        <div className="flex h-16 shrink-0 items-center justify-between px-4 sm:px-6">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              className="grid size-11 place-items-center rounded-full transition-colors hover:bg-surface"
+            >
+              <ArrowLeft className="size-5" />
+            </button>
+          ) : (
+            <span className="px-2 sm:hidden">
+              <Logo />
+            </span>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col px-6 pb-7 sm:px-9 sm:pb-9">{children}</div>
       </div>
-      <div className="flex flex-1 flex-col pt-10">{children}</div>
     </div>
+  )
+}
+
+/** One way to start, as a row: what it is, one line about it, and where it goes. */
+export function OptionRow({
+  title,
+  line,
+  onClick,
+  disabled,
+}: {
+  title: string
+  line: string
+  onClick: () => void
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex w-full items-center gap-3 rounded-3xl bg-surface px-5 py-4 text-left transition-colors hover:bg-surface-2 disabled:opacity-50"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-semibold">{title}</span>
+        <span className="block text-sm text-muted-foreground">{line}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+    </button>
   )
 }
 

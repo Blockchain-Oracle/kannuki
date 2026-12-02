@@ -7,7 +7,7 @@
  *   I have a wallet — 12 words + backup code, checked against the chain's record, then a new lock on this device.
  * No PRF in this browser → "Use your phone" or "Lock to this browser" (never a wall).
  */
-import { ArrowLeft, Check, ExternalLink, KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
+import { Check, Copy, ExternalLink, EyeOff, KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
@@ -28,7 +28,7 @@ import { accountSequence } from '@/lib/chain/tx'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { createWallet } from '@/lib/keys/session'
 import { LOOK_KEY, useWallet } from '@/lib/wallet/wallet-context'
-import { Notice, PrimaryButton, SecondaryButton, StartFrame } from './ui'
+import { Notice, OptionRow, PrimaryButton, SecondaryButton, StartFrame } from './ui'
 
 type Step =
   | { name: 'welcome' }
@@ -122,8 +122,8 @@ export function StartFlow() {
   if (status === 'ready' && existing && !lookOnly && !madeHere.current) {
     return (
       <StartFrame>
-        <GateMark className="size-12" />
-        <h1 className="mt-6 font-display text-[40px] leading-[0.95]">This browser already has your wallet</h1>
+        <GateMark className="size-11" />
+        <h1 className="mt-6 font-display text-[32px] leading-[1.05]">This browser already has your wallet</h1>
         <p className="mt-4 text-[17px] text-muted-foreground">
           To make or restore a different one here, first remove this one in Settings. Keep its 12 words and
           backup code: they’re the way back.
@@ -137,40 +137,49 @@ export function StartFlow() {
 
   if (step.name === 'welcome') {
     return (
-      <StartFrame>
-        <GateMark className="size-12" />
-        <h1 className="mt-6 font-display text-[44px] leading-[0.95]">
-          A wallet a stolen seed phrase can’t empty.
-        </h1>
-        <p className="mt-4 text-[17px] text-muted-foreground">
-          Your second key stays behind your Face ID, never in your 12 words. Free test QOR to start.
+      <StartFrame progress={0.1}>
+        <GateMark className="size-11" />
+        <h1 className="mt-6 font-display text-[34px] leading-[1.05]">Choose how to start</h1>
+        <p className="mt-3 text-[17px] text-muted-foreground">
+          Your second key stays behind your Face ID, never in your 12 words.
         </p>
-        <div className="mt-auto space-y-3 pt-10">
-          {error && <Notice tone="error">{error}</Notice>}
-          <PrimaryButton busy={busy} onClick={() => makeWallet('passkey')}>
-            Create my wallet
-          </PrimaryButton>
-          <SecondaryButton onClick={() => setStep({ name: 'restore' })}>
-            I have a Kannuki wallet
-          </SecondaryButton>
-          <button
-            type="button"
+        <div className="mt-7 space-y-3">
+          <div className="rounded-3xl bg-surface p-5">
+            <p className="text-[17px] font-semibold">Quick start</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              One Face ID and you’re in. Your 12 words and backup code are sealed here; save them from Home.
+            </p>
+            <PrimaryButton className="mt-4" busy={busy} onClick={() => makeWallet('passkey')}>
+              Create my wallet
+            </PrimaryButton>
+          </div>
+          <OptionRow
+            title="Step by step"
+            line="See your 12 words and backup code first."
+            disabled={busy}
             onClick={() => setStep({ name: 'words', secrets: newWalletSecrets() })}
-            className="w-full py-3 text-sm font-medium text-link"
-          >
-            Set up step by step (see your 12 words and backup code first)
-          </button>
-          <button
-            type="button"
+          />
+          <OptionRow
+            title="I have a Kannuki wallet"
+            line="Restore it with your 12 words and backup code."
+            disabled={busy}
+            onClick={() => setStep({ name: 'restore' })}
+          />
+          <OptionRow
+            title="Just looking"
+            line="Look around our public wallet first."
+            disabled={busy}
             onClick={() => {
               sessionStorage.setItem(LOOK_KEY, '1')
               window.location.href = '/app'
             }}
-            className="w-full py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            Just looking? Look around our public wallet first
-          </button>
+          />
         </div>
+        {error && (
+          <div className="mt-4">
+            <Notice tone="error">{error}</Notice>
+          </div>
+        )}
       </StartFrame>
     )
   }
@@ -219,8 +228,8 @@ export function StartFlow() {
     const onPhone =
       typeof window !== 'undefined' && window.matchMedia('(pointer: coarse) and (max-width: 767px)').matches
     return (
-      <StartFrame>
-        <h1 className="text-[28px] font-semibold leading-tight">
+      <StartFrame progress={0.8} onBack={busy ? undefined : () => setStep({ name: 'welcome' })}>
+        <h1 className="font-display text-[30px] leading-[1.1]">
           {step.cancelled ? 'The lock wasn’t made' : 'This browser’s passkeys can’t hold the lock'}
         </h1>
         <p className="mt-3 text-muted-foreground">
@@ -288,8 +297,8 @@ export function StartFlow() {
     const doneUpTo = phase === 'protecting' ? 2 : phase === 'error' ? 2 : 1
     const activeRow = phase === 'funds' || phase === 'waiting' ? 1 : phase === 'protecting' ? 2 : -1
     return (
-      <StartFrame>
-        <h1 className="text-[28px] font-semibold">Setting up your wallet</h1>
+      <StartFrame progress={phase === 'protecting' ? 0.95 : 0.88}>
+        <h1 className="font-display text-[30px] leading-[1.1]">Setting up your wallet</h1>
         <ul className="mt-8 space-y-4">
           {rows.map((r, i) => {
             const done = i < doneUpTo
@@ -336,11 +345,11 @@ export function StartFlow() {
 
   // done
   return (
-    <StartFrame>
+    <StartFrame progress={1}>
       <div className="grid size-16 place-items-center rounded-full bg-success-muted">
         <ShieldCheck className="size-8 text-success" />
       </div>
-      <h1 className="mt-6 font-display text-[44px] leading-[0.95]">Protected.</h1>
+      <h1 className="mt-6 font-display text-[40px] leading-none">Protected.</h1>
       <p className="mt-4 text-[17px] text-muted-foreground">
         Your second key is on QoreChain. From now on the chain refuses anything signed with your 12 words
         alone.
@@ -362,18 +371,6 @@ export function StartFlow() {
   )
 }
 
-function BackLink({ onBack }: { onBack: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onBack}
-      className="mb-6 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground"
-    >
-      <ArrowLeft className="size-4" /> Back
-    </button>
-  )
-}
-
 function WordsStep({
   secrets,
   onBack,
@@ -385,10 +382,19 @@ function WordsStep({
 }) {
   const words = secrets.mnemonic.split(' ')
   const [shown, setShown] = useState(false)
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(secrets.mnemonic)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
   return (
-    <StartFrame step={1} total={3}>
-      <BackLink onBack={onBack} />
-      <h1 className="text-[28px] font-semibold">Your 12 words</h1>
+    <StartFrame progress={0.35} onBack={onBack}>
+      <h1 className="font-display text-[30px] leading-[1.1]">Your 12 words</h1>
       <p className="mt-2 text-muted-foreground">
         Write them down in order. With your backup code they restore this wallet anywhere.
       </p>
@@ -416,9 +422,28 @@ function WordsStep({
           </button>
         )}
       </div>
+      {shown && (
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={copy}
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold transition-colors hover:bg-surface-2"
+          >
+            {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShown(false)}
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold transition-colors hover:bg-surface-2"
+          >
+            <EyeOff className="size-4" /> Hide
+          </button>
+        </div>
+      )}
       <div className="mt-auto pt-8">
         <PrimaryButton disabled={!shown} onClick={onNext}>
-          I wrote them down
+          I saved them
         </PrimaryButton>
       </div>
     </StartFrame>
@@ -443,9 +468,8 @@ function WordsCheck({
   const [vb, setVb] = useState('')
   const ok = va.trim().toLowerCase() === words[a] && vb.trim().toLowerCase() === words[b]
   return (
-    <StartFrame step={2} total={3}>
-      <BackLink onBack={onBack} />
-      <h1 className="text-[28px] font-semibold">Check two words</h1>
+    <StartFrame progress={0.55} onBack={onBack}>
+      <h1 className="font-display text-[30px] leading-[1.1]">Check two words</h1>
       <div className="mt-6 space-y-3">
         {[
           [a, va, setVa],
@@ -491,9 +515,8 @@ function CodeStep({
   const last = groups[groups.length - 1]
   const ok = check.trim().toUpperCase() === last
   return (
-    <StartFrame step={3} total={3}>
-      <BackLink onBack={onBack} />
-      <h1 className="flex items-center gap-2 text-[28px] font-semibold">
+    <StartFrame progress={0.75} onBack={onBack}>
+      <h1 className="flex items-center gap-2 font-display text-[30px] leading-[1.1]">
         <KeyRound className="size-6" /> Your backup code
       </h1>
       <p className="mt-2 text-muted-foreground">
@@ -562,9 +585,8 @@ function RestoreStep({
   }
 
   return (
-    <StartFrame>
-      <BackLink onBack={onBack} />
-      <h1 className="text-[28px] font-semibold">Restore your wallet</h1>
+    <StartFrame progress={0.5} onBack={onBack}>
+      <h1 className="font-display text-[30px] leading-[1.1]">Restore your wallet</h1>
       <p className="mt-2 text-muted-foreground">
         Your 12 words and your backup code. A new Face ID lock is made on this device.
       </p>
