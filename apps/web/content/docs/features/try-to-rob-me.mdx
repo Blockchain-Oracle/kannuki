@@ -12,11 +12,9 @@ The words go up only after the server has checked with mainnet, on every request
 registered and isn't the key the words themselves derive. Until then the page says **Starting soon**. Registering a
 second key needs only the 12 words, so publishing them first would let anyone register their own.
 
-**Try it** builds real transactions in **your** browser, signed with only those words (and the key two every other
-wallet would derive from them): send everything, change the lock, open an EVM window. Each one goes to mainnet and is
-refused before it reaches a block (`pqc` 21: no block, no fee). The page counts only attempts made through it: a refused
-attempt never reaches a block, so tries from other wallets leave nothing to count. If anyone moves money out during the
-dare, the page says so, with their transaction.
+There is nothing to press but **Copy**: take the words to any wallet you like and try. QoreChain refuses anything they
+sign alone before it reaches a block (`pqc` 21: no block, no fee). "0 got through" is read from the chain: nothing has
+left the wallet since the dare began. If anyone moves money out, the page says so, with their transaction.
 
 The testnet public wallet, with the same lock and test QOR, stays open at [/rob-me?net=testnet](/rob-me?net=testnet).
 

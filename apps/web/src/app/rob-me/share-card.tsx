@@ -91,7 +91,8 @@ export async function renderShareCard(): Promise<ImageResponse> {
       small: qorText ? `${qorText} QOR` : 'QOR',
     }
     words = { big: 'Public', small: 'the whole seed phrase' }
-    through = m.phase === 'taken' ? Math.max(1, m.stats.through) : m.stats.through
+    // From the chain: has anything left the wallet during the dare?
+    through = m.phase === 'taken' ? 1 : 0
     chip = m.network === 'mainnet' ? 'QoreChain Mainnet' : 'QoreChain Testnet'
     const left = Date.parse(m.endsAt) - now
     if (m.phase === 'taken') {
@@ -174,7 +175,7 @@ export async function renderShareCard(): Promise<ImageResponse> {
         <Stat
           label="Got through"
           big={String(through)}
-          small="tries through the page"
+          small={through === 0 ? 'nothing has left it' : 'someone moved it'}
           color={through === 0 ? LIME : RED}
         />
       </div>
