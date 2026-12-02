@@ -12,7 +12,7 @@
 <p align="center"><i>Your 12 words can leak. Your coins stay.</i><br/><b>The QoreChain wallet a stolen seed phrase can't empty.</b></p>
 
 <p align="center">
-  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs/extension">Chrome extension</a> · <a href="https://kannuki.xyz/docs/android">Android app</a> · <a href="https://kannuki.xyz/connect">See an app use it</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
+  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs/extension">Chrome extension</a> · <a href="https://kannuki.xyz/docs/android">Android app</a> · <a href="https://github.com/Blockchain-Oracle/kannuki/releases">Releases</a> · <a href="https://kannuki.xyz/connect">See an app use it</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
 </p>
 
 **A QoreChain wallet whose post-quantum second key is locked behind your Face ID or fingerprint, never in your 12 words, so a phished seed phrase can't move a coin.** QoreChain asks every transaction for two signatures: a classical one and a post-quantum ML-DSA-87 one. Kannuki makes the second key from 32 random bytes on your device, seals it behind your passkey, and registers it on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (`pqc` 21).
@@ -40,10 +40,7 @@ Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qor
 
 <p align="center">
   <a href="https://kannuki.xyz/app">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/home-dark.webp">
-      <img src="apps/web/public/docs/shots/home-light.webp" alt="Kannuki on a laptop: sidebar, balance and actions, tokens, protection status and the QOR price." width="100%">
-    </picture>
+    <img src="apps/web/public/docs/shots/home-light.webp" alt="Kannuki on a laptop: sidebar, balance and actions, tokens, protection status and the QOR price." width="100%">
   </a>
 </p>
 
@@ -79,6 +76,50 @@ Kannuki splits the two keys where it matters. **Key one is your 12 words. Key tw
 | Your 12 words and your unlocked laptop, with phone approval on | Refused: key two is on your phone, behind its own Face ID |
 | Your backup code alone | Nothing: key one is still needed |
 
+<!-- tour:start -->
+## A tour in pictures
+
+The live product on QoreChain testnet, photographed on 2 Dec 2026 with funded wallets. Click any picture to open that screen or its page in the docs.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="The public wallet: its 12 words on the page, its balance, and the attacks anyone can run." width="100%"></a><br/><b>Try to rob it.</b> The public wallet’s 12 words are on the page. Run the attacks yourself: QoreChain refuses each one.</td>
+    <td width="50%" valign="top"><a href="https://kannuki.xyz/start"><img src="apps/web/public/docs/shots/start-setup-light.webp" alt="Setup finished: Protected, with the registration transaction." width="100%"></a><br/><b>Ten seconds to protected.</b> One Face ID or fingerprint makes the wallet; starter test QOR arrives and the second key registers.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://kannuki.xyz/app"><img src="apps/web/public/docs/shots/home-light.webp" alt="Home on a laptop: balance, actions, tokens, protection, vault and activity." width="100%"></a><br/><b>Home.</b> The money, its protection and every action one tap away.</td>
+    <td width="50%" valign="top"><a href="https://kannuki.xyz/docs/features/earn"><img src="apps/web/public/docs/shots/earn-light.webp" alt="Earn: staking with lock bonuses, and the savings vault." width="100%"></a><br/><b>Earn.</b> Stake, lock for a bonus, and a savings vault only your second key opens.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://kannuki.xyz/docs/security-model"><img src="apps/web/public/docs/shots/security-light.webp" alt="Security: the two keys, backup, phone approval, allowance, change lock." width="100%"></a><br/><b>Security.</b> Both keys, the backup, phone approval, the daily allowance and Change lock in one place.</td>
+    <td width="50%" valign="top"><a href="https://kannuki.xyz/docs/features/swap"><img src="apps/web/public/docs/shots/swap-light.webp" alt="Swap with a live quote from QoreChain’s own pools." width="100%"></a><br/><b>Swap.</b> A live quote from QoreChain’s own pools, with the least you will get.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src=".github/assets/tour/send-review.webp" alt="Review a send: amount, the whole address, the fee." width="100%"><br/><sub><b>Review.</b> What you sign is what you see.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/send-receipt.webp" alt="Receipt: sent, approved with both keys." width="100%"><br/><sub><b>Receipt.</b> Both keys, on the explorer.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/stake-review.webp" alt="Stake 10 QOR locked for three months." width="100%"><br/><sub><b>Stake and lock.</b> One approval.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/vault.webp" alt="The savings vault after its first deposit." width="100%"><br/><sub><b>Savings vault.</b> Big withdrawals wait a day.</sub></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src=".github/assets/tour/allowance.webp" alt="Daily allowance turned on." width="100%"><br/><sub><b>Daily allowance.</b> Small payments, no prompt.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/allowance-pay.webp" alt="A payment from the allowance, no prompt." width="100%"><br/><sub><b>Pay from it.</b> QoreChain holds the limit.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/self-test.webp" alt="Test your protection: three attacks with the wallet’s own 12 words, all refused." width="100%"><br/><sub><b>Test your protection.</b> Attack yourself.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/change-lock.webp" alt="Change lock: a new second key on chain." width="100%"><br/><sub><b>Change lock.</b> A new second key, any time.</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="22%" valign="top"><a href="https://kannuki.xyz/docs/android"><img src="apps/web/public/docs/shots/home-phone-light.webp" alt="Kannuki on a phone." width="100%"></a><br/><sub><b>On a phone.</b> The Android app, or the browser.</sub></td>
+    <td width="22%" valign="top"><a href="https://kannuki.xyz/docs/extension"><img src="apps/web/public/docs/shots/ext-popup-home-light.webp" alt="The extension’s popup." width="100%"></a><br/><sub><b>In Chrome’s toolbar.</b> Popup, side panel or tab.</sub></td>
+    <td width="56%" valign="top"><a href="https://kannuki.xyz/connect"><img src="apps/web/public/docs/shots/connect-site-light.webp" alt="The example app connected to Kannuki, with a verified sign-in." width="100%"></a><br/><sub><b>An app using it.</b> Found in the app’s own wallet list; each request opens its own window.</sub></td>
+  </tr>
+</table>
+<!-- tour:end -->
+
 ## Demo video
 
 <p align="center">
@@ -101,15 +142,15 @@ One wallet, four ways in, all built from the same screens.
   <tr>
     <td width="24%" align="center" valign="top">
       <b>On your phone</b><br/><sub>An Android app, or Safari and Chrome</sub><br/><br/>
-      <a href="https://kannuki.xyz/app"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/home-phone-dark.webp"><img src="apps/web/public/docs/shots/home-phone-light.webp" alt="Kannuki on a phone: balance, actions and tokens in one column with tabs." width="100%"></picture></a>
+      <a href="https://kannuki.xyz/app"><img src="apps/web/public/docs/shots/home-phone-light.webp" alt="Kannuki on a phone: balance, actions and tokens in one column with tabs." width="100%"></a>
     </td>
     <td width="24%" align="center" valign="top">
       <b>In Chrome's toolbar</b><br/><sub>A popup, the side panel or a full tab</sub><br/><br/>
-      <a href="https://kannuki.xyz/docs/extension"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/ext-popup-home-dark.webp"><img src="apps/web/public/docs/shots/ext-popup-home-light.webp" alt="The Kannuki extension's popup showing the wallet's home." width="100%"></picture></a>
+      <a href="https://kannuki.xyz/docs/extension"><img src="apps/web/public/docs/shots/ext-popup-home-light.webp" alt="The Kannuki extension's popup showing the wallet's home." width="100%"></a>
     </td>
     <td width="52%" align="center" valign="top">
       <b>Asked by an app</b><br/><sub>Connect, sign in, pay, any transaction, contract calls: one window per request, naming the site</sub><br/><br/>
-      <a href="https://kannuki.xyz/connect"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/connect-approve-dark.webp"><img src="apps/web/public/docs/shots/connect-approve-light.webp" alt="The extension's approval windows: connect, sign in, a two-step transaction request, a contract call." width="100%"></picture></a>
+      <a href="https://kannuki.xyz/connect"><img src="apps/web/public/docs/shots/connect-approve-light.webp" alt="The extension's approval windows: connect, sign in, a two-step transaction request, a contract call." width="100%"></a>
     </td>
   </tr>
 </table>
@@ -154,7 +195,7 @@ const hash = await walletClient.writeContract({ address: fUSD, abi: erc20Abi, fu
 | Hybrid transactions (classical + ML-DSA-87) | Every native transaction, signed by `EthNativeSigner` with a unified account from `unifiedAccountFromSeed(seed, { recoveryCode })` | [`tx.ts`](apps/web/src/lib/chain/tx.ts), [`account.ts`](apps/web/src/lib/chain/account.ts) |
 | `MsgRegisterPQCKeyV2` + proof of possession | Key two registered as the account's first transaction, never over a key that isn't ours | [`protect.ts`](apps/web/src/lib/chain/protect.ts), [`msgs.ts`](apps/web/src/lib/chain/msgs.ts) |
 | `MsgRotatePQCKey` | Change lock: every account moves to a new key two, dual-signed | [`rotate.ts`](apps/web/src/lib/keys/rotate.ts) |
-| Scoped EVM window | One window, factory only, one transaction, to create the vault | [`vault.ts`](apps/web/src/lib/chain/vault.ts) |
+| Scoped EVM window | One window to create the vault: factory only, one transaction, a fee budget and no money; the first deposit follows as a both-keys bank send | [`vault.ts`](apps/web/src/lib/chain/vault.ts) |
 | `pqcVerify` / `pqcKeyStatus` precompiles | The vault checks every owner action's ML-DSA-87 signature on chain | [`QorePqc.sol`](contracts/src/QorePqc.sol) |
 | `MsgCrossVMCall` | Vault withdrawals from the native lane, no window | [`vault.ts`](apps/web/src/lib/chain/vault.ts) |
 | Native AMM (`x/amm`) | Swap, two-hop routes in one transaction, exact-out auto-swap for scan-to-pay | [`swap.ts`](apps/web/src/lib/chain/swap.ts) |
@@ -280,7 +321,7 @@ Passkey PRF output → HKDF → AES-GCM, with the lock's metadata as associated 
 
 | Requirement / criterion | How Kannuki meets it | Check it |
 |---|---|---|
-| Scoped EVM window | Vault creation opens a window scoped to the factory only, one transaction; transfers never use windows | [`vault.ts`](apps/web/src/lib/chain/vault.ts) · window `5B40B2C2…79ACBE`, create `0x59f1c1b0…a7089` |
+| Scoped EVM window | Vault creation opens a window scoped to the factory only: one transaction, a fee budget and no money (the deposit follows under both keys); transfers never use windows | [`vault.ts`](apps/web/src/lib/chain/vault.ts) · window `3458BD36…C75283`, create `0x6b3c68e7…4ce5b` |
 | pqcVerify | Every vault owner action checked on chain (`QorePqc.requireSignature`), key via `pqcKeyStatus` | [`QorePqc.sol`](contracts/src/QorePqc.sol) · withdrawal `73686BE3…023350` |
 | Two-stage QCAI audit | Stage 1 (1 Dec): 85/100 (`QCAIA-1796155274801-35B84098`), every finding answered with a regression test. Stage 2 (2 Dec) on the fixed contract (`KannukiVault_v2_flat.sol`): 85/100, the same five patterns re-raised, each answered in `docs/audit/stage2-2026-12-02.md` | [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/audit/`](docs/audit) |
 | Foundry tests | 40 tests: signature bindings, fail-closed precompiles, re-entrancy, 24-hour wait, audit regressions; CI on every push | [`contracts/test/`](contracts/test), [`ci.yml`](.github/workflows/ci.yml) |
@@ -294,7 +335,80 @@ Passkey PRF output → HKDF → AES-GCM, with the lock's metadata as associated 
 
 ## Proof
 
-QoreChain testnet (`qorechain-diana`). Open any hash at `https://explore.qore.network/tx/<hash>?network=testnet`.
+QoreChain testnet (`qorechain-diana`). Every transaction below was signed by Kannuki’s own code on 2 Dec 2026 and is on the explorer.
+
+**Every journey, by script** ([`journeys.ts`](apps/web/scripts/journeys.ts)): a fresh account, `qor1r7mqq2rm9gn2ppz9etuhmwyzmfx2ghuwnj0usw`, funded by the deployer, then everything signed with both keys.
+
+| What | Transaction |
+|---|---|
+| Funded with 22 QOR by the deployer | [`1C1DF863…D1D2AC`](https://explore.qore.network/tx/1C1DF8631F6E7591BA74B242CC4E9737CC026A033374A9DC84B41C7577D1D2AC?network=testnet) |
+| Key two registered as the account's first transaction | [`C0207F22…92CE4A`](https://explore.qore.network/tx/C0207F2202F63F93BB8769EA296A3B9EFA9F88411975DF33478D3AC51092CE4A?network=testnet) |
+| Send 0.5 QOR with both keys | [`02D0A19C…423B2C`](https://explore.qore.network/tx/02D0A19C8910F82C954E5A24D8B1CDF2BEAA1175988581CBC0C275B9FD423B2C?network=testnet) |
+| Pay 0.01 QOR and stake 1 QOR in one transaction (what an app asks through kannuki_signAndBroadcast) | [`9015498A…3C6242`](https://explore.qore.network/tx/9015498A458BA15408E676488A8B6ED2D03EB5FF9AB432B95FDBFA5A243C6242?network=testnet) |
+| Swap 2 QOR to fUSD on the AMM | [`616A9F64…20910C`](https://explore.qore.network/tx/616A9F6425D303A1DB56889F73C80B173A379CF20E20DD911B469C3DF520910C?network=testnet) |
+| Stake 10 QOR and lock it for 3 months (staking tier) in one transaction | [`4AEB3078…79A161`](https://explore.qore.network/tx/4AEB30785A3379009589D3F4C1FF54FE89BFBDE8D9C30F363D10E3C1BB79A161?network=testnet) |
+| EVM window scoped to the vault factory: one transaction, a fee budget and no money | [`3458BD36…C75283`](https://explore.qore.network/tx/3458BD36BD03B89AAB62D177A69FF2722705E481A53F3332197933B1AFC75283?network=testnet) |
+| createVault inside that window (empty: no money rides in a window) | [`0x6b3c68e7…4ce5b`](https://explore.qore.network/tx/0x6b3c68e7fcf63c86ed4bdfeff698c106ce8ae2c268ae6fe6863179a396b4ce5b?network=testnet) |
+| First deposit of 5 QOR, a bank send signed with both keys | [`FD43F4E9…6FFAD9`](https://explore.qore.network/tx/FD43F4E9673569879CB27CC3A7FA3FA06100F809C7DF7E2F9C2077B22C6FFAD9?network=testnet) |
+| Vault deposit of 1 QOR (bank send to the vault) | [`979D6E95…1F19AB`](https://explore.qore.network/tx/979D6E95A5491FA7DD6D745D2BBC9DACBB8A4A6EEC3035967B988F4A591F19AB?network=testnet) |
+| Vault withdrawal of 1 QOR, within the daily limit, checked by pqcVerify (MsgCrossVMCall, no window) | [`FA64E79D…BE01C7`](https://explore.qore.network/tx/FA64E79DF6AFBFF51B4EB1A97F6C91334C7E9834C07E490DA44BEBBAFEBE01C7?network=testnet) |
+| Vault withdrawal of 3 QOR, above the limit: queued for 24 hours | [`8415E12B…A1A893`](https://explore.qore.network/tx/8415E12B22AB375EF81D68B18A11878EC8A4C5D4D719A5EE3F1F016211A1A893?network=testnet) |
+| fUSD.approve(spender, 1 fUSD) from EVM code, sent as MsgCrossVMCall (both keys, no EVM window) | [`7E8C4A60…FE016D`](https://explore.qore.network/tx/7E8C4A60653941ED007245C5470860D0AA13EB898745B91D201D3CB45EFE016D?network=testnet) |
+| Daily allowance linked: 1 QOR a payment, 3 QOR a day (abstract-account key with a spending rule) | [`89C3D89B…8219F3`](https://explore.qore.network/tx/89C3D89B9DAD9A5B7E436A59FD9A3B78C4C8DF745C009204EDCF94227C8219F3?network=testnet) |
+
+Then the same account was attacked with its 12 words alone (send 1 QOR): **refused by QoreChain, `pqc` 21**. It never reached a block, so it has no explorer page. The call from EVM code was checked by reading the token back: `fUSD.allowance(account, spender)` is 1 fUSD, so the contract saw the account’s own `0x` address as the caller.
+
+<details>
+<summary><b>The wallet’s own screens, walked with money (a passkey wallet in Chrome)</b> (13)</summary>
+
+| What | Transaction |
+|---|---|
+| funded with 12.6 QOR by the deployer | [`550C0BEB…222265`](https://explore.qore.network/tx/550C0BEB617674CD5A9DB67BF7B9FDEE60E1201B419C5B02C77D08DB90222265?network=testnet) |
+| Second key registered during setup, as the account’s first transaction (starter funds arrived first) | [`532FB672…0AE018`](https://explore.qore.network/tx/532FB672B264F733BCE983E56ECCBCDB83576C08F79D7C8988D4C2BA240AE018?network=testnet) |
+| Send 0.1 QOR on its real screen: included | [`873971C2…7D94DE`](https://explore.qore.network/tx/873971C282023628482F84F6BEFCDA2395C4C7920CAF1C01BA151F97467D94DE?network=testnet) |
+| Swap 0.5 QOR to fUSD on its real screen: included | [`2EEBDFC0…481222`](https://explore.qore.network/tx/2EEBDFC08896D666C24FC5993A4840F708E09571EA290A8FCC5F06FD5A481222?network=testnet) |
+| Stake 10 QOR locked for 3 months on its real screen: included | [`20AB1165…E2649B`](https://explore.qore.network/tx/20AB116551BD30B038666B9C7C639AAC922C7A2E353B521D7B986F1FF3E2649B?network=testnet) |
+| Start saving, step 1: the EVM window scoped to the vault factory (a fee budget, no money) | [`58F95FE6…420E8D`](https://explore.qore.network/tx/58F95FE6A217DAFE30CC619AEC7F79031E8D8CC58C7971D42B2B657384420E8D?network=testnet) |
+| Start saving, step 2: createVault inside that window, empty | [`4A148F2C…7CD8CB`](https://explore.qore.network/tx/4A148F2CA9446305C158658349B33C3345734BDC59BBE32642012083C67CD8CB?network=testnet) |
+| Start saving, step 3: the first deposit of 1 QOR, a bank send with both keys (all three under one approval) | [`4DC7784C…E2BDCF`](https://explore.qore.network/tx/4DC7784CE50D2601DA5DDE1B5B6E01DD28D97ACC636278C41F1F9A68C7E2BDCF?network=testnet) |
+| Vault withdrawal of 0.3 QOR inside the daily limit, checked by pqcVerify (the vault went from 1 to 0.7 QOR; hash read from the chain) | [`309F3287…D42B91`](https://explore.qore.network/tx/309F3287EA471F5D57F64BF2BDE7B4F63E60A6D2F342B73A170149133FD42B91?network=testnet) |
+| Daily allowance turned on (spending rule on QoreChain) | [`21FF2FE1…77A1B8`](https://explore.qore.network/tx/21FF2FE138FC4DB857438F0D75B1AF043F661E8904757472F87EE89E4677A1B8?network=testnet) |
+| Pay 0.2 QOR from the daily allowance, no prompt (allowance key + relayer): included | [`C01BD627…7D74D2`](https://explore.qore.network/tx/C01BD627F82A3B2AF672F31690D3FCA309FC58BE3C8771A0ABC81CD62D7D74D2?network=testnet) |
+| Change lock: a new second key registered on QoreChain (testnet moved, mainnet had none), the old backup code retired | [`5B767725…6BA5CD`](https://explore.qore.network/tx/5B767725A369DCE31A78240C30046F5832CCCB25C0C652BE662C4ED3536BA5CD?network=testnet) |
+| Send 0.05 QOR after the lock change, signed with the new key two: included | [`01608121…6F97EF`](https://explore.qore.network/tx/01608121229C7D81CD162EDDC5E969B78760ED6C3DA32190F77866E6C06F97EF?network=testnet) |
+
+</details>
+
+<details>
+<summary><b>An app asking the extension: a payment, a two-step transaction, a contract call, each approved in its window</b> (4)</summary>
+
+| What | Transaction |
+|---|---|
+| funded with 1.3 QOR by the deployer | [`BC2622D9…2DCC0A`](https://explore.qore.network/tx/BC2622D9C4F1AD6973806A0AB152254B812791384FB0570DFEBC814EBB2DCC0A?network=testnet) |
+| a site’s payment of 0.01 QOR: included | [`11E4733F…A9EA57`](https://explore.qore.network/tx/11E4733FA1C5C2442B3CEF9250855C1D1F40208ED4341FB93797FBB06CA9EA57?network=testnet) |
+| a site’s two-step transaction (pay 0.01 QOR + stake 1 QOR): included | [`AA9B21B0…3E8019`](https://explore.qore.network/tx/AA9B21B07AB21C266E211142D8D96A3E65847B2A87299046E67B673CEE3E8019?network=testnet) |
+| a site’s contract call (fUSD.approve through viem) sent as MsgCrossVMCall: landed, and the token recorded it | [`E7111806…E3519A`](https://explore.qore.network/tx/E7111806F1577E595123A8802B27F60B6CB5456DD5688C4DA119475216E3519A?network=testnet) |
+
+</details>
+
+<details>
+<summary><b>The public “Try to rob me” wallet’s own life: a swap, a locked stake, a vault, a queued withdrawal</b> (8)</summary>
+
+| What | Transaction |
+|---|---|
+| Funded with 20 QOR by the deployer | [`6E1A2453…C00333`](https://explore.qore.network/tx/6E1A24538A0E9DFD0DC3A1CFA2CDD04457893BD933E33CA00C5D97544FC00333?network=testnet) |
+| Swap 1 QOR to fUSD | [`84C7E678…79FE27`](https://explore.qore.network/tx/84C7E678FC30EE47464E7C66FAD7AC2DE1B1A8463BD640D9FA82B15A5179FE27?network=testnet) |
+| Stake 10 QOR, locked for 3 months | [`F673F08E…67FED6`](https://explore.qore.network/tx/F673F08E8976D98D51E68DF51DE7C40D1A08A7A62C11F78EDF4C1EABE367FED6?network=testnet) |
+| EVM window scoped to the vault factory: one transaction, a fee budget and no money | [`59A4F783…9654A6`](https://explore.qore.network/tx/59A4F78351EDA009BE288A6C881B1194492C425BD5F12DA6B708EA70E09654A6?network=testnet) |
+| createVault (empty), 2 QOR a day | [`0x7382206a…44a6e`](https://explore.qore.network/tx/0x7382206a36bfa65d9687200b845e830d63998688dbd7c37ea6399583d5144a6e?network=testnet) |
+| First deposit of 4 QOR, a bank send signed with both keys | [`E990376D…31314F`](https://explore.qore.network/tx/E990376D2BE9DFF62F41EBF7DD8B4CBE064734D8EA46837D2631E0D4BD31314F?network=testnet) |
+| Withdraw 1 QOR, inside the daily limit (pqcVerify) | [`FD2D4D61…D4727C`](https://explore.qore.network/tx/FD2D4D61AB2D31BA5CA758C380B62AE5D49004DB83C677F938EBB5A907D4727C?network=testnet) |
+| Withdraw 2.5 QOR, above what is left today: queued for 24 hours | [`C8E2B74F…9A21AF`](https://explore.qore.network/tx/C8E2B74F9D0C06C70D4284B9064F627BA7161671BC21CF51F47755F6589A21AF?network=testnet) |
+
+</details>
+
+<details>
+<summary><b>Earlier runs (1 Dec)</b> (22)</summary>
 
 | What | Transaction |
 |---|---|
@@ -307,13 +421,31 @@ QoreChain testnet (`qorechain-diana`). Open any hash at `https://explore.qore.ne
 | Vault withdrawal via `MsgCrossVMCall`, checked by `pqcVerify` | [`73686BE3…023350`](https://explore.qore.network/tx/73686BE3AA5BE5AB809453C5192A593EB4C4D8C12402CD93D2F658DF48023350?network=testnet) |
 | `VaultFactory` deployed | [`0xae92f475…729e20`](https://explore.qore.network/tx/0xae92f475956f7529dbe439b0ac260b2c2ac9a13d5ce3c64dad8f8d1f18729e20?network=testnet) |
 
+</details>
+
 | Account or contract | Address |
 |---|---|
 | `VaultFactory` | `0x4aa36338cfd4467377bAF3ABC887d08F61c56a91` |
-| Demo `SavingsVault` | `0xC4aEb5DE32F010ee590d3B7f7feB4123fD1066E4` |
+| The scripted run’s account (registration, send, swap, stake + lock, window, vault, cross-VM call, allowance) | `qor1r7mqq2rm9gn2ppz9etuhmwyzmfx2ghuwnj0usw` |
+| Its `SavingsVault` | `0x3c19d8e94a132b354fcf28470478df77172e734c` |
+| Public rob-me wallet | `qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926` |
+| Its `SavingsVault` (a withdrawal queued on 2 Dec comes due on 3 Dec) | `0x923ed72c0487ab0367ad051cc208afee1d6ff4a9` |
 | Deployer (starter funds) | `qor1j6k7nlt5fh3eq6l667ttdxmh0wylk7x6gt84nv` |
 | Allowance relayer | `qor1elnjwmv5fpyhes9nga4ymp7w45ucftuvcmkuc4` |
+
+Refused transactions never reach a block, so they have no explorer page; [/rob-me](https://kannuki.xyz/rob-me) shows each attempt with the chain's answer. Contracts: `cd contracts && forge test` → 40 passed. CI ([`ci.yml`](.github/workflows/ci.yml)) runs Biome, the TypeScript check and the Foundry tests.
+
+</details>
+
+| Account or contract | Address |
+|---|---|
+| `VaultFactory` | `0x4aa36338cfd4467377bAF3ABC887d08F61c56a91` |
+| The scripted run’s account (registration, send, swap, stake + lock, window, vault, cross-VM call, allowance) | `qor1r7mqq2rm9gn2ppz9etuhmwyzmfx2ghuwnj0usw` |
+| Its `SavingsVault` | `0x3c19d8e94a132b354fcf28470478df77172e734c` |
 | Public rob-me wallet | `qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926` |
+| Its `SavingsVault` (a withdrawal queued on 2 Dec comes due on 3 Dec) | `0x923ed72c0487ab0367ad051cc208afee1d6ff4a9` |
+| Deployer (starter funds) | `qor1j6k7nlt5fh3eq6l667ttdxmh0wylk7x6gt84nv` |
+| Allowance relayer | `qor1elnjwmv5fpyhes9nga4ymp7w45ucftuvcmkuc4` |
 
 Refused transactions never reach a block, so they have no explorer page; [/rob-me](https://kannuki.xyz/rob-me) shows each attempt with the chain's answer. Contracts: `cd contracts && forge test` → 40 passed. CI ([`ci.yml`](.github/workflows/ci.yml)) runs Biome, the TypeScript check and the Foundry tests.
 
