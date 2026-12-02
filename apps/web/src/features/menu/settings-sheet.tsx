@@ -68,7 +68,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 key={t}
                 type="button"
                 onClick={() => setTheme(t)}
-                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold capitalize ${theme === t ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold capitalize ${theme === t ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
                 {theme === t && <Check className="size-4" />} {t}
               </button>
@@ -85,7 +85,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 key={l.code}
                 type="button"
                 onClick={() => setPrefs({ language: l.code })}
-                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold ${prefs.language === l.code ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold ${prefs.language === l.code ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
                 {prefs.language === l.code && <Check className="size-4" />} {l.name}
               </button>
@@ -105,7 +105,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 key={c.code}
                 type="button"
                 onClick={() => setPrefs({ currency: c.code })}
-                className={`flex h-12 flex-col items-center justify-center rounded-xl text-sm font-semibold ${prefs.currency === c.code ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+                className={`flex h-12 flex-col items-center justify-center rounded-xl text-sm font-semibold ${prefs.currency === c.code ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
                 <span className="inline-flex items-center gap-1">
                   {prefs.currency === c.code && <Check className="size-3.5" />}
@@ -129,7 +129,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 key={bps}
                 type="button"
                 onClick={() => setPrefs({ slippageBps: bps })}
-                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold ${prefs.slippageBps === bps ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+                className={`flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold ${prefs.slippageBps === bps ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
                 {prefs.slippageBps === bps && <Check className="size-4" />}
                 {bps / 100}%

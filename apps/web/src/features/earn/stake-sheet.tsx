@@ -378,7 +378,7 @@ export function StakeSheet({
                     key={m}
                     type="button"
                     onClick={() => setLock(m)}
-                    className={`rounded-2xl px-2 py-3 text-center ${lock === m ? 'bg-primary text-primary-foreground' : 'bg-surface hover:bg-surface-2'}`}
+                    className={`rounded-2xl px-2 py-3 text-center ${lock === m ? 'bg-foreground text-background' : 'bg-surface hover:bg-surface-2'}`}
                   >
                     <span className="block text-[15px] font-semibold">{m ? `${m} mo` : 'None'}</span>
                     <span className="block text-xs opacity-80">

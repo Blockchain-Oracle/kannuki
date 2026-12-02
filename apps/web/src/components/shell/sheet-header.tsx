@@ -26,7 +26,7 @@ export function SheetHeader({
   const showClose = Boolean(onClose) && !(inPage && !onBack)
   return (
     <div
-      className={`sticky top-0 z-10 grid shrink-0 grid-cols-[44px_1fr_44px] items-center bg-background/90 px-2 backdrop-blur ${inPage ? 'h-16 lg:px-0' : 'h-14'}`}
+      className={`sticky top-0 z-10 grid shrink-0 grid-cols-[minmax(44px,auto)_1fr_minmax(44px,auto)] items-center bg-background/90 px-2 backdrop-blur ${inPage ? 'h-16' : 'h-14'}`}
     >
       <div>
         {back && (
@@ -44,17 +44,18 @@ export function SheetHeader({
         {title}
       </h2>
       <div className="flex justify-end">
-        {right ??
-          (showClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="grid size-10 place-items-center rounded-full hover:bg-surface"
-            >
-              <X className="size-5" />
-            </button>
-          ))}
+        {right}
+        {/* The cross stays beside a flow's own action (gear, ⋮) whenever the flow can be closed from here. */}
+        {showClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-10 place-items-center rounded-full hover:bg-surface"
+          >
+            <X className="size-5" />
+          </button>
+        )}
       </div>
     </div>
   )

@@ -65,7 +65,7 @@ export function Activity() {
                 role="tab"
                 aria-selected={filter === f.id}
                 onClick={() => setFilter(f.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === f.id ? 'bg-primary text-primary-foreground' : 'bg-surface text-muted-foreground hover:text-foreground'}`}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === f.id ? 'bg-foreground text-background' : 'bg-surface text-muted-foreground hover:text-foreground'}`}
               >
                 {f.label} <span className="font-normal opacity-70">{n}</span>
               </button>

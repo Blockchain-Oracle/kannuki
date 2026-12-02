@@ -56,7 +56,13 @@ export async function denomMetadata(
 }
 
 /** Every asset the account holds, both sides merged, QOR first. */
-export async function balances(net: Network, qor1: string, evmAddress: string): Promise<AssetBalance[]> {
+export async function balances(
+  net: Network,
+  qor1: string,
+  evmAddress: string,
+  /** ERC-20 contracts the person added by address (read on the EVM side). */
+  extra: { address: string; symbol: string; decimals: number }[] = [],
+): Promise<AssetBalance[]> {
   const [bank, meta] = await Promise.all([
     restGet<BankBalances>(net, `/cosmos/bank/v1beta1/balances/${qor1}?pagination.limit=200`),
     denomMetadata(net).catch(() => new Map<string, { symbol: string; decimals: number }>()),
@@ -84,6 +90,23 @@ export async function balances(net: Network, qor1: string, evmAddress: string): 
           .catch(() => 0n),
       ),
     )
+    const known = new Set(FEST_TOKENS.map((t) => t.address.toLowerCase()))
+    const added = extra.filter((t) => !known.has(t.address.toLowerCase()))
+    const addedSides = await Promise.all(
+      added.map((t) =>
+        evmRpc<string>(net, 'eth_call', [erc20BalanceCall(t.address, evmAddress), 'latest'])
+          .then((hex) => BigInt(hex && hex !== '0x' ? hex : '0x0'))
+          .catch(() => 0n),
+      ),
+    )
+    added.forEach((t, i) => {
+      const denom = `erc20:${t.address}`
+      const row = out.get(denom) ?? { denom, symbol: t.symbol, decimals: t.decimals, main: 0n, evm: 0n }
+      row.symbol = t.symbol
+      row.decimals = t.decimals
+      row.evm = addedSides[i]
+      out.set(denom, row)
+    })
     FEST_TOKENS.forEach((t, i) => {
       const denom = `erc20:${t.address}`
       const row = out.get(denom) ?? { denom, symbol: t.symbol, decimals: t.decimals, main: 0n, evm: 0n }
@@ -152,7 +175,13 @@ export interface ReadbackScreen {
 /** The chain's own plain-language rendering of an unsigned tx (2 s deadline on the node). */
 export async function chainReadback(
   net: Network,
-  body: { tx_json: string; public_key: unknown; account_number: string; sequence: string },
+  body: {
+    tx_json?: string
+    tx_bytes?: string
+    public_key: unknown
+    account_number: string
+    sequence: string
+  },
 ): Promise<ReadbackScreen[]> {
   const res = await restPost<{ screens?: ReadbackScreen[] }>(
     net,
@@ -307,4 +336,37 @@ export async function vaultOf(
   if (/^0x0{40}$/.test(addr)) return null
   const bal = await evmRpc<string>(net, 'eth_getBalance', [addr, 'latest'])
   return { address: addr, balanceWei: BigInt(bal) }
+}
+
+/** Read an ERC-20's symbol, decimals and the holder's balance (Add token by contract). Null when it isn't one. */
+export async function erc20Info(
+  net: Network,
+  address: string,
+  holder: string,
+): Promise<{ symbol: string; decimals: number; balance: bigint } | null> {
+  const call = (data: string) =>
+    evmRpc<string>(net, 'eth_call', [{ to: address, data }, 'latest']).catch(() => '0x')
+  const [sym, dec, bal] = await Promise.all([
+    call('0x95d89b41'),
+    call('0x313ce567'),
+    evmRpc<string>(net, 'eth_call', [erc20BalanceCall(address, holder), 'latest']).catch(() => '0x'),
+  ])
+  if (!dec || dec === '0x' || !sym || sym === '0x') return null
+  let symbol = ''
+  try {
+    const hex = sym.slice(2)
+    // Dynamic string: offset (32) + length (32) + bytes; some tokens return bytes32 instead.
+    const len = hex.length >= 128 ? Number.parseInt(hex.slice(64, 128), 16) : 0
+    const raw = len > 0 && len <= 64 ? hex.slice(128, 128 + len * 2) : hex.slice(0, 64)
+    symbol = (raw.match(/../g) ?? [])
+      .map((b) => Number.parseInt(b, 16))
+      .filter((c) => c > 31 && c < 127)
+      .map((c) => String.fromCharCode(c))
+      .join('')
+  } catch {
+    symbol = ''
+  }
+  const decimals = Number(BigInt(dec))
+  if (!symbol || !Number.isFinite(decimals) || decimals > 36) return null
+  return { symbol: symbol.slice(0, 12), decimals, balance: BigInt(bal && bal !== '0x' ? bal : '0x0') }
 }

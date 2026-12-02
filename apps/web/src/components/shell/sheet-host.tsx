@@ -1,6 +1,7 @@
 'use client'
 
 import { AccountsSheet } from '@/features/accounts/accounts-sheet'
+import { AddTokenSheet } from '@/features/asset/add-token-sheet'
 import { AssetSheet } from '@/features/asset/asset-sheet'
 import { CommandSheet } from '@/features/command/command-sheet'
 import { StakeSheet } from '@/features/earn/stake-sheet'
@@ -55,6 +56,7 @@ const TITLES: Record<string, string> = {
   stake: 'Stake',
   phone: 'Phone approval',
   notifications: 'Notifications',
+  'add-token': 'Add a token',
 }
 
 /**
@@ -169,6 +171,8 @@ function Content({
       return <ScanSheet forContact={params.for === 'contact'} onClose={close} />
     case 'notifications':
       return <NotificationsSheet onClose={close} />
+    case 'add-token':
+      return <AddTokenSheet onClose={close} />
     case 'phone':
       return <PhoneSheet onClose={close} />
     case 'stake':
@@ -195,10 +199,38 @@ export function SheetPage() {
   )
 }
 
-/** Quick choices (network, add funds, the menu) as a small modal over the page. */
-export function SheetModal() {
+/** On desktop only the network choice is a small modal; everything else opens in the right panel. */
+export const DESKTOP_MODAL = new Set<SheetName>(['network'])
+
+/**
+ * Desktop: the open flow in a panel pinned to the right edge of the main card, over a scrim; the page stays visible
+ * behind it. The scrim, the cross and Escape close it.
+ */
+export function SheetPanel() {
   const { name, params, close } = useSheets()
-  const modal = name !== null && MODAL_SHEETS.has(name)
+  if (!name || DESKTOP_MODAL.has(name)) return null
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={close}
+        className="absolute inset-0 z-20 cursor-default bg-overlay"
+      />
+      <aside
+        aria-label={TITLES[name]}
+        className="absolute inset-y-0 right-0 z-30 flex w-[440px] max-w-full flex-col overflow-y-auto border-l bg-background shadow-2xl motion-safe:animate-in motion-safe:slide-in-from-right-8 motion-safe:duration-200"
+      >
+        <Content key={name} name={name} params={params} close={close} />
+      </aside>
+    </>
+  )
+}
+
+/** Quick choices as a small modal: network, add funds and the menu on a phone; only the network on desktop. */
+export function SheetModal({ desktop = false }: { desktop?: boolean }) {
+  const { name, params, close } = useSheets()
+  const modal = name !== null && (desktop ? DESKTOP_MODAL.has(name) : MODAL_SHEETS.has(name))
   return (
     <ResponsiveSheet open={modal} onOpenChange={(o) => !o && close()} title={name ? TITLES[name] : 'Sheet'}>
       {modal && name && <Content name={name} params={params} close={close} />}

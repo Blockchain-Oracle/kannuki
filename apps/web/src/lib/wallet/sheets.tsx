@@ -44,6 +44,7 @@ export type SheetName =
   | 'stake'
   | 'phone'
   | 'notifications'
+  | 'add-token'
 
 const NAMES = new Set<string>([
   'receive',
@@ -72,6 +73,7 @@ const NAMES = new Set<string>([
   'stake',
   'phone',
   'notifications',
+  'add-token',
 ])
 
 /** Quick choices open as a small modal over the page; every other flow opens as a page in the wallet's column. */

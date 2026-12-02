@@ -8,8 +8,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Kannuki's colour tokens (shadcn variable names): near-black canvas with grey sections in dark, white with light grey
- * sections in light; lime for success, coral for errors, amber for warnings, periwinkle for links. See the design notes.
+ * Kannuki's colour tokens (shadcn variable names). Indigo and the bar: an indigo frame and sidebar, ink (dark) or
+ * white (light) cards, and the lime bar as the one action colour. Selections are foreground pills, never lime.
  */
 @theme inline {
   --color-background: var(--background);
@@ -47,6 +47,11 @@
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
   --color-on-success: var(--on-success);
+  --color-frame: var(--frame);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 14px;
@@ -56,33 +61,38 @@
   --radius-4xl: 28px;
 }
 
-/* Light theme */
+/* Light theme: white cards on a pale indigo frame; the lime bar is the action colour in both themes. */
 :root {
+  --frame: #e9ecff;
+  --sidebar: #1a1f5c;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted: #b9bfff;
+  --sidebar-active: #0b0c14;
   --background: #ffffff;
-  --foreground: #131416;
-  --surface: #f3f3f4;
-  --surface-2: #ededed;
-  --hover: #b4b4b528;
-  --faint: #babbbe;
-  --card: #f3f3f4;
-  --card-foreground: #131416;
+  --foreground: #0e1022;
+  --surface: #f3f4fa;
+  --surface-2: #e8eaf5;
+  --hover: #1a1f5c14;
+  --faint: #a9adc6;
+  --card: #f3f4fa;
+  --card-foreground: #0e1022;
   --popover: #ffffff;
-  --popover-foreground: #131416;
-  --primary: #131416;
-  --primary-foreground: #ffffff;
-  --secondary: #f3f3f4;
-  --secondary-foreground: #131416;
-  --muted: #f3f3f4;
-  --muted-foreground: #66676a;
-  --accent: #ededed;
-  --accent-foreground: #131416;
+  --popover-foreground: #0e1022;
+  --primary: #b9f302;
+  --primary-foreground: #0b0c14;
+  --secondary: #f3f4fa;
+  --secondary-foreground: #0e1022;
+  --muted: #f3f4fa;
+  --muted-foreground: #5c6080;
+  --accent: #e8eaf5;
+  --accent-foreground: #0e1022;
   --destructive: #ca3542;
-  --border: #b4b4b566;
-  --input: #b4b4b566;
-  --ring: #4459ff;
+  --border: #1a1f5c24;
+  --input: #1a1f5c24;
+  --ring: #3b46e0;
   --radius: 14px;
-  --link: #4459ff;
-  --link-muted: #4459ff1a;
+  --link: #3b46e0;
+  --link-muted: #3b46e01a;
   --success: #457a39;
   --success-muted: #457a391a;
   --on-success: #ffffff;
@@ -90,44 +100,49 @@
   --error-muted: #ca35421a;
   --warning: #9a6300;
   --warning-muted: #9a63001a;
-  --overlay: #0a0d135c;
-  --sheet-shadow: 0 8px 30px rgb(10 13 19 / 0.12);
+  --overlay: #0a0c245c;
+  --sheet-shadow: 0 8px 30px rgb(10 12 36 / 0.14);
 }
 
-/* Dark theme */
+/* Dark theme (default): ink cards on an indigo-night frame, the lime bar across it. */
 .dark {
-  --background: #000000;
+  --frame: #0a0c24;
+  --sidebar: #1a1f5c;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted: #aab1f5;
+  --sidebar-active: #0b0c14;
+  --background: #0b0c14;
   --foreground: #ffffff;
-  --surface: #18181b;
-  --surface-2: #222226;
-  --hover: #e2e2ff1b;
-  --faint: #66676a;
-  --card: #18181b;
+  --surface: #151724;
+  --surface-2: #1e2133;
+  --hover: #8b99ff1f;
+  --faint: #6b6f8a;
+  --card: #151724;
   --card-foreground: #ffffff;
-  --popover: #18181b;
+  --popover: #151724;
   --popover-foreground: #ffffff;
-  --primary: #ffffff;
-  --primary-foreground: #0d0d0f;
-  --secondary: #18181b;
+  --primary: #b9f302;
+  --primary-foreground: #0b0c14;
+  --secondary: #151724;
   --secondary-foreground: #ffffff;
-  --muted: #18181b;
-  --muted-foreground: #a3a4a7;
-  --accent: #222226;
+  --muted: #151724;
+  --muted-foreground: #a4a8bf;
+  --accent: #1e2133;
   --accent-foreground: #ffffff;
   --destructive: #ff7584;
-  --border: #e2e2ff26;
-  --input: #e2e2ff26;
-  --ring: #8b99ff;
-  --link: #8b99ff;
-  --link-muted: #8b99ff26;
+  --border: #8b99ff2e;
+  --input: #8b99ff2e;
+  --ring: #9aa5ff;
+  --link: #9aa5ff;
+  --link-muted: #9aa5ff26;
   --success: #b9f302;
   --success-muted: #b9f30226;
-  --on-success: #0d0d0f;
+  --on-success: #0b0c14;
   --error: #ff7584;
   --error-muted: #ff758426;
   --warning: #f0b034;
   --warning-muted: #f0b03426;
-  --overlay: #030304b8;
+  --overlay: #05061499;
   --sheet-shadow: none;
 }
 

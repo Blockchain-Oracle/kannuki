@@ -18,7 +18,7 @@ export function HeroBalance({
   const fiat = useFiat()
   if (loading || value === null) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-3 lg:items-center">
+      <div aria-busy="true" className="flex flex-col gap-3">
         <div className="h-14 w-48 animate-pulse rounded-xl bg-surface" />
         <div className="h-4 w-28 animate-pulse rounded-md bg-surface" />
       </div>
@@ -26,7 +26,7 @@ export function HeroBalance({
   }
   const up = (changePct ?? 0) >= 0
   return (
-    <div className="lg:py-4 lg:text-center">
+    <div className="lg:pt-1">
       <NumberFlow
         value={value * fiat.rate}
         locales="en-US"
@@ -36,7 +36,7 @@ export function HeroBalance({
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         }}
-        className="font-display text-[52px] leading-none lg:text-[72px]"
+        className="font-display text-[52px] leading-none lg:text-[64px]"
       />
       {changePct !== null && changePct !== undefined && (
         <p className={`mt-2 text-sm font-medium tabular ${up ? 'text-success' : 'text-error'}`}>

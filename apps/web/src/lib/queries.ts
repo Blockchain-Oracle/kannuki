@@ -7,6 +7,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import type { Network } from '@/lib/chain/network'
 import { type AssetBalance, balances, keyTwoStatus } from '@/lib/chain/reads'
+import { currentPrefs } from '@/lib/prefs'
 
 export const qk = {
   balances: (net: string, qor1: string) => ['balances', net, qor1] as const,
@@ -18,7 +19,7 @@ export const qk = {
 export function balancesQuery(net: Network, qor1: string, evm: string) {
   return queryOptions({
     queryKey: qk.balances(net.id, qor1),
-    queryFn: () => balances(net, qor1, evm),
+    queryFn: () => balances(net, qor1, evm, currentPrefs().customTokens),
     refetchInterval: 8_000,
   })
 }

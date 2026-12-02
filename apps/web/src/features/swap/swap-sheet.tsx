@@ -316,7 +316,7 @@ export function SwapSheet({
                   setSlippage(bps)
                   setCustom('')
                 }}
-                className={`h-12 rounded-2xl text-[15px] font-semibold ${slippage === bps && !custom ? 'bg-primary text-primary-foreground' : 'bg-surface'}`}
+                className={`h-12 rounded-2xl text-[15px] font-semibold ${slippage === bps && !custom ? 'bg-foreground text-background' : 'bg-surface'}`}
               >
                 {bps / 100}%
               </button>

@@ -1,17 +1,20 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, KeyRound, ScanLine, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, KeyRound, Plus, ScanLine, X } from 'lucide-react'
+import type { Route } from 'next'
+import Link from 'next/link'
 import { useState } from 'react'
 import { FundArt } from '@/components/brand/fund-art'
 import { GateMark } from '@/components/brand/gate-mark'
 import { ActionTile } from '@/components/wallet/action-tile'
 import { HeroBalance } from '@/components/wallet/hero-balance'
+import { PriceChart } from '@/components/wallet/price-chart'
 import { TokenRow } from '@/components/wallet/token-row'
-import { vaultOf } from '@/lib/chain/reads'
-import { formatAmount, toUnits } from '@/lib/format'
+import { history, vaultOf } from '@/lib/chain/reads'
+import { formatAmount, formatWhen, toUnits } from '@/lib/format'
 import { useT } from '@/lib/i18n'
-import { usePrefs } from '@/lib/prefs'
+import { useFiat, usePrefs } from '@/lib/prefs'
 import { useBalances, usePrice, useProtection } from '@/lib/queries'
 import { isTestToken, tokenIdentity } from '@/lib/tokens'
 import { useSheets } from '@/lib/wallet/sheets'
@@ -20,13 +23,20 @@ import { useWallet } from '@/lib/wallet/wallet-context'
 /** Home: the money, its protection, and every action one tap away (the reference's Home, in Kannuki's words). */
 export function Home() {
   const { account, net, wallet } = useWallet()
-  const [prefs] = usePrefs()
+  const [prefs, setPrefs] = usePrefs()
+  const fiat = useFiat()
   const sheets = useSheets()
   const t = useT()
   const balances = useBalances(net, account?.qor1, account?.evm)
   const price = usePrice()
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
   const [hideBackupCard, setHideBackupCard] = useState(false)
+  const recent = useQuery({
+    queryKey: ['history', net.id, account?.qor1],
+    queryFn: () => history(net, account?.qor1 ?? ''),
+    enabled: Boolean(account),
+    refetchInterval: 30_000,
+  })
   const vault = useQuery({
     queryKey: ['vault', net.id, account?.evm],
     queryFn: () => vaultOf(net, account?.evm ?? ''),
@@ -42,117 +52,124 @@ export function Home() {
   const changeUsd =
     totalUsd !== null && changePct !== null ? totalUsd - totalUsd / (1 + changePct / 100) : null
 
+  const protectedNow = protection.data === 'protected'
+  const tokenRows = rows
+    .filter((r) => r.denom === 'uqor' || r.total > 0n || prefs.showEmptyTokens)
+    .filter((r) => prefs.showTestTokens || !isTestToken(r.denom))
+    .filter((r) => !prefs.hiddenTokens.includes(r.denom))
+  const sorted =
+    prefs.tokenSort === 'name'
+      ? [...tokenRows].sort((x, y) =>
+          tokenIdentity(x.denom, x.symbol).symbol.localeCompare(tokenIdentity(y.denom, y.symbol).symbol),
+        )
+      : tokenRows
+
   return (
-    <div className="space-y-6 px-4 py-6 lg:px-6 lg:py-8">
+    <div className="flex flex-col gap-5 px-4 py-6 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start lg:px-6">
       {balances.isError && (
-        <div className="rounded-2xl bg-error-muted px-4 py-3 text-sm font-medium text-error">
+        <div className="rounded-2xl bg-error-muted px-4 py-3 text-sm font-medium text-error lg:col-span-2">
           QoreChain isn’t answering right now.{' '}
           {balances.data ? 'Showing the last balances we saw.' : 'Retrying…'}
         </div>
       )}
-      {protection.data === 'none' && !empty && (
-        <button
-          type="button"
-          onClick={() => sheets.open('protect')}
-          className="flex w-full items-center gap-3 rounded-3xl bg-warning-muted p-4 text-left lg:mx-auto lg:max-w-[460px]"
-        >
-          <GateMark className="size-6 shrink-0 text-warning" barClassName="fill-warning/40" />
-          <span className="flex-1">
-            <span className="block font-semibold text-warning">{t('home.notProtected')}</span>
-            <span className="block text-sm text-warning">{t('home.notProtected.body')}</span>
-          </span>
-          <span className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            {t('home.protectNow')}
-          </span>
-        </button>
-      )}
 
-      {empty ? (
-        <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:mx-auto lg:max-w-[460px]">
-          <FundArt className="h-[104px] w-auto" />
-          <h2 className="mt-4 text-[26px] leading-tight font-bold lg:text-[30px]">{t('home.fund.title')}</h2>
-          <p className="mt-1 text-muted-foreground">
-            {t(net.testnetOnlyFeatures ? 'home.fund.body' : 'home.fund.bodyMainnet')}
-          </p>
+      {/* Left column on desktop; on a phone these are plain rows of the one column. */}
+      <div className="contents lg:block lg:space-y-5">
+        {protection.data === 'none' && !empty && (
           <button
             type="button"
-            onClick={() => sheets.open('add-funds')}
-            className="mt-6 h-14 w-full rounded-full bg-primary text-[17px] font-semibold text-primary-foreground"
+            onClick={() => sheets.open('protect')}
+            className="flex w-full items-center gap-3 rounded-3xl bg-warning-muted p-4 text-left lg:hidden"
           >
-            {t('home.fund.cta')}
+            <GateMark className="size-6 shrink-0 text-warning" barClassName="fill-warning/40" />
+            <span className="flex-1">
+              <span className="block font-semibold text-warning">{t('home.notProtected')}</span>
+              <span className="block text-sm text-warning">{t('home.notProtected.body')}</span>
+            </span>
+            <span className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+              {t('home.protectNow')}
+            </span>
           </button>
-        </div>
-      ) : (
-        <HeroBalance
-          value={totalUsd}
-          changeUsd={changeUsd}
-          changePct={changePct}
-          loading={balances.isLoading || price.isLoading}
-        />
-      )}
+        )}
 
-      <div className="grid grid-cols-4 gap-2 lg:mx-auto lg:max-w-[460px]">
-        <ActionTile label={t('home.send')} Icon={ArrowUpRight} onClick={() => sheets.open('send')} />
-        <ActionTile label={t('home.receive')} Icon={ArrowDownLeft} onClick={() => sheets.open('receive')} />
-        <ActionTile label={t('home.swap')} Icon={ArrowLeftRight} onClick={() => sheets.open('swap')} />
-        <ActionTile label={t('home.scan')} Icon={ScanLine} onClick={() => sheets.open('scan')} />
-      </div>
-
-      {net.testnetOnlyFeatures && !empty && (
-        <div className="flex items-center gap-4 rounded-3xl bg-surface p-5 lg:mx-auto lg:max-w-[460px]">
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px]">
-              <span className="underline decoration-dotted underline-offset-4">{t('home.vault')}</span>
-              <span className="ml-2 font-medium text-success">24 h guard</span>
-            </p>
-            <p className="mt-1 font-display text-[30px] leading-none tabular">
-              {vault.data ? formatAmount(vault.data.balanceWei / 1_000_000_000_000n, 6) : '0'}{' '}
-              <span className="text-[18px]">QOR</span>
-            </p>
+        {/* The balance and its four actions: one card on desktop. */}
+        <section className="space-y-5 lg:rounded-[28px] lg:bg-surface lg:bg-[radial-gradient(520px_260px_at_100%_0%,#2b36a866,transparent_70%)] lg:p-7">
+          {empty ? (
+            <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:flex-row lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
+              <FundArt className="h-[104px] w-auto shrink-0" />
+              <div className="lg:flex-1">
+                <h2 className="mt-4 text-[26px] leading-tight font-bold lg:mt-0 lg:font-display lg:text-[36px] lg:font-normal">
+                  {t('home.fund.title')}
+                </h2>
+                <p className="mt-1 text-muted-foreground">
+                  {t(net.testnetOnlyFeatures ? 'home.fund.body' : 'home.fund.bodyMainnet')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => sheets.open('add-funds')}
+                className="mt-6 h-14 w-full rounded-full bg-primary text-[17px] font-semibold text-primary-foreground lg:mt-0 lg:w-auto lg:px-8"
+              >
+                {t('home.fund.cta')}
+              </button>
+            </div>
+          ) : (
+            <div>
+              <p className="hidden text-xs font-semibold tracking-wide text-muted-foreground uppercase lg:block">
+                Balance
+              </p>
+              <HeroBalance
+                value={totalUsd}
+                changeUsd={changeUsd}
+                changePct={changePct}
+                loading={balances.isLoading || price.isLoading}
+              />
+            </div>
+          )}
+          <div className="grid grid-cols-4 gap-2 lg:[&>button]:bg-background/70">
+            <ActionTile label={t('home.send')} Icon={ArrowUpRight} onClick={() => sheets.open('send')} />
+            <ActionTile
+              label={t('home.receive')}
+              Icon={ArrowDownLeft}
+              onClick={() => sheets.open('receive')}
+            />
+            <ActionTile label={t('home.swap')} Icon={ArrowLeftRight} onClick={() => sheets.open('swap')} />
+            <ActionTile label={t('home.scan')} Icon={ScanLine} onClick={() => sheets.open('scan')} />
           </div>
-          <button
-            type="button"
-            onClick={() => sheets.open('vault')}
-            className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-[15px] font-semibold text-primary-foreground"
-          >
-            {vault.data ? 'Add' : 'Start'}
-          </button>
-        </div>
-      )}
+        </section>
 
-      {wallet && !wallet.backupSavedAt && !hideBackupCard && (
-        <div className="relative flex items-center gap-4 rounded-3xl border p-4 lg:mx-auto lg:w-full lg:max-w-[460px]">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2">
-            <KeyRound className="size-5" />
-          </span>
-          <button type="button" onClick={() => sheets.open('backup')} className="flex-1 text-left">
-            <span className="block font-semibold">{t('home.backup.title')}</span>
-            <span className="block text-sm text-muted-foreground">{t('home.backup.body')}</span>
-          </button>
-          <button
-            type="button"
-            aria-label="Hide for now"
-            onClick={() => setHideBackupCard(true)}
-            className="self-start text-muted-foreground"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-      )}
-
-      <section>
-        <h2 className="px-2 pb-1 text-[15px] font-semibold">{t('home.tokens')}</h2>
-        {balances.isLoading ? (
-          <div className="space-y-2">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface" />
-            ))}
+        <section className="order-10 lg:rounded-[28px] lg:bg-surface lg:p-5">
+          <div className="flex items-center justify-between px-2 pb-1">
+            <h2 className="text-[15px] font-semibold">{t('home.tokens')}</h2>
+            <div className="flex items-center gap-1 text-xs font-semibold">
+              {(['value', 'name'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setPrefs({ tokenSort: k })}
+                  aria-pressed={prefs.tokenSort === k}
+                  className={`rounded-full px-2.5 py-1 capitalize ${prefs.tokenSort === k ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {k}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => sheets.open('add-token')}
+                className="ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-link hover:bg-hover"
+              >
+                <Plus className="size-3.5" /> Add token
+              </button>
+            </div>
           </div>
-        ) : (
-          rows
-            .filter((r) => r.denom === 'uqor' || r.total > 0n || prefs.showEmptyTokens)
-            .filter((r) => prefs.showTestTokens || !isTestToken(r.denom))
-            .map((r) => (
+          {balances.isLoading ? (
+            <div className="space-y-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface lg:bg-surface-2" />
+              ))}
+            </div>
+          ) : (
+            sorted.map((r) => (
               <TokenRow
                 key={r.denom}
                 token={tokenIdentity(r.denom, r.symbol)}
@@ -163,8 +180,143 @@ export function Home() {
                 onClick={() => sheets.open('asset', { denom: r.denom })}
               />
             ))
+          )}
+        </section>
+      </div>
+
+      {/* Right column on desktop. */}
+      <div className="contents lg:block lg:space-y-5">
+        <section
+          className={`hidden rounded-[28px] p-6 lg:block ${protectedNow ? 'bg-success-muted' : 'bg-warning-muted'}`}
+        >
+          <GateMark
+            className={`size-8 ${protectedNow ? 'text-success' : 'text-warning'}`}
+            barClassName={protectedNow ? 'fill-success' : 'fill-warning/40'}
+          />
+          <h2
+            className={`mt-3 font-display text-[30px] leading-none ${protectedNow ? 'text-success' : 'text-warning'}`}
+          >
+            {protectedNow ? t('security.protected') : t('home.notProtected')}
+          </h2>
+          <p className="mt-2 text-sm">
+            {protectedNow
+              ? 'Every transaction needs your 12 words and your second key. The chain refuses the words alone.'
+              : empty
+                ? 'Your second key registers itself on QoreChain the moment the first QOR arrives.'
+                : t('home.notProtected.body')}
+          </p>
+          <button
+            type="button"
+            onClick={() => sheets.open(protectedNow ? 'self-test' : empty ? 'add-funds' : 'protect')}
+            className={`mt-4 h-10 rounded-full px-5 text-sm font-semibold ${protectedNow ? 'bg-background text-foreground' : 'bg-primary text-primary-foreground'}`}
+          >
+            {protectedNow ? 'Test your protection' : empty ? t('home.fund.cta') : t('home.protectNow')}
+          </button>
+        </section>
+
+        {net.testnetOnlyFeatures && !empty && (
+          <div className="flex items-center gap-4 rounded-3xl bg-surface p-5 lg:rounded-[28px]">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px]">
+                <span className="underline decoration-dotted underline-offset-4">{t('home.vault')}</span>
+                <span className="ml-2 font-medium text-success">24 h guard</span>
+              </p>
+              <p className="mt-1 font-display text-[30px] leading-none tabular">
+                {vault.data ? formatAmount(vault.data.balanceWei / 1_000_000_000_000n, 6) : '0'}{' '}
+                <span className="text-[18px]">QOR</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => sheets.open('vault')}
+              className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-[15px] font-semibold text-primary-foreground"
+            >
+              {vault.data ? 'Add' : 'Start'}
+            </button>
+          </div>
         )}
-      </section>
+
+        {wallet && !wallet.backupSavedAt && !hideBackupCard && (
+          <div className="relative flex items-center gap-4 rounded-3xl border p-4 lg:rounded-[28px]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2">
+              <KeyRound className="size-5" />
+            </span>
+            <button type="button" onClick={() => sheets.open('backup')} className="flex-1 text-left">
+              <span className="block font-semibold">{t('home.backup.title')}</span>
+              <span className="block text-sm text-muted-foreground">{t('home.backup.body')}</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Hide for now"
+              onClick={() => setHideBackupCard(true)}
+              className="self-start text-muted-foreground"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+
+        <section className="hidden rounded-[28px] bg-surface p-6 lg:block">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">QOR price</h2>
+            <span className="text-xs text-muted-foreground">MEXC</span>
+          </div>
+          <p className="mt-1 font-display text-[30px] leading-none tabular">
+            {qorUsd !== null ? fiat.format(qorUsd) : '—'}
+            {changePct !== null && (
+              <span className={`ml-2 text-sm font-medium ${changePct >= 0 ? 'text-success' : 'text-error'}`}>
+                {changePct >= 0 ? '+' : ''}
+                {changePct.toFixed(2)}%
+              </span>
+            )}
+          </p>
+          <div className="mt-4">
+            <PriceChart />
+          </div>
+        </section>
+
+        <section className="hidden rounded-[28px] bg-surface p-5 lg:block">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-[15px] font-semibold">{t('activity.title')}</h2>
+            <Link href={'/app/activity' as Route} className="text-xs font-semibold text-link">
+              View all
+            </Link>
+          </div>
+          {recent.data && recent.data.length > 0 ? (
+            <ul className="mt-2">
+              {recent.data.slice(0, 4).map((h) => {
+                const c = h.coins[0]
+                const tok = c ? tokenIdentity(c.denom) : null
+                return (
+                  <li key={h.hash}>
+                    <a
+                      href={net.explorerTx(h.hash)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 text-sm hover:bg-hover"
+                    >
+                      <span>
+                        <span className="block font-semibold capitalize">{h.kind}</span>
+                        <span className="block text-xs text-muted-foreground">{formatWhen(h.time)}</span>
+                      </span>
+                      {c && tok && (
+                        <span className={`font-semibold tabular ${c.amount < 0n ? '' : 'text-success'}`}>
+                          {c.amount < 0n ? '-' : '+'}
+                          {formatAmount(c.amount < 0n ? -c.amount : c.amount, 6)} {tok.symbol}
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="mt-3 px-1 text-sm text-muted-foreground">
+              {recent.isLoading ? 'Reading the chain…' : 'Payments you send and receive show up here.'}
+            </p>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

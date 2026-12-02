@@ -5,6 +5,7 @@
  * Face ID (both keys) → receipt with the chain's proof. Refusals come back as plain words with their fix.
  * Fest tokens held on the EVM side are moved to the main side inside the same approval when needed.
  */
+import type { UnifiedAccount } from '@qorechain/sdk'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpDown, Check, ExternalLink, ShieldCheck, ShieldX, UserPlus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -492,6 +493,27 @@ export function SendSheet({
           {!useAllowance && (
             <ReviewDetails
               gas={gas}
+              msgs={
+                account && denom
+                  ? [
+                      ...(needsConvert > 0n && denom.startsWith('erc20:')
+                        ? [
+                            convertErc20(
+                              { cosmos: account.qor1 } as UnifiedAccount,
+                              denom.slice(6),
+                              needsConvert.toString(),
+                            ),
+                          ]
+                        : []),
+                      recipient.kind === 'ibc'
+                        ? ibcTransfer(account.qor1, recipient.channel, recipient.address, {
+                            denom,
+                            amount: base.toString(),
+                          })
+                        : bankSend(account.qor1, recipient.qor1, [{ denom, amount: base.toString() }]),
+                    ]
+                  : undefined
+              }
               lines={[
                 ...(needsConvert > 0n
                   ? [

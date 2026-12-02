@@ -1,14 +1,16 @@
 'use client'
 
 /**
- * A review's technical details (Settings → Transactions opens them by default): the account's sequence, the gas
- * limit, both signatures the chain will check, and every message in plain words, decoded from the same bytes that get
- * signed (the decoder the paired phone uses).
+ * A review's technical details (Settings → Transactions opens them by default): both signatures the chain will check,
+ * the account's sequence, the gas limit, every message in plain words decoded from the bytes that get signed (the
+ * decoder the paired phone uses), and QoreChain's own read-back of the same messages (`textual_sign_doc`).
  */
+import type { EncodeObject } from '@qorechain/sdk'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { describeMsgs } from '@/lib/chain/describe'
+import { readbackFor } from '@/lib/chain/readback'
 import { accountSequence } from '@/lib/chain/tx'
 import { usePrefs } from '@/lib/prefs'
 import { useWallet } from '@/lib/wallet/wallet-context'
@@ -19,7 +21,9 @@ export function ReviewDetails({
   lines,
 }: {
   gas: number
-  msgs?: { typeUrl: string; value: unknown }[]
+  /** The exact messages that will be signed, when the review already has them. */
+  msgs?: EncodeObject[]
+  /** Kannuki's own sentences, when the messages are only built at approval. */
   lines?: string[]
 }) {
   const [prefs] = usePrefs()
@@ -38,6 +42,24 @@ export function ReviewDetails({
       return lines ?? []
     }
   }, [msgs, lines])
+  // The chain's own rendering of these messages: a second opinion beside ours. Shown only when it answers.
+  const readback = useQuery({
+    queryKey: [
+      'readback',
+      net.id,
+      account?.qor1,
+      gas,
+      msgs?.map((m) => m.typeUrl).join(','),
+      described.join('|'),
+    ],
+    queryFn: () => readbackFor(net, account?.qor1 ?? '', msgs ?? [], gas),
+    enabled: open && Boolean(account) && Boolean(msgs?.length),
+    staleTime: 20_000,
+    retry: false,
+  })
+  const screens = (readback.data ?? []).filter(
+    (s) => !s.expert && !['Chain id', 'Account number', 'Sequence'].includes(s.title),
+  )
   return (
     <div className="mt-3">
       <button
@@ -83,6 +105,28 @@ export function ReviewDetails({
               ))}
             </ol>
           </div>
+          {msgs?.length ? (
+            <div className="p-3">
+              <span className="text-muted-foreground">What QoreChain reads</span>
+              {readback.isLoading ? (
+                <p className="mt-1 text-muted-foreground">Asking the chain…</p>
+              ) : screens.length ? (
+                <dl className="mt-1 space-y-0.5 font-mono text-xs">
+                  {screens.map((s, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the chain's screens, in its order
+                    <div key={i} style={{ paddingLeft: s.indent * 10 }} className="break-all">
+                      {s.title && <dt className="inline text-muted-foreground">{s.title}: </dt>}
+                      <dd className="inline">{s.content}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-1 text-muted-foreground">
+                  The chain didn’t answer in time (or this account isn’t on chain yet). Ours is above.
+                </p>
+              )}
+            </div>
+          ) : null}
         </div>
       )}
     </div>
