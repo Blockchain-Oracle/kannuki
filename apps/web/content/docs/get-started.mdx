@@ -15,7 +15,12 @@ As soon as the funds land, the wallet registers your second key as the account's
 **Protected** when the chain confirms it.
 
 Your 12 words and backup code are made at the same time and stay sealed. A **Save your backup** card stays on Home until
-you write them down (mainnet requires it).
+you write them down (mainnet requires it): the page shows them, then hides them and asks for two of the words and the
+code's last group, read back from your paper.
+
+A new account is only protected once its second key is registered, and that needs a little QOR for the fee. On testnet
+the starter funds do it during setup. Anywhere else, send a small amount first (about 0.1 QOR); Kannuki opens the
+protect step when it lands, and **Receive** reminds you until Home says Protected.
 
 <Shot name="home" alt="Home on a laptop: sidebar, balance, the four actions, tokens, protection and the QOR price" caption="Home on a laptop. On a phone the same wallet is one column with tabs at the bottom." />
 
@@ -28,8 +33,9 @@ stay blurred until you choose to show them; you can copy them or hide them again
 
 ## Restore
 
-**I have a Kannuki wallet** → type the 12 words and the backup code. Every account is restored: one backup code covers them
-all, because each account's second key is derived from the code **and** that account's address.
+**I have a Kannuki wallet** → type the 12 words and the backup code. The code is checked against the key QoreChain holds
+for your account on testnet **and** on mainnet before anything is made. Every account you used is found again: one
+backup code covers them all, because each account's second key is derived from the code **and** that account's address.
 
 ## No passkey on this browser?
 

@@ -31,10 +31,25 @@ checks on chain with QoreChain's `pqcVerify` precompile against the key `pqcKeyS
   ]}
 />
 
-**Start saving** is one approval: a one-time EVM window scoped to the vault factory only (one transaction, about 90
-seconds), then `createVault` with your first deposit. "Ready" shows only once the chain has the vault, with the limit you
-chose (if someone with your 12 words raced the window and picked another limit, the page says so; only you can take money
-out, and **Limit** lowers it again at once). Deposits are plain bank sends to the vault's `qor1` form: no window.
+**Start saving** is one approval and three steps:
+
+1. a one-time EVM window scoped to the vault factory only: one transaction, about 90 seconds, and a budget that covers
+   the creation fee and **nothing else**;
+2. `createVault` inside it, with no money attached;
+3. once the chain shows your own vault with the limit you chose, the first deposit, as a bank send signed with both keys.
+
+No money ever rides in the window. An EVM transaction inside a window needs key one alone, so someone holding your 12
+words could race it: the most they can do is spend that fee budget, or create your vault with another limit, and then
+the page says so and sends no deposit (**Limit** lowers it again at once). Every deposit is a plain bank send to the
+vault's `qor1` form: no window.
+
+What the second key signs for a withdrawal is built by the wallet itself from the chain, the vault, the action, the
+amount, a one-use counter and a deadline; it is never taken from a network node. **Pending** shows where each waiting
+withdrawal pays, so one you didn't ask for is visible and can be cancelled.
+
+Staked QOR under a lock can't be unstaked or moved until the lock ends; the validator's page shows the date and offers
+**Unlock early** (QoreChain keeps its penalty and the unpaid bonus). A validator that is jailed or leaves the active
+set still shows its page, so you can always unstake or move.
 
 **Limit** changes the instant daily limit with your signature: lowering applies at once, raising waits 24 hours.
 Withdrawals are cross-VM calls (`MsgCrossVMCall`), hybrid-signed, with no window at all.

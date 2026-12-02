@@ -20,7 +20,14 @@ signatures were verified (`pqc_hybrid_verify`).
 
 **Receive** lists the account's two address forms (QoreChain and QoreChain EVM: the same account), each with copy and a
 QR that carries QoreChain's logo. **Ask for an amount** turns the QR into a request link
-(`kannuki.xyz/app?sheet=send&to=…&amount=…&denom=…`): whoever scans it gets Send filled in, from Kannuki's scanner or any
-phone camera.
+(`kannuki.xyz/app?sheet=send&to=…&amount=…&denom=…&net=…`): whoever scans it gets Send filled in, from Kannuki's scanner or any
+phone camera. The link says which network it was made for, and Send refuses to pay it on the other one, so a request
+made on testnet can't be paid with real QOR. A payment that arrives filled in always needs your lock, even when it
+would fit the daily allowance.
+
+On an account that isn't protected yet, Receive tells you to send a small amount first: the second key registers with
+it, and then the rest is safe to send. Amounts accept a comma or a point as the decimal mark ("1,5" is one and a
+half); anything ambiguous is refused rather than guessed. The amount you review is the amount that is signed, even
+if a price moves while you look.
 
 <Shot name="receive" alt="Receive: the account's QoreChain and EVM addresses, each with copy and a QR" caption="Flows open in a panel on the right on a laptop, and as a full page on a phone." />

@@ -10,6 +10,10 @@ on your phone with a channel id and an AES-256 key in the link's `#fragment` (ne
 the same four words. On **They match**, the backup code goes to the phone over that encrypted line, the phone seals it
 with **its own** Face ID, and only then does the laptop drop its copy.
 
+Pair by scanning only, with your own phone, and don't photograph or share the code: it carries the key that protects
+your second key on the way over, so whoever opens it first is the phone. The four words confirm both screens are on
+the same line; they don't tell two phones apart. For that reason, treat phone approval as a testnet feature for now.
+
 ## How a transaction is signed across two devices
 
 QoreChain's hybrid contract makes the split clean:

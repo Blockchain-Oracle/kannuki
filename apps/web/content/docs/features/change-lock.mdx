@@ -11,8 +11,17 @@ Use it if your backup code or a device may have been seen by someone. The order 
 2. A new backup code is made and sealed **beside** the old one; every account is marked as still on the old code.
 3. You write the new code down; the page checks its last group.
 4. Each registered account sends `MsgRotatePQCKey`: the payload is signed by **both** the old and the new key over the
-   chain's `rotationSignBytes`, inside a transaction hybrid-signed by the old key.
-5. An account flips to the new code only when the chain shows its new key; the old code is dropped when no account needs
-   it. An unfinished change resumes from the Security tab.
+   chain's `rotationSignBytes`, inside a transaction hybrid-signed by the old key. Testnet and mainnet each keep their
+   own record of an account's second key, so this happens on **every network where the account is registered**
+   (one transaction each, paid in that network's QOR).
+5. An account flips to the new code only when every network shows its new key; the old code is dropped when no account
+   needs it anywhere. Until then the account signs with the new key where it has moved and the old one where it
+   hasn't, and **Save your backup** shows both codes. An unfinished change resumes from the Security tab.
+
+Keep the old code until every account shows a tick. If one network can't be moved yet (no QOR there for the fee), the
+page says which, and nothing is lost: add a little QOR and continue.
+
+An account that has been used on either network can't be removed from the list, so a lock change always reaches it.
+Starting a change in two tabs at once isn't possible: the second tab picks up the first one's change.
 
 Your 12 words stay the same.
