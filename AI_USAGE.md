@@ -8,8 +8,8 @@ Kannuki uses AI in two places: inside the product, and to build it.
 - **Never approves.** Both the typed and the voice paths only prepare a screen. Every payment, vault move or key change still ends in the owner's Face ID or fingerprint, and the chain's own second-signature check.
 
 ## To build it
-- **Claude Code (Claude Opus)** is the lead engineer: research, the build plan, every line of product code, the contracts and their tests, and the end-to-end walks of the deployed app.
-- **Codex** captured the reference screens used for the UX study and reviews the plan and the code at checkpoints.
+- **Claude Code (Anthropic's Claude)** is the lead engineer: research, the build plan, every line of product code, the contracts and their tests, the Chrome extension and the Android wrapper, and the end-to-end walks of the deployed app. Those walks are scripts it wrote and reruns after every deploy: a real Chrome with the built extension talking to a real page (32 checks), the rules a site's request must pass (26 cases), and every public page at phone and laptop widths (30 checks).
+- **Codex** is the second reviewer, a different model reading the code without the builder's framing. It captured the reference screens for the UX study and reviews the plan and the code at checkpoints. Its security review of the site connector changed the design: the list of what a site may ask became an allowlist of exact message types, and every answer was bound to the page load that asked (eight findings, all taken). A second pass on connected accounts added a last-moment check before any signature and made a missing record fail closed (four of five taken; the fifth grants nothing).
 - **A separate reviewer agent** grades each screen from its screenshots against a written rubric and the owner's reference frames; its findings are fixed before the next stage (the 2 Dec redesign went through it).
 - **ElevenLabs text-to-speech** narrates the demo and the extension's install video; the pictures in both are recordings of the live product.
 - **QoreChain's QCAI auditor** audits the vault contracts in two stages (`docs/audit/`, `docs/AUDIT.md`).

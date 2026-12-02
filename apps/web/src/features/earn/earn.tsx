@@ -247,7 +247,10 @@ export function Earn() {
                     ? 'Big withdrawals wait 24 hours and can be cancelled.'
                     : 'A contract only you can open, checked by your second key.'}
                 </p>
-                <ul className="mt-4 divide-y rounded-2xl bg-background">
+                <p className="mt-5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  Taking money out
+                </p>
+                <ul className="mt-2 divide-y rounded-2xl bg-background">
                   <li className="flex items-center justify-between px-4 py-3">
                     <span className="text-[15px]">Up to your daily limit</span>
                     <span className="text-[15px] font-semibold">At once</span>
