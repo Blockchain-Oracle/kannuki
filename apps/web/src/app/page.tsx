@@ -1,31 +1,29 @@
-import { ArrowRight, ExternalLink, Puzzle } from 'lucide-react'
+import { ArrowRight, Code2, ExternalLink, KeyRound, ShieldX } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { Logo } from '@/components/brand/gate-mark'
-import { AskStage } from '@/components/landing/ask-stage'
+import { BrandMark } from '@/components/brand/brand-mark'
 import { Faq } from '@/components/landing/faq'
 import { FeatureCards } from '@/components/landing/feature-cards'
 import { HeroStack } from '@/components/landing/hero-stack'
 import { LandingNav } from '@/components/landing/landing-nav'
 import { LiveCounter, RefusedNumber } from '@/components/landing/live-counter'
+import { RotatingLine } from '@/components/landing/rotating-word'
+import { Scenes } from '@/components/landing/scenes'
 import { ThemeToggle } from '@/components/landing/theme-toggle'
-import { TwoKeys } from '@/components/landing/two-keys'
-import { Qr } from '@/components/wallet/qr'
 import { NETWORKS } from '@/lib/chain/network'
 
 const REPO = 'https://github.com/Blockchain-Oracle/kannuki'
 /** The account's first transaction: key two registered with proof of possession (testnet, from Kannuki's checks). */
 const REGISTERED_TX = '2D704E59F6846C5B952AB6A82A247916D99EEE9D7A4CAA212E2CBD63A5061417'
 
-const H2 = 'text-[36px] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[52px]'
+const H2 = 'text-[36px] leading-[1.08] font-medium tracking-[-0.04em] text-balance sm:text-[52px]'
+const H3 = 'text-[28px] leading-tight font-medium tracking-[-0.03em]'
 const EYEBROW = 'text-[13px] font-semibold tracking-[0.2em] text-link uppercase'
-const LEAD = 'mt-5 text-[19px] leading-relaxed text-muted-foreground'
 const WRAP = 'mx-auto w-full max-w-[1280px] px-5 sm:px-8'
 const PILL =
-  'inline-flex h-14 items-center gap-2 rounded-full px-7 text-[17px] font-semibold transition-transform active:scale-[0.98]'
-const CARD =
-  'relative overflow-hidden rounded-[36px] bg-background p-8 sm:p-10 dark:ring-1 dark:ring-white/10'
-const H3 = 'text-[30px] leading-tight font-medium tracking-[-0.03em]'
+  'inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-semibold whitespace-nowrap transition-transform active:scale-[0.98]'
+const CARD = 'relative overflow-hidden rounded-[36px] bg-background dark:ring-1 dark:ring-white/10'
+const CHIP = 'grid size-9 place-items-center rounded-full bg-link-muted text-link'
 
 function Glow({ className }: { className: string }) {
   return (
@@ -33,6 +31,58 @@ function Glow({ className }: { className: string }) {
       aria-hidden="true"
       className={`pointer-events-none absolute bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-60 blur-2xl ${className}`}
     />
+  )
+}
+
+function OpenWallet({ className = '' }: { className?: string }) {
+  return (
+    <Link href="/app" className={`${PILL} bg-primary text-primary-foreground ${className}`}>
+      Open wallet <ArrowRight className="size-4" />
+    </Link>
+  )
+}
+
+function GetExtension({ solid = false, className = '' }: { solid?: boolean; className?: string }) {
+  return (
+    <Link
+      href={'/docs/extension' as Route}
+      className={`${PILL} ${solid ? 'bg-primary text-primary-foreground' : 'border bg-background hover:bg-surface'} ${className}`}
+    >
+      <BrandMark name="chrome" className="size-4" /> Get extension
+    </Link>
+  )
+}
+
+/** A capture of the real product, in the reader's theme. */
+function Shot({ name, className }: { name: string; className?: string }) {
+  return (
+    <>
+      {/* biome-ignore lint/performance/noImgElement: a static capture from /public */}
+      <img src={`/docs/shots/${name}-light.webp`} alt="" className={`${className} dark:hidden`} />
+      {/* biome-ignore lint/performance/noImgElement: a static capture from /public */}
+      <img src={`/docs/shots/${name}-dark.webp`} alt="" className={`${className} hidden dark:block`} />
+    </>
+  )
+}
+
+/** Faint columns of the product's own words down the closing card's edges. */
+function WordColumns({ side }: { side: 'left' | 'right' }) {
+  const words = 'A STOLEN SEED PHRASE CAN’T EMPTY IT · SEND · SWAP · STAKE · SAVE · TWO KEYS · OPEN SOURCE · '
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-y-0 hidden gap-3 overflow-hidden font-mono text-[9px] leading-none tracking-[0.35em] text-foreground/20 select-none [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)] md:flex ${side === 'left' ? 'left-8' : 'right-8'}`}
+    >
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <span
+          key={i}
+          className="whitespace-nowrap [writing-mode:vertical-rl]"
+          style={{ marginTop: `${-i * 41}px` }}
+        >
+          {words.repeat(3)}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -47,26 +97,25 @@ export default function Landing() {
         <LandingNav />
       </div>
       <main className="flex-1">
+        {/* Hero: words left, the live cards right; centred with the cards beneath on a phone. */}
         <section
-          className={`${WRAP} grid items-center gap-14 pt-8 pb-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6 lg:pt-14 lg:pb-20 xl:grid-cols-[560px_minmax(0,1fr)]`}
+          className={`${WRAP} grid items-center gap-12 pt-6 pb-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-6 lg:pt-12 lg:pb-16 xl:grid-cols-[540px_minmax(0,1fr)]`}
         >
-          <div>
-            <h1 className="text-[48px] leading-[1.02] font-medium tracking-[-0.045em] sm:text-[64px] lg:text-[60px] xl:text-[76px]">
-              Your 12 words can leak. Your coins stay.
+          <div className="text-center lg:text-left">
+            <h1 className="text-[40px] leading-[1.08] font-medium tracking-[-0.04em] sm:text-[56px] xl:text-[60px]">
+              <span className="block">Your 12 words</span>
+              <span className="block">can leak. Your</span>
+              <RotatingLine lines={['coins stay.', 'tokens stay.', 'savings stay.', 'rewards stay.']} />
             </h1>
-            <p className="mt-6 max-w-md text-[20px] leading-snug text-muted-foreground">
+            <p className="mx-auto mt-5 max-w-md text-[20px] leading-8 text-muted-foreground lg:mx-0">
               A QoreChain wallet with a second key behind your Face ID. Phish the words and the chain still
               says no.
             </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/app" className={`${PILL} bg-primary text-primary-foreground`}>
-                Open wallet <ArrowRight className="size-5" />
-              </Link>
-              <Link href="/rob-me" className={`${PILL} border bg-background hover:bg-surface`}>
-                Try to rob it
-              </Link>
+            <div className="mt-8 hidden flex-wrap gap-2.5 sm:flex sm:justify-center lg:justify-start">
+              <OpenWallet />
+              <GetExtension />
             </div>
-            <div className="mt-8">
+            <div className="mt-7">
               <LiveCounter />
             </div>
           </div>
@@ -75,112 +124,65 @@ export default function Landing() {
           </div>
         </section>
 
+        <Scenes />
+
         <FeatureCards />
 
-        <section
-          className={`${WRAP} grid items-center gap-14 py-16 lg:grid-cols-[minmax(0,460px)_1fr] lg:gap-24 lg:py-24`}
-        >
-          <div>
-            <p className={EYEBROW}>Two keys</p>
-            <h2 className={`mt-4 ${H2}`}>Phish the words. Get nothing.</h2>
-            <p className={LEAD}>
-              QoreChain checks two signatures. Kannuki makes the second key on your device, never from your 12
-              words.
-            </p>
-            <Link
-              href={'/docs/how-it-works' as Route}
-              className="mt-6 inline-flex items-center gap-1.5 font-semibold text-link"
-            >
-              How it works <ArrowRight className="size-4" />
-            </Link>
-          </div>
-          <TwoKeys />
-        </section>
-
-        <section className={`${WRAP} grid gap-5 py-10 lg:grid-cols-3`}>
-          <div className={`${CARD} flex flex-col`}>
-            <Glow className="-right-24 -bottom-32 size-[420px]" />
-            <div className="relative flex flex-1 items-start justify-between gap-6">
-              <div className="flex h-full flex-col">
-                <h3 className={H3}>On your phone</h3>
-                <p className="mt-3 max-w-xs pb-6 text-[17px] text-muted-foreground">
-                  Safari or Chrome. Add it to your Home Screen.
-                </p>
-                <Link
-                  href="/app"
-                  className={`${PILL} mt-auto h-12 shrink-0 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
-                >
-                  Open it here
-                </Link>
-              </div>
-              <div className="hidden shrink-0 sm:block lg:hidden 2xl:block [&>div]:rounded-[28px]">
-                <Qr value="https://kannuki.xyz/app" size={104} label="Open Kannuki on your phone" />
-              </div>
+        {/* Where it runs: the phone and Chrome, each with the real thing peeking out of its card. */}
+        <section className={`${WRAP} grid gap-5 py-10 md:grid-cols-2`}>
+          <div className={`${CARD} flex min-h-[430px] flex-col px-8 pt-9 sm:px-10 sm:pt-10`}>
+            <Glow className="-right-24 -bottom-40 size-[520px]" />
+            <div className="relative">
+              <h3 className={H3}>On your phone</h3>
+              <p className="mt-2 text-[17px] text-muted-foreground">
+                Safari or Chrome. Add it to your Home Screen.
+              </p>
+              <OpenWallet className="mt-6" />
+            </div>
+            <div className="relative mx-auto mt-10 h-[230px] w-[270px] overflow-hidden rounded-t-[42px] border-[9px] border-b-0 border-foreground bg-background">
+              <Shot name="home-phone" className="w-full" />
             </div>
           </div>
-          <div className={`${CARD} flex flex-col`}>
-            <Glow className="-right-24 -bottom-32 size-[420px]" />
-            <div className="relative flex flex-1 flex-col">
+          <div className={`${CARD} flex min-h-[430px] flex-col px-8 pt-9 sm:px-10 sm:pt-10`}>
+            <Glow className="-right-24 -bottom-40 size-[520px]" />
+            <div className="relative">
               <h3 className={H3}>In Chrome’s toolbar</h3>
-              <p className="mt-3 max-w-sm pb-6 text-[17px] text-muted-foreground">
-                A popup, the side panel or a full tab.
+              <p className="mt-2 text-[17px] text-muted-foreground">
+                A popup, the side panel or a full tab. Sites can ask it to connect and sign.
               </p>
-              <Link
-                href={'/docs/extension' as Route}
-                className={`${PILL} mt-auto h-12 shrink-0 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
-              >
-                <Puzzle className="size-4" /> Get the extension
-              </Link>
+              <GetExtension solid className="mt-6" />
             </div>
-          </div>
-          <div className={`${CARD} flex flex-col`}>
-            <Glow className="-right-24 -bottom-32 size-[420px]" />
-            <div className="relative flex flex-1 flex-col">
-              <h3 className={H3}>Across two devices</h3>
-              <p className="mt-3 max-w-sm pb-6 text-[17px] text-muted-foreground">
-                Your laptop prepares. Your phone approves.
-              </p>
-              <Link
-                href={'/docs/features/phone-approval' as Route}
-                className={`${PILL} mt-auto h-12 shrink-0 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
-              >
-                How it works
-              </Link>
+            <div className="relative mt-10 ml-auto h-[230px] w-full max-w-[460px] overflow-hidden rounded-t-[20px] border border-b-0 bg-surface">
+              <div className="flex h-11 items-center gap-2 border-b px-4">
+                <span className="size-2.5 rounded-full bg-surface-2" />
+                <span className="size-2.5 rounded-full bg-surface-2" />
+                <span className="size-2.5 rounded-full bg-surface-2" />
+                <span className="ml-2 h-6 flex-1 rounded-full bg-background" />
+                {/* biome-ignore lint/performance/noImgElement: the extension's own icon */}
+                <img src="/icon-128.png" alt="" className="size-6 rounded-md" />
+              </div>
+              <Shot
+                name="ext-popup-home"
+                className="mt-2 mr-3 ml-auto w-[250px] rounded-xl shadow-[0_18px_50px_rgb(14_16_22/0.18)]"
+              />
             </div>
           </div>
         </section>
 
-        <section
-          className={`${WRAP} grid items-center gap-14 py-16 lg:grid-cols-[1fr_minmax(0,460px)] lg:gap-24 lg:py-24`}
-        >
-          <div className="order-2 lg:order-1">
-            <AskStage />
-          </div>
-          <div className="order-1 lg:order-2">
-            <p className={EYEBROW}>Ask Kannuki</p>
-            <h2 className={`mt-4 ${H2}`}>Say it. It fills the screen. You approve.</h2>
-            <p className={LEAD}>
-              Type or speak, in English, French, Turkish or Pidgin. It never signs for you.
-            </p>
-            <Link
-              href={'/docs/features/ask-kannuki' as Route}
-              className="mt-6 inline-flex items-center gap-1.5 font-semibold text-link"
-            >
-              How Ask Kannuki works <ArrowRight className="size-4" />
-            </Link>
-          </div>
-        </section>
-
+        {/* Three facts, each one checkable. */}
         <section className={`${WRAP} grid gap-5 py-10 md:grid-cols-3`}>
           <Link
             href="/rob-me"
-            className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
+            className={`${CARD} p-8 transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)] sm:p-10`}
           >
-            <p className="flex h-[88px] items-end text-[88px] leading-none font-semibold tracking-[-0.05em]">
-              <RefusedNumber className="tabular [--number-flow-mask-height:0px] [line-height:1]" />
+            <span className={CHIP}>
+              <ShieldX className="size-4" />
+            </span>
+            <p className="mt-8 flex h-[88px] items-end text-[88px] leading-none font-semibold tracking-[-0.05em]">
+              <RefusedNumber className="tabular [line-height:1]" />
             </p>
             <p className={`mt-1 ${EYEBROW}`}>Robberies refused</p>
-            <p className="mt-10 text-[21px] font-medium tracking-tight">The words are public</p>
+            <p className="mt-9 text-[21px] font-medium tracking-tight">The words are public</p>
             <p className="mt-2 text-[17px] text-muted-foreground">
               Every attempt was signed with the wallet’s real 12 words. QoreChain refused each one.
             </p>
@@ -192,13 +194,16 @@ export default function Landing() {
             href={NETWORKS.testnet.explorerTx(REGISTERED_TX)}
             target="_blank"
             rel="noreferrer"
-            className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
+            className={`${CARD} p-8 transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)] sm:p-10`}
           >
-            <p className="flex h-[88px] items-end text-[88px] leading-none font-semibold tracking-[-0.05em]">
+            <span className={CHIP}>
+              <KeyRound className="size-4" />
+            </span>
+            <p className="mt-8 flex h-[88px] items-end text-[88px] leading-none font-semibold tracking-[-0.05em]">
               2
             </p>
             <p className={`mt-1 ${EYEBROW}`}>Signatures, every time</p>
-            <p className="mt-10 text-[21px] font-medium tracking-tight">Checked by the chain</p>
+            <p className="mt-9 text-[21px] font-medium tracking-tight">Checked by the chain</p>
             <p className="mt-2 text-[17px] text-muted-foreground">
               A classical signature and an ML-DSA-87 one. The second key is registered on chain first.
             </p>
@@ -210,12 +215,21 @@ export default function Landing() {
             href={`${REPO}/blob/main/docs/AUDIT.md`}
             target="_blank"
             rel="noreferrer"
-            className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
+            className={`${CARD} p-8 transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)] sm:p-10`}
           >
+            <span className={CHIP}>
+              <Code2 className="size-4" />
+            </span>
             {/* biome-ignore lint/performance/noImgElement: local logo */}
-            <img src="/tokens/qor.png" alt="" width={88} height={88} className="size-[88px] rounded-full" />
+            <img
+              src="/tokens/qor.png"
+              alt=""
+              width={88}
+              height={88}
+              className="mt-8 size-[88px] rounded-full"
+            />
             <p className={`mt-1 pt-0.5 ${EYEBROW}`}>Built on QoreChain</p>
-            <p className="mt-10 text-[21px] font-medium tracking-tight">Open source, audited twice</p>
+            <p className="mt-9 text-[21px] font-medium tracking-tight">Open source, audited twice</p>
             <p className="mt-2 text-[17px] text-muted-foreground">
               MIT licence. The savings vault went through QoreChain’s own QCAI audit in two stages.
             </p>
@@ -230,30 +244,30 @@ export default function Landing() {
         >
           <div>
             <h2 className={H2}>Questions people ask</h2>
-            <Link
-              href={'/docs/faq' as Route}
-              className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
-            >
+            <Link href={'/docs/faq' as Route} className={`${PILL} mt-7 bg-primary text-primary-foreground`}>
               More answers <ArrowRight className="size-4" />
             </Link>
           </div>
           <Faq />
         </section>
 
-        <section className={`${WRAP} pb-20`}>
-          <div className={`${CARD} text-center sm:p-16`}>
-            <Glow className="-bottom-40 left-1/2 size-[640px] -translate-x-1/2" />
+        {/* The close: one card, the mark, every way in. */}
+        <section className={`${WRAP} pb-8`}>
+          <div className={`${CARD} px-6 py-16 text-center sm:py-24`}>
+            <WordColumns side="left" />
+            <WordColumns side="right" />
             <div className="relative">
-              <h2 className={`mx-auto max-w-2xl ${H2}`}>One Face ID. About ten seconds.</h2>
-              <p className="mx-auto mt-4 max-w-md text-[19px] text-muted-foreground">
-                Make a wallet on QoreChain testnet. Then try to rob it yourself.
+              {/* biome-ignore lint/performance/noImgElement: the product's own icon */}
+              <img src="/icon-512.png" alt="" className="mx-auto size-[72px] rounded-[18px]" />
+              <h2 className="mt-6 text-[40px] leading-none font-medium tracking-[-0.04em]">Get Kannuki</h2>
+              <p className="mt-3 text-[17px] text-muted-foreground">
+                In your browser, on your phone, or in Chrome’s toolbar.
               </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Link href="/app" className={`${PILL} bg-primary text-primary-foreground`}>
-                  Open wallet <ArrowRight className="size-5" />
-                </Link>
-                <Link href={'/demo' as Route} className={`${PILL} border bg-background hover:bg-surface`}>
-                  Watch the demo
+              <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+                <OpenWallet />
+                <GetExtension solid />
+                <Link href="/rob-me" className={`${PILL} bg-primary text-primary-foreground`}>
+                  <ShieldX className="size-4" /> Try to rob it
                 </Link>
               </div>
             </div>
@@ -261,39 +275,34 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className={`${WRAP} pb-10`}>
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-t pt-8">
-          <Logo />
-          <nav
-            aria-label="Footer"
-            className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-muted-foreground"
-          >
-            <Link href="/app" className="hover:text-foreground">
-              Wallet
-            </Link>
-            <Link href="/rob-me" className="hover:text-foreground">
-              Try to rob it
-            </Link>
-            <Link href={'/demo' as Route} className="hover:text-foreground">
-              Demo
-            </Link>
-            <Link href={'/docs' as Route} className="hover:text-foreground">
-              Docs
-            </Link>
-            <Link href={'/docs/judges' as Route} className="hover:text-foreground">
-              For judges
-            </Link>
-            <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-foreground">
-              GitHub
-            </a>
-          </nav>
+      <footer
+        className={`${WRAP} flex flex-col gap-6 pt-4 pb-10 text-[13px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between`}
+      >
+        <p className="order-2 sm:order-1">© 2026 Kannuki · MIT · Built on QoreChain</p>
+        <nav
+          aria-label="Footer"
+          className="order-1 grid grid-cols-2 gap-x-8 gap-y-3 sm:order-2 sm:flex sm:items-center sm:gap-x-5"
+        >
+          <Link href={'/docs' as Route} className="hover:text-foreground">
+            Docs
+          </Link>
+          <Link href={'/demo' as Route} className="hover:text-foreground">
+            Demo
+          </Link>
+          <Link href={'/docs/extension' as Route} className="hover:text-foreground">
+            Extension
+          </Link>
+          <Link href="/rob-me" className="hover:text-foreground">
+            Try to rob it
+          </Link>
+          <Link href={'/docs/judges' as Route} className="hover:text-foreground">
+            For judges
+          </Link>
+          <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-foreground">
+            GitHub
+          </a>
           <ThemeToggle />
-        </div>
-        <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-          {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
-          <img src="/tokens/qor.png" alt="" width={16} height={16} className="size-4 rounded-full" />
-          Built on QoreChain · MIT licence
-        </p>
+        </nav>
       </footer>
     </div>
   )

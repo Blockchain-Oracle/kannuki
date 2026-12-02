@@ -1,3 +1,5 @@
+import { BrandMark } from '@/components/brand/brand-mark'
+
 /**
  * A real capture of the product in the docs. Every shot exists in light and dark (public/docs/shots/<name>-light.webp
  * and -dark.webp) and the page shows the one that matches the reader's theme.
@@ -51,5 +53,21 @@ export function Clip({ src, poster, caption }: { src: string; poster: string; ca
         <figcaption className="mt-3 text-center text-sm text-muted-foreground">{caption}</figcaption>
       )}
     </figure>
+  )
+}
+
+/** The extension's download, as the page's main action. */
+export function ExtensionDownload() {
+  return (
+    <div className="not-prose my-6 flex flex-wrap items-center gap-3">
+      <a
+        href="/downloads/kannuki-extension.zip"
+        download
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground"
+      >
+        <BrandMark name="chrome" className="size-4" /> Download for Chrome
+      </a>
+      <span className="text-sm text-muted-foreground">A 1.9 MB zip. Also works in Brave, Edge and Arc.</span>
+    </div>
   )
 }

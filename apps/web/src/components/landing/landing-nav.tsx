@@ -1,6 +1,7 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/gate-mark'
+import { GetKannuki } from './get-kannuki'
 
 const LINKS: { label: string; href: string; external?: boolean }[] = [
   { label: 'Demo', href: '/demo' },
@@ -9,7 +10,7 @@ const LINKS: { label: string; href: string; external?: boolean }[] = [
   { label: 'GitHub', href: 'https://github.com/Blockchain-Oracle/kannuki', external: true },
 ]
 
-/** The landing's header: the mark, the places in one pill in the middle, the wallet on the right. */
+/** The public pages' header: the mark, the places in one pill, and the fixed Get Kannuki control. */
 export function LandingNav() {
   return (
     <header className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-5 py-6 sm:px-8">
@@ -42,17 +43,9 @@ export function LandingNav() {
           ),
         )}
       </nav>
-      <div className="flex items-center gap-2">
-        <Link href={'/docs' as Route} className="rounded-full px-3 py-2 text-[15px] font-medium md:hidden">
-          Docs
-        </Link>
-        <Link
-          href="/app"
-          className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-[15px] font-semibold whitespace-nowrap text-primary-foreground sm:h-12 sm:px-6 shadow-[0_8px_24px_rgb(14_16_22/0.18)] transition-transform active:scale-[0.98]"
-        >
-          Open wallet
-        </Link>
-      </div>
+      {/* The action is the fixed pill (Get Kannuki, or Open wallet on a phone); this keeps the row's balance. */}
+      <span className="h-12 w-[148px] shrink-0" aria-hidden="true" />
+      <GetKannuki />
     </header>
   )
 }

@@ -5,13 +5,14 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ArchitectureDiagram, Flow, TwoKeysDiagram } from '@/components/docs/diagrams'
 import { DocsHome } from '@/components/docs/docs-home'
-import { Clip, Shot, Shots } from '@/components/docs/shot'
+import { Clip, ExtensionDownload, Shot, Shots } from '@/components/docs/shot'
 import { source } from '@/lib/docs/source'
 
 const components = {
   ...defaultMdxComponents,
   ArchitectureDiagram,
   Clip,
+  ExtensionDownload,
   Flow,
   Shot,
   Shots,

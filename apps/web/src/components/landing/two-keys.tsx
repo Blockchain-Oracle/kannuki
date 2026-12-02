@@ -19,16 +19,16 @@ function KeyRow({
   note: string
 }) {
   return (
-    <div className="flex items-center gap-3.5 py-4">
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface">
-        <Icon className="size-5" />
+    <div className="flex items-center gap-2.5 py-3.5">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface">
+        <Icon className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs text-muted-foreground">{name}</span>
-        <span className="block font-medium">{what}</span>
+        <span className="block text-[15px] leading-snug font-medium">{what}</span>
       </span>
       <span
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${ok ? 'bg-success-muted text-success' : 'bg-error-muted text-error'}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${ok ? 'bg-success-muted text-success' : 'bg-error-muted text-error'}`}
       >
         {ok ? <Check className="size-3.5" /> : <X className="size-3.5" />} {note}
       </span>
@@ -47,7 +47,7 @@ export function TwoKeys() {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-10 -z-10 bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-60 blur-2xl"
       />
-      <div className="rounded-[32px] bg-background p-6 shadow-[0_24px_60px_rgb(14_16_22/0.12)] dark:ring-1 dark:ring-white/10">
+      <div className="rounded-[32px] bg-background p-5 shadow-[0_24px_60px_rgb(14_16_22/0.12)] dark:ring-1 dark:ring-white/10">
         <p className="text-sm font-medium text-muted-foreground">A thief with your 12 words</p>
         <div className="mt-2 divide-y">
           <KeyRow Icon={KeyRound} name="Key one" what="Your 12 words" ok note="Signed" />
@@ -61,7 +61,7 @@ export function TwoKeys() {
           Try it on our public wallet →
         </Link>
       </div>
-      <div className="rounded-[32px] bg-background p-6 shadow-[0_24px_60px_rgb(14_16_22/0.12)] dark:ring-1 dark:ring-white/10 sm:translate-y-8">
+      <div className="rounded-[32px] bg-background p-5 shadow-[0_24px_60px_rgb(14_16_22/0.12)] dark:ring-1 dark:ring-white/10 sm:translate-y-8">
         <p className="text-sm font-medium text-muted-foreground">You</p>
         <div className="mt-2 divide-y">
           <KeyRow Icon={KeyRound} name="Key one" what="Your 12 words" ok note="Signed" />

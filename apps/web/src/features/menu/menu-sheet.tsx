@@ -10,6 +10,7 @@ import {
   type Lock,
   Lock as LockIcon,
   Network,
+  Puzzle,
   Settings,
   ShieldAlert,
   Smartphone,
@@ -19,6 +20,7 @@ import { lockNow } from '@/components/shell/lock-gate'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { useNotices } from '@/features/notifications/notices'
 import { useT } from '@/lib/i18n'
+import { inExtension } from '@/lib/nav'
 import { usePrefs } from '@/lib/prefs'
 import type { SheetName } from '@/lib/wallet/sheets'
 import { useSheets } from '@/lib/wallet/sheets'
@@ -83,6 +85,7 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
         />
         <Item Icon={Network} label={t('menu.network')} onClick={go('network')} />
         <Item Icon={Smartphone} label={t('menu.install')} onClick={go('install')} />
+        {!inExtension() && <Item Icon={Puzzle} label={t('menu.extension')} href="/docs/extension" />}
         <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {t('menu.learn')}
         </p>

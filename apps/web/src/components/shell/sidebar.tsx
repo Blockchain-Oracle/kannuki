@@ -21,10 +21,12 @@ import {
 import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { BrandMark } from '@/components/brand/brand-mark'
 import { Logo } from '@/components/brand/gate-mark'
 import { shortAddress } from '@/lib/chain/account'
 import { useT } from '@/lib/i18n'
-import { appPath } from '@/lib/nav'
+import { appPath, inExtension } from '@/lib/nav'
 import { type SheetName, useSheets } from '@/lib/wallet/sheets'
 
 const PLACES = [
@@ -44,6 +46,8 @@ export function Sidebar({
   unseen: number
 }) {
   const path = usePathname()
+  const [extension, setExtension] = useState(false)
+  useEffect(() => setExtension(inExtension()), [])
   const t = useT()
   const sheets = useSheets()
   const rob = useQuery({
@@ -126,6 +130,17 @@ export function Sidebar({
             <BookOpen className="size-4" /> {t('menu.docs')}
           </Link>
         </li>
+        {/* Not shown inside the extension itself. */}
+        {!extension && (
+          <li>
+            <Link
+              href={'/docs/extension' as Route}
+              className="flex h-9 items-center gap-3 rounded-full px-4 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground"
+            >
+              <BrandMark name="chrome" className="size-4" /> {t('menu.extension')}
+            </Link>
+          </li>
+        )}
       </ul>
       <div className="mt-auto space-y-3 pt-6">
         <Link

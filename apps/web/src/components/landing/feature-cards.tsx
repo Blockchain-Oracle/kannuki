@@ -13,7 +13,9 @@ import {
   Check,
   Clock,
   type LucideIcon,
+  Pause,
   PiggyBank,
+  Play,
   ScanLine,
   Smartphone,
   Sprout,
@@ -22,7 +24,7 @@ import {
 } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Qr } from '@/components/wallet/qr'
 import { FEST_TOKENS, NETWORKS } from '@/lib/chain/network'
 import { quoteExactIn } from '@/lib/chain/reads'
@@ -244,18 +246,43 @@ function ScanCard() {
 export function FeatureCards() {
   const scroller = useRef<HTMLDivElement>(null)
   const move = (dir: 1 | -1) => scroller.current?.scrollBy({ left: dir * 420, behavior: 'smooth' })
+  // The row moves on by itself until someone pauses it, points at it, or asks for less motion.
+  const [playing, setPlaying] = useState(true)
+  const hovering = useRef(false)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false)
+  }, [])
+  useEffect(() => {
+    if (!playing) return
+    const t = setInterval(() => {
+      const el = scroller.current
+      if (!el || hovering.current) return
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + 420, behavior: 'smooth' })
+    }, 3400)
+    return () => clearInterval(t)
+  }, [playing])
   return (
     <section className="py-16 sm:py-24">
       <div className="mx-auto flex w-full max-w-[1280px] items-end justify-between gap-4 px-5 sm:px-8">
         <h2 className="max-w-3xl text-[36px] leading-[1.05] font-medium tracking-[-0.04em] text-balance sm:text-[52px]">
           A whole wallet behind the lock
         </h2>
-        <div className="hidden shrink-0 gap-2 sm:flex">
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            aria-label={playing ? 'Pause the row' : 'Play the row'}
+            aria-pressed={!playing}
+            className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground"
+          >
+            {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
+          </button>
           <button
             type="button"
             onClick={() => move(-1)}
             aria-label="Earlier features"
-            className="grid size-12 place-items-center rounded-full bg-background transition-colors hover:bg-surface-2"
+            className="hidden size-12 place-items-center rounded-full bg-background transition-colors hover:bg-surface-2 sm:grid"
           >
             <ArrowLeft className="size-5" />
           </button>
@@ -263,7 +290,7 @@ export function FeatureCards() {
             type="button"
             onClick={() => move(1)}
             aria-label="More features"
-            className="grid size-12 place-items-center rounded-full bg-background transition-colors hover:bg-surface-2"
+            className="hidden size-12 place-items-center rounded-full bg-background transition-colors hover:bg-surface-2 sm:grid"
           >
             <ArrowRight className="size-5" />
           </button>
@@ -271,6 +298,12 @@ export function FeatureCards() {
       </div>
       <div
         ref={scroller}
+        onPointerEnter={() => {
+          hovering.current = true
+        }}
+        onPointerLeave={() => {
+          hovering.current = false
+        }}
         className="mt-10 flex snap-x scroll-pl-5 gap-5 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:scroll-pl-8 sm:px-8 xl:scroll-pl-[max(2rem,calc((100vw-1280px)/2+2rem))] xl:px-[max(2rem,calc((100vw-1280px)/2+2rem))] [&::-webkit-scrollbar]:hidden"
       >
         <SwapCard />
