@@ -15,6 +15,11 @@ validator's rewards and the tier bonus in one transaction.
 
 <Shot name="earn" alt="Earn: staking with the chain's rate and the savings vault" />
 
+<Shots>
+  <Shot name="stake-form" phone alt="Stake with a validator: the amount and an optional lock of 3, 6 or 12 months for a bonus" caption="An amount, and an optional lock for a bonus." />
+  <Shot name="stake-review" phone alt="Review a stake: 0.2 QOR, the validator, the lock and the fee" caption="The review, then one approval." />
+</Shots>
+
 ## Savings vault (testnet)
 
 A contract only you can open. Small withdrawals are instant up to a daily limit; bigger ones wait **24 hours** and can be
@@ -30,6 +35,11 @@ checks on chain with QoreChain's `pqcVerify` precompile against the key `pqcKeyS
     { where: 'chain', title: 'Big: waits 24 hours', line: 'You can cancel it at any point before it’s released.' },
   ]}
 />
+
+<Shots>
+  <Shot name="vault" phone alt="Savings vault: 3 QOR in the vault, 1 QOR can leave at once today, with Deposit, Withdraw, Pending and Limit" caption="The vault: what's in it and what can leave today." />
+  <Shot name="vault-pending" phone alt="A withdrawal of 2.5 QOR waiting 22 hours, to this account, with Cancel" caption="A bigger withdrawal waits a day. It shows where it will go, and you can cancel it." />
+</Shots>
 
 **Start saving** is one approval and three steps:
 

@@ -9,4 +9,11 @@ builds real transactions in **your** browser, signed with those words (and the k
 from them): send everything, change its lock, open an EVM window. Each is broadcast for real and refused by the chain
 before it reaches a block (`pqc` 21). The attempts feed and the landing page's counter are those refusals.
 
+<Shot name="rob-me" alt="Try to rob me: the public wallet's balance, its 12 words in plain text, and the three attacks to run" caption="The 12 words are on the page. Run the attacks; QoreChain answers each one." />
+
 **Test your protection** (Security tab) runs the same attacks against your own account with your own words.
+
+<Shots>
+  <Shot name="self-test-start" phone alt="Test your protection: three attacks signed with only your 12 words: send everything, change the lock, open the EVM side" caption="Three attacks, signed the way a phisher would." />
+  <Shot name="self-test-done" phone alt="All three attacks refused by QoreChain with pqc 21" caption="Each one refused by QoreChain (pqc 21), never reaching a block." />
+</Shots>

@@ -79,45 +79,120 @@ Kannuki splits the two keys where it matters. **Key one is your 12 words. Key tw
 <!-- tour:start -->
 ## A tour in pictures
 
-The live product on QoreChain testnet, photographed on 2 Dec 2026 with funded wallets. Click any picture to open that screen or its page in the docs.
+Every screen of the live product on QoreChain testnet, photographed on 2 Dec 2026 with funded wallets, grouped by what it is for. Click a wide picture to open that screen; each group links to its page in the docs, where the same pictures sit beside the explanation (light and dark).
+
+**Start here.** One prompt makes the wallet, starter test QOR lands, and the second key registers. Or look around the public wallet first. [Docs →](https://kannuki.xyz/docs/get-started)
 
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="The public wallet: its 12 words on the page, its balance, and the attacks anyone can run." width="100%"></a><br/><b>Try to rob it.</b> The public wallet’s 12 words are on the page. Run the attacks yourself: QoreChain refuses each one.</td>
-    <td width="50%" valign="top"><a href="https://kannuki.xyz/start"><img src="apps/web/public/docs/shots/start-setup-light.webp" alt="Setup finished: Protected, with the registration transaction." width="100%"></a><br/><b>Ten seconds to protected.</b> One Face ID or fingerprint makes the wallet; starter test QOR arrives and the second key registers.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><a href="https://kannuki.xyz/app"><img src="apps/web/public/docs/shots/home-light.webp" alt="Home on a laptop: balance, actions, tokens, protection, vault and activity." width="100%"></a><br/><b>Home.</b> The money, its protection and every action one tap away.</td>
-    <td width="50%" valign="top"><a href="https://kannuki.xyz/docs/features/earn"><img src="apps/web/public/docs/shots/earn-light.webp" alt="Earn: staking with lock bonuses, and the savings vault." width="100%"></a><br/><b>Earn.</b> Stake, lock for a bonus, and a savings vault only your second key opens.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><a href="https://kannuki.xyz/docs/security-model"><img src="apps/web/public/docs/shots/security-light.webp" alt="Security: the two keys, backup, phone approval, allowance, change lock." width="100%"></a><br/><b>Security.</b> Both keys, the backup, phone approval, the daily allowance and Change lock in one place.</td>
-    <td width="50%" valign="top"><a href="https://kannuki.xyz/docs/features/swap"><img src="apps/web/public/docs/shots/swap-light.webp" alt="Swap with a live quote from QoreChain’s own pools." width="100%"></a><br/><b>Swap.</b> A live quote from QoreChain’s own pools, with the least you will get.</td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz"><img src="apps/web/public/docs/shots/landing-light.webp" alt="The landing page: the promise, the live counter of refused robberies, and Open wallet." width="100%"></a><br/><sub><b>Landing.</b> The promise and a live count of refused robberies.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/start"><img src="apps/web/public/docs/shots/start-light.webp" alt="The start screen: create a wallet, set up step by step, restore, or look around." width="100%"></a><br/><sub><b>Start.</b> Create, restore, or look around without a wallet.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/start"><img src="apps/web/public/docs/shots/start-setup-light.webp" alt="Setup finished: Protected, with the registration transaction." width="100%"></a><br/><sub><b>Ten seconds to protected.</b> The second key registers as the account’s first transaction.</sub></td>
   </tr>
 </table>
 
+**The wallet.** Home is the money, its protection and every action. Earn, Activity and Security are one tap away. [Docs →](https://kannuki.xyz/docs/get-started)
+
 <table>
   <tr>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/app"><img src="apps/web/public/docs/shots/home-light.webp" alt="Home on a laptop: balance, actions, tokens, protection, vault and activity." width="100%"></a><br/><sub><b>Home.</b> Balance, tokens, protection, vault, activity.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/docs/features/earn"><img src="apps/web/public/docs/shots/earn-light.webp" alt="Earn: staking with lock bonuses, and the savings vault." width="100%"></a><br/><sub><b>Earn.</b> Staking, lock bonuses, the savings vault.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/docs/security-model"><img src="apps/web/public/docs/shots/security-light.webp" alt="Security: the two keys, backup, phone approval, allowance, change lock." width="100%"></a><br/><sub><b>Security.</b> Every lock on the account and its state.</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/app/activity"><img src="apps/web/public/docs/shots/activity-light.webp" alt="Activity: every transaction with its type and explorer link." width="100%"></a><br/><sub><b>Activity.</b> Everything the account did, on the explorer.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="The public wallet: its 12 words on the page, its balance, and the attacks anyone can run." width="100%"></a><br/><sub><b>Try to rob me.</b> A wallet whose 12 words are public. Attack it.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/connect"><img src="apps/web/public/docs/shots/connect-site-light.webp" alt="The example app connected to Kannuki, with a verified sign-in." width="100%"></a><br/><sub><b>An app using it.</b> The example app, connected through the extension.</sub></td>
+  </tr>
+</table>
+
+**Money in and out.** Add funds, receive, and a send you can read before you sign. [Docs →](https://kannuki.xyz/docs/features/send-and-receive)
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src=".github/assets/tour/add-funds.webp" alt="Add funds: starter QOR, the faucet, receive, bring from another wallet, IBC." width="100%"><br/><sub><b>Add funds.</b> Five ways in.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/receive.webp" alt="Receive: one QR, the qor1 and 0x forms of the same account." width="100%"><br/><sub><b>Receive.</b> Both address forms, one account.</sub></td>
     <td width="25%" valign="top"><img src=".github/assets/tour/send-review.webp" alt="Review a send: amount, the whole address, the fee." width="100%"><br/><sub><b>Review.</b> What you sign is what you see.</sub></td>
     <td width="25%" valign="top"><img src=".github/assets/tour/send-receipt.webp" alt="Receipt: sent, approved with both keys." width="100%"><br/><sub><b>Receipt.</b> Both keys, on the explorer.</sub></td>
-    <td width="25%" valign="top"><img src=".github/assets/tour/stake-review.webp" alt="Stake 10 QOR locked for three months." width="100%"><br/><sub><b>Stake and lock.</b> One approval.</sub></td>
-    <td width="25%" valign="top"><img src=".github/assets/tour/vault.webp" alt="The savings vault after its first deposit." width="100%"><br/><sub><b>Savings vault.</b> Big withdrawals wait a day.</sub></td>
+  </tr>
+</table>
+
+**Swap, or just ask.** A live quote from QoreChain’s own pools, and a bar that fills the screen in from a sentence or your voice. [Docs →](https://kannuki.xyz/docs/features/swap-and-scan)
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src=".github/assets/tour/swap.webp" alt="Swap: pay, get, rate, price impact, least received, route, fee." width="100%"><br/><sub><b>Swap.</b> Live quote, least you get.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/swap-review.webp" alt="Review a swap of 0.5 QOR to fUSD." width="100%"><br/><sub><b>Review the swap.</b> Route and impact.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/swap-receipt.webp" alt="Swapped: 0.5 QOR to 0.373949 fUSD, both signatures verified." width="100%"><br/><sub><b>Swapped.</b> One approval.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/ask.webp" alt="Ask Kannuki: typed or spoken requests that open the right screen pre-filled." width="100%"><br/><sub><b>Ask Kannuki.</b> It fills in; you approve.</sub></td>
+  </tr>
+</table>
+
+**Earn.** Stake and lock for a bonus; a savings vault whose big withdrawals wait a day. [Docs →](https://kannuki.xyz/docs/features/earn)
+
+<table>
+  <tr>
+    <td width="20%" valign="top"><img src=".github/assets/tour/stake-review.webp" alt="Stake 10 QOR locked for three months." width="100%"><br/><sub><b>Stake and lock.</b> One transaction.</sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/stake-receipt.webp" alt="Staked: 10 QOR, locked 3 months." width="100%"><br/><sub><b>Staked.</b> On the explorer.</sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/vault.webp" alt="The savings vault after its first deposit." width="100%"><br/><sub><b>Savings vault.</b> Only your second key opens it.</sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/vault-withdraw.webp" alt="Take 0.3 QOR out of the vault, inside the daily limit." width="100%"><br/><sub><b>Withdraw.</b> Checked by <code>pqcVerify</code>.</sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/vault-pending-light.webp" alt="A withdrawal of 2.5 QOR waiting 22 hours, to this account, with Cancel." width="100%"><br/><sub><b>Bigger ones wait a day.</b> Cancel any time.</sub></td>
+  </tr>
+</table>
+
+**Protection you can test.** Attack your own account, change the lock, and let small payments through without a prompt. [Docs →](https://kannuki.xyz/docs/security-model)
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src=".github/assets/tour/self-test-start.webp" alt="Test your protection: three attacks with only the 12 words." width="100%"><br/><sub><b>Test your protection.</b> Three real attacks.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/self-test.webp" alt="All three attacks refused by QoreChain." width="100%"><br/><sub><b>Refused, three times.</b> By the chain.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/lock-start.webp" alt="Change lock: a new second key and backup code for every account." width="100%"><br/><sub><b>Change lock.</b> If the code was seen.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/change-lock.webp" alt="Change lock finished: every account has its new second key." width="100%"><br/><sub><b>New second key.</b> On chain.</sub></td>
   </tr>
   <tr>
     <td width="25%" valign="top"><img src=".github/assets/tour/allowance.webp" alt="Daily allowance turned on." width="100%"><br/><sub><b>Daily allowance.</b> Small payments, no prompt.</sub></td>
     <td width="25%" valign="top"><img src=".github/assets/tour/allowance-pay.webp" alt="A payment from the allowance, no prompt." width="100%"><br/><sub><b>Pay from it.</b> QoreChain holds the limit.</sub></td>
-    <td width="25%" valign="top"><img src=".github/assets/tour/self-test.webp" alt="Test your protection: three attacks with the wallet’s own 12 words, all refused." width="100%"><br/><sub><b>Test your protection.</b> Attack yourself.</sub></td>
-    <td width="25%" valign="top"><img src=".github/assets/tour/change-lock.webp" alt="Change lock: a new second key on chain." width="100%"><br/><sub><b>Change lock.</b> A new second key, any time.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/send-new-lock.webp" alt="A send after the lock change, signed with the new second key." width="100%"><br/><sub><b>After the change.</b> The new key signs.</sub></td>
+    <td width="25%" valign="top"><img src=".github/assets/tour/accounts.webp" alt="Accounts: each protected by the same backup code." width="100%"><br/><sub><b>Accounts.</b> One backup code for all.</sub></td>
   </tr>
 </table>
 
+**Phone approval.** Keep the second key on your phone. Pairing makes a key exchange and asks which number the phone shows, so a photographed code opens nothing. [Docs →](https://kannuki.xyz/docs/features/phone-approval)
+
 <table>
   <tr>
-    <td width="22%" valign="top"><a href="https://kannuki.xyz/docs/android"><img src="apps/web/public/docs/shots/home-phone-light.webp" alt="Kannuki on a phone." width="100%"></a><br/><sub><b>On a phone.</b> The Android app, or the browser.</sub></td>
-    <td width="22%" valign="top"><a href="https://kannuki.xyz/docs/extension"><img src="apps/web/public/docs/shots/ext-popup-home-light.webp" alt="The extension’s popup." width="100%"></a><br/><sub><b>In Chrome’s toolbar.</b> Popup, side panel or tab.</sub></td>
-    <td width="56%" valign="top"><a href="https://kannuki.xyz/connect"><img src="apps/web/public/docs/shots/connect-site-light.webp" alt="The example app connected to Kannuki, with a verified sign-in." width="100%"></a><br/><sub><b>An app using it.</b> Found in the app’s own wallet list; each request opens its own window.</sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/pair-code.webp" alt="The laptop shows a code for the phone’s camera." width="100%"><br/><sub><b>1 · Scan.</b> The laptop shows a code.</sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/pair-phone-number.webp" alt="The phone shows one six-digit number." width="100%"><br/><sub><b>2 · The phone shows a number.</b></sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/pair-number.webp" alt="The laptop asks which of three numbers the phone shows." width="100%"><br/><sub><b>3 · Pick it on the laptop.</b></sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/pair-phone-offer.webp" alt="The phone locks the second key behind its own lock." width="100%"><br/><sub><b>4 · Lock it on the phone.</b></sub></td>
+    <td width="20%" valign="top"><img src=".github/assets/tour/pair-phone-request.webp" alt="The phone shows a payment the laptop prepared, with its fee, to approve or decline." width="100%"><br/><sub><b>5 · Approve there.</b> It reads the bytes itself.</sub></td>
   </tr>
 </table>
+
+**On a phone, and the Android app.** The same wallet in one column with tabs; the Android app is the signed build of it. [Docs →](https://kannuki.xyz/docs/android)
+
+<table>
+  <tr>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/start-phone-light.webp" alt="Start on a phone." width="100%"><br/><sub><b>Start.</b></sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/home-phone-light.webp" alt="Home on a phone." width="100%"><br/><sub><b>Home.</b></sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/receive-phone-light.webp" alt="Receive on a phone." width="100%"><br/><sub><b>Receive.</b></sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/security-phone-light.webp" alt="Security on a phone." width="100%"><br/><sub><b>Security.</b></sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/rob-me-phone-light.webp" alt="Try to rob me on a phone." width="100%"><br/><sub><b>Try to rob me.</b></sub></td>
+  </tr>
+</table>
+
+**Browser extension, and apps that ask it.** The same wallet in Chrome’s toolbar. An app connects to one account; each request opens its own window that says exactly what will be signed. [Docs →](https://kannuki.xyz/docs/extension)
+
+<table>
+  <tr>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/ext-popup-home-light.webp" alt="The extension’s popup." width="100%"><br/><sub><b>Popup.</b> The wallet in the toolbar.</sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/ext-approve-connect-light.webp" alt="Approval window: a site asks to connect to one account." width="100%"><br/><sub><b>Connect.</b> One account, one site.</sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/ext-approve-tx-light.webp" alt="Approval window: a payment an app asked for." width="100%"><br/><sub><b>A payment.</b> Whole address, fee.</sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/ext-approve-call-light.webp" alt="Approval window: a contract call, with the contract and its bytes." width="100%"><br/><sub><b>A contract call.</b> No EVM window.</sub></td>
+    <td width="20%" valign="top"><img src="apps/web/public/docs/shots/ext-approve-sign-light.webp" alt="Approval window: a sign-in message, checked against the asking site." width="100%"><br/><sub><b>Sign in.</b> Refused for another site.</sub></td>
+  </tr>
+</table>
+
 <!-- tour:end -->
 
 ## Demo video
@@ -234,7 +309,7 @@ const hash = await walletClient.writeContract({ address: fUSD, abi: erc20Abi, fu
 | Change lock | New key two and backup code for every account, resumable | [`lock-sheet.tsx`](apps/web/src/features/security/lock-sheet.tsx), [`rotate.ts`](apps/web/src/lib/keys/rotate.ts) |
 | Reveal words / backup code | Behind Face ID; dropped from memory on close; clipboard cleared after a minute | [`reveal-sheet.tsx`](apps/web/src/features/security/reveal-sheet.tsx) |
 | Daily allowance | Small QOR payments without Face ID; chain-enforced limits; freeze; renew | [`allowance-sheet.tsx`](apps/web/src/features/security/allowance-sheet.tsx) |
-| Phone approval | Pair with a QR and four words; key two moves to the phone; approve there | [`phone-sheet.tsx`](apps/web/src/features/security/phone-sheet.tsx), [`approve.tsx`](apps/web/src/features/approve/approve.tsx) |
+| Phone approval | Scan a code, pick the phone's six-digit number on the laptop (a key exchange sits behind it, so a photographed code opens nothing); key two moves to the phone; approve there, fee shown; move it back any time | [`phone-sheet.tsx`](apps/web/src/features/security/phone-sheet.tsx), [`approve.tsx`](apps/web/src/features/approve/approve.tsx) |
 
 </details>
 
@@ -297,7 +372,7 @@ Passkey PRF output → HKDF → AES-GCM, with the lock's metadata as associated 
 <details>
 <summary><b>Signing across two devices</b></summary>
 
-[`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts) builds `B0` and `authInfo` with the SDK's own encoder, the phone signs `hybridSignBytes(version, chainId, B0, authInfo)`, and this device attaches the `PQCHybridSignature` extension and signs the final body classically. Checked against the chain's simulate before shipping. The relay ([`api/pair`](apps/web/src/app/api/pair/[channel]/route.ts)) carries AES-GCM ciphertext; the key is in the pairing link's `#fragment` ([`channel.ts`](apps/web/src/lib/pair/channel.ts)).
+[`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts) builds `B0` and `authInfo` with the SDK's own encoder, the phone signs `hybridSignBytes(version, chainId, B0, authInfo)`, and this device attaches the `PQCHybridSignature` extension and signs the final body classically. Checked against the chain's simulate before shipping. The relay ([`api/pair`](apps/web/src/app/api/pair/[channel]/route.ts)) carries AES-GCM ciphertext only. Pairing ([`channel.ts`](apps/web/src/lib/pair/channel.ts)) never trusts the code on screen: the phone commits to a fresh P-256 key (a SHA-256 of it), the laptop answers with a fresh key for that hello, the phone reveals, and both derive the session key (ECDH, then HKDF-SHA-256 salted with the code's key) and a six-digit number from the code's key and both public keys. The laptop asks which of three numbers the phone shows ([`phone-sheet.tsx`](apps/web/src/features/security/phone-sheet.tsx), [`pair-code.tsx`](apps/web/src/components/wallet/pair-code.tsx)); a wrong pick throws the code away, and a code answers five hellos at most. The second key's backup code crosses under the session key, both devices keep that key, and moving the key back is checked against every account's stored public key before the phone forgets it.
 
 </details>
 
@@ -311,7 +386,7 @@ Passkey PRF output → HKDF → AES-GCM, with the lock's metadata as associated 
 <details>
 <summary><b>An allowance that can't overspend</b></summary>
 
-[`allowance.ts`](apps/web/src/lib/chain/allowance.ts) links an ed25519 key with `send` permission only and a uqor rule (per payment and per UTC day, 29 days). [`api/relay`](apps/web/src/app/api/relay/route.ts) only broadcasts a capped QOR `MsgExecuteCosmos` naming itself, and reports `abstractaccount_execution_failed` as refused. Spent today is read from chain events.
+[`allowance.ts`](apps/web/src/lib/chain/allowance.ts) links an ed25519 key with `send` permission only and a uqor rule (per payment and per UTC day, 29 days). [`api/relay`](apps/web/src/app/api/relay/route.ts) only broadcasts a capped QOR `MsgExecuteCosmos` naming itself, and only after it has checked the key is linked, the nonce is the next one and the key's ed25519 signature is right over the chain's own digest (`cosmosAuthSignBytes`), so a payload nobody signed never costs a fee; it reports `abstractaccount_execution_failed` as refused. Spent today is read from chain events.
 
 </details>
 
@@ -380,6 +455,30 @@ Then the same account was attacked with its 12 words alone (send 1 QOR): **refus
 </details>
 
 <details>
+<summary><b>Phone approval: two devices pair on the live site while a third opens the same code</b> (16)</summary>
+
+| What the run checked | Result or transaction |
+|---|---|
+| Laptop: wallet made behind a passkey | `qor15qxrr9upm9yl9yvjqpasqnrw6806he6x5smx9s` |
+| Laptop: second key registered on QoreChain | observed |
+| Laptop: backup read back and saved | observed |
+| The pairing code on screen carries the link | `read by decoding the QR picture` |
+| A second device opening the same code gets a different number | `the number comes from each device’s own key` |
+| …and your phone’s number is then not among the laptop’s choices | observed |
+| “My phone shows a different number” throws the code away; nothing was sent | observed |
+| The laptop offers the phone’s number among three choices | observed |
+| Picking another number sends nothing and throws the code away | observed |
+| Paired: key two moved to the phone and locked there | observed |
+| The relay held the exchange and the sealed messages | `hello hello-ack reveal sealed sealed` |
+| With the code’s key, nothing after the exchange opens: the second key was never readable | `2 sealed message(s)` |
+| The key both devices keep is the exchanged one, not the code’s | observed |
+| A payment prepared on the laptop, read and approved on the phone: included | [`20EBD1E3…D0555E`](https://explore.qore.network/tx/20EBD1E34BFF2F76FD5890489A301E7E2A8708952C59214FF372F124D3D0555E?network=testnet) |
+| Key two moved back: the laptop checked it against the wallet before the phone forgot it | observed |
+| After the move back, the laptop signs with both keys again: included | [`560BE159…32AA87`](https://explore.qore.network/tx/560BE15994FCF5808783700F76A2E7B9AE49542D99AB42B20FF7676D5932AA87?network=testnet) |
+
+</details>
+
+<details>
 <summary><b>An app asking the extension: a payment, a two-step transaction, a contract call, each approved in its window</b> (4)</summary>
 
 | What | Transaction |
@@ -408,7 +507,7 @@ Then the same account was attacked with its 12 words alone (send 1 QOR): **refus
 </details>
 
 <details>
-<summary><b>Earlier runs (1 Dec)</b> (22)</summary>
+<summary><b>Earlier runs (1 Dec)</b> (8)</summary>
 
 | What | Transaction |
 |---|---|
@@ -420,20 +519,6 @@ Then the same account was attacked with its 12 words alone (send 1 QOR): **refus
 | Vault deposit by bank send to the vault's `qor1` form | [`3907498D…E2F3E`](https://explore.qore.network/tx/3907498D78BB892D1AF09B19DBB7442546009A17DD90C3F7A594F0B1DE3E2F3E?network=testnet) |
 | Vault withdrawal via `MsgCrossVMCall`, checked by `pqcVerify` | [`73686BE3…023350`](https://explore.qore.network/tx/73686BE3AA5BE5AB809453C5192A593EB4C4D8C12402CD93D2F658DF48023350?network=testnet) |
 | `VaultFactory` deployed | [`0xae92f475…729e20`](https://explore.qore.network/tx/0xae92f475956f7529dbe439b0ac260b2c2ac9a13d5ce3c64dad8f8d1f18729e20?network=testnet) |
-
-</details>
-
-| Account or contract | Address |
-|---|---|
-| `VaultFactory` | `0x4aa36338cfd4467377bAF3ABC887d08F61c56a91` |
-| The scripted run’s account (registration, send, swap, stake + lock, window, vault, cross-VM call, allowance) | `qor1r7mqq2rm9gn2ppz9etuhmwyzmfx2ghuwnj0usw` |
-| Its `SavingsVault` | `0x3c19d8e94a132b354fcf28470478df77172e734c` |
-| Public rob-me wallet | `qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926` |
-| Its `SavingsVault` (a withdrawal queued on 2 Dec comes due on 3 Dec) | `0x923ed72c0487ab0367ad051cc208afee1d6ff4a9` |
-| Deployer (starter funds) | `qor1j6k7nlt5fh3eq6l667ttdxmh0wylk7x6gt84nv` |
-| Allowance relayer | `qor1elnjwmv5fpyhes9nga4ymp7w45ucftuvcmkuc4` |
-
-Refused transactions never reach a block, so they have no explorer page; [/rob-me](https://kannuki.xyz/rob-me) shows each attempt with the chain's answer. Contracts: `cd contracts && forge test` → 40 passed. CI ([`ci.yml`](.github/workflows/ci.yml)) runs Biome, the TypeScript check and the Foundry tests.
 
 </details>
 

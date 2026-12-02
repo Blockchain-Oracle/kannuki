@@ -9,6 +9,11 @@ ed25519 key in this browser and links it to your account with QoreChain's abstra
 `MsgUpdateSpendingRules` + `MsgRegisterAuthenticator`, one owner transaction under Face ID. The key can only **send QOR**,
 only up to those limits, for **29 days** (the chain refuses more than 30).
 
+<Shots>
+  <Shot name="allowance-start" phone alt="Daily allowance: a dial for the daily limit and a slider for each payment's cap, turned on with one approval" caption="Choose a daily limit and a cap per payment. One approval links it on chain." />
+  <Shot name="allowance-on" phone alt="Daily allowance on: 5 QOR left today, spent today, the cap per payment, days left, and Freeze" caption="On: what's left today comes from the chain's own records. Freeze stops it at once." />
+</Shots>
+
 <Flow
   caption="QoreChain holds the limit. Neither this browser's key nor the relayer can go over it."
   steps={[
@@ -24,10 +29,16 @@ the fee. The relayer can't change it (the chain checks the key's signature over 
 over the limits (the chain checks the rule). If the chain takes the request but refuses the transfer, Kannuki reports it as
 refused, never as paid.
 
+<Shots>
+  <Shot name="allowance-review" phone alt="Review a send of 0.1 QOR inside the allowance: Pay without Touch ID, the fee paid by Kannuki, or approve with Touch ID instead" caption="Inside the limits, the review offers to pay with no prompt (or with the lock, if you'd rather)." />
+  <Shot name="allowance-pay" phone alt="Sent 0.1 QOR: paid from your allowance, QoreChain verified the relayer's two signatures" caption="Paid from the allowance. The relayer carried it and paid the fee." />
+</Shots>
+
 **Spent today** is read from the chain's own records since UTC midnight. **Freeze** stops this browser using the key at
 once and revokes every live allowance key on chain (`MsgRevokeAuthenticator`); until that lands the page says so and offers
 **Freeze again**, so "off" only shows once the chain agrees. **Renew** (in the last five days) links a fresh key and revokes
 the old one in the same transaction, so only one key is ever live. The relayer checks the key is linked and the nonce is
-the next one, and never relays the same signed payment twice.
+the next one, verifies the key's signature itself over the chain's own digest before it spends a fee (a payload nobody's
+key signed costs it nothing), and never relays the same signed payment twice.
 
 Testnet only: the module is switched off on mainnet.
