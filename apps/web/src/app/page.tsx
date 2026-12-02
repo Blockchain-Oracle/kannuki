@@ -39,7 +39,7 @@ export default function Landing() {
     <div className="relative isolate flex flex-1 flex-col overflow-x-clip bg-frame">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] bg-[image:var(--frame-glow)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] bg-[image:var(--frame-glow)] [mask-image:linear-gradient(to_bottom,black_45%,transparent)]"
       />
       <div className="relative">
         <LandingNav />
