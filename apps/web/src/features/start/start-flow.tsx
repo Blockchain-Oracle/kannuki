@@ -7,7 +7,17 @@
  *   I have a wallet — 12 words + backup code, checked against the chain's record, then a new lock on this device.
  * No PRF in this browser → "Use your phone" or "Lock to this browser" (never a wall).
  */
-import { Check, Copy, ExternalLink, EyeOff, KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
+import {
+  Ban,
+  Check,
+  Copy,
+  ExternalLink,
+  EyeOff,
+  KeyRound,
+  PenLine,
+  ShieldCheck,
+  Smartphone,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
@@ -139,8 +149,7 @@ export function StartFlow() {
   if (step.name === 'welcome') {
     return (
       <StartFrame progress={0.1}>
-        <GateMark className="size-11" />
-        <h1 className="mt-6 font-display text-[34px] leading-[1.05]">Choose how to start</h1>
+        <h1 className="font-display text-[34px] leading-[1.05]">Choose how to start</h1>
         <p className="mt-3 text-[17px] text-muted-foreground">
           Your second key stays behind your Face ID, never in your 12 words.
         </p>
@@ -441,7 +450,24 @@ function WordsStep({
           </button>
         </div>
       )}
+      <ul className="mt-6 space-y-2.5 text-sm text-muted-foreground">
+        <li className="flex gap-2.5">
+          <PenLine className="mt-0.5 size-4 shrink-0" /> On paper is best. A screenshot or a notes app can
+          leak.
+        </li>
+        <li className="flex gap-2.5">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0" /> Once your wallet is protected, the words alone
+          can’t move your coins: your second key isn’t in them.
+        </li>
+        <li className="flex gap-2.5">
+          <Ban className="mt-0.5 size-4 shrink-0" /> Kannuki never asks for them on a website, in a chat or by
+          email.
+        </li>
+      </ul>
       <div className="mt-auto pt-8">
+        {!shown && (
+          <p className="mb-3 text-center text-sm text-muted-foreground">Show your words to carry on.</p>
+        )}
         <PrimaryButton disabled={!shown} onClick={onNext}>
           I saved them
         </PrimaryButton>

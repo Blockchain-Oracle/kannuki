@@ -47,7 +47,7 @@ export function TwoKeys() {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-10 -z-10 bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-60 blur-2xl"
       />
-      <div className="rounded-[32px] bg-background p-6 shadow-[0_24px_60px_rgb(14_16_22/0.12)]">
+      <div className="rounded-[32px] bg-background p-6 shadow-[0_24px_60px_rgb(14_16_22/0.12)] dark:ring-1 dark:ring-white/10">
         <p className="text-sm font-medium text-muted-foreground">A thief with your 12 words</p>
         <div className="mt-2 divide-y">
           <KeyRow Icon={KeyRound} name="Key one" what="Your 12 words" ok note="Signed" />
@@ -61,7 +61,7 @@ export function TwoKeys() {
           Try it on our public wallet →
         </Link>
       </div>
-      <div className="rounded-[32px] bg-background p-6 shadow-[0_24px_60px_rgb(14_16_22/0.12)] sm:translate-y-8">
+      <div className="rounded-[32px] bg-background p-6 shadow-[0_24px_60px_rgb(14_16_22/0.12)] dark:ring-1 dark:ring-white/10 sm:translate-y-8">
         <p className="text-sm font-medium text-muted-foreground">You</p>
         <div className="mt-2 divide-y">
           <KeyRow Icon={KeyRound} name="Key one" what="Your 12 words" ok note="Signed" />

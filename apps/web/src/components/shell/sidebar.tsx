@@ -76,12 +76,14 @@ export function Sidebar({
       <nav aria-label="Main">
         <ul className="space-y-1">
           {PLACES.map(({ href, label, Icon }) => {
-            const active = (href as string) === '/app' ? path === '/app' : path.startsWith(href)
+            const here = (href as string) === '/app' ? path === '/app' : path.startsWith(href)
+            // One highlight at a time: while Settings, Contacts and the rest are open, they hold it.
+            const active = here && !more.some((m) => m.sheet === sheets.name)
             return (
               <li key={href}>
                 <Link
                   href={href}
-                  aria-current={active ? 'page' : undefined}
+                  aria-current={here ? 'page' : undefined}
                   className={`flex h-11 items-center gap-3 rounded-full px-4 text-[15px] font-semibold transition-colors ${active ? 'bg-sidebar-active text-sidebar-active-foreground' : 'text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground'}`}
                 >
                   <Icon className="size-5" strokeWidth={active ? 2.3 : 1.9} />

@@ -38,7 +38,7 @@ export function Faq() {
       {QA.map((item, i) => {
         const on = open === i
         return (
-          <li key={item.q} className="rounded-[28px] bg-background">
+          <li key={item.q} className="rounded-[28px] bg-background dark:ring-1 dark:ring-white/10">
             <button
               type="button"
               aria-expanded={on}

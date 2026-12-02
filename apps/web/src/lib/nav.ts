@@ -32,6 +32,36 @@ export function leaveTo(path: '/start' | '/app') {
   } else window.location.href = path
 }
 
+/** Which of the extension's windows this is; null on the site. */
+export type ExtensionSurface = 'popup' | 'sidepanel' | 'tab'
+export const extensionSurface = (): ExtensionSurface | null =>
+  inExtension() ? ((document.documentElement.dataset.surface as ExtensionSurface | undefined) ?? 'tab') : null
+
+interface ExtensionApi {
+  tabs: { create(o: { url: string }): void }
+  runtime: { getURL(path: string): string }
+  windows: { getCurrent(): Promise<{ id?: number }> }
+  sidePanel: { open(o: { windowId: number }): Promise<void> }
+}
+const ext = (): ExtensionApi | null => (globalThis as unknown as { chrome?: ExtensionApi }).chrome ?? null
+
+/** Extension only: the same place in a full tab (needed for a new passkey, the camera and the microphone). */
+export function openFullTab(path: string = appPath()) {
+  const api = ext()
+  if (!api) return
+  api.tabs.create({ url: api.runtime.getURL(`/app.html#${path}`) })
+  if (extensionSurface() === 'popup') window.close()
+}
+
+/** Extension popup only: keep the wallet open beside the page. */
+export async function openSidePanel() {
+  const api = ext()
+  if (!api) return
+  const win = await api.windows.getCurrent()
+  if (win.id !== undefined) await api.sidePanel.open({ windowId: win.id })
+  window.close()
+}
+
 /** The origin that links shared with other people or devices must use (never an extension address). */
 export const siteOrigin = (): string => (inExtension() ? SITE : window.location.origin)
 

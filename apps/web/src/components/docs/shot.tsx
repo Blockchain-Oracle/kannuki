@@ -18,18 +18,12 @@ export function Shot({
     <figure className="not-prose my-8">
       <div className={`rounded-[28px] bg-surface p-3 sm:p-5 ${phone ? 'flex justify-center' : ''}`}>
         {/* biome-ignore lint/performance/noImgElement: static captures served from /public */}
-        <img
-          src={`/docs/shots/${name}-light.webp`}
-          alt={alt}
-          loading="lazy"
-          className={`${cls} dark:hidden`}
-        />
+        <img src={`/docs/shots/${name}-light.webp`} alt={alt} className={`${cls} dark:hidden`} />
         {/* biome-ignore lint/performance/noImgElement: static captures served from /public */}
         <img
           src={`/docs/shots/${name}-dark.webp`}
           alt=""
           aria-hidden="true"
-          loading="lazy"
           className={`${cls} hidden dark:block`}
         />
       </div>

@@ -95,10 +95,10 @@ export function Home() {
         {/* The balance and its four actions: one card on desktop. */}
         <section className="space-y-5 lg:rounded-[28px] lg:bg-surface lg:bg-[image:var(--card-glow)] lg:p-7">
           {empty ? (
-            <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center lg:flex-row lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
-              <FundArt className="h-[104px] w-auto shrink-0" />
+            <div className="flex flex-col items-center rounded-3xl bg-surface px-6 py-8 text-center [@media(max-height:640px)]:py-5 lg:flex-row lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
+              <FundArt className="h-[104px] w-auto shrink-0 [@media(max-height:640px)]:hidden" />
               <div className="lg:flex-1">
-                <h2 className="mt-4 text-[26px] leading-tight font-bold lg:mt-0 lg:font-display lg:text-[36px] lg:font-normal">
+                <h2 className="mt-4 text-[26px] leading-tight font-bold lg:mt-0 lg:font-display lg:text-[36px] [@media(max-height:640px)]:mt-0">
                   {t('home.fund.title')}
                 </h2>
                 <p className="mt-1 text-muted-foreground">
@@ -182,6 +182,25 @@ export function Home() {
             ))
           )}
         </section>
+
+        <section className="hidden rounded-[28px] bg-surface p-6 lg:block">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">QOR price</h2>
+            <span className="text-xs text-muted-foreground">MEXC</span>
+          </div>
+          <p className="mt-1 font-display text-[30px] leading-none tabular">
+            {fiat.price(qorUsd)}
+            {changePct !== null && (
+              <span className={`ml-2 text-sm font-medium ${changePct >= 0 ? 'text-success' : 'text-error'}`}>
+                {changePct >= 0 ? '+' : ''}
+                {changePct.toFixed(2)}%
+              </span>
+            )}
+          </p>
+          <div className="mt-4">
+            <PriceChart />
+          </div>
+        </section>
       </div>
 
       {/* Right column on desktop. */}
@@ -202,16 +221,19 @@ export function Home() {
             {protectedNow
               ? 'Every transaction needs your 12 words and your second key. The chain refuses the words alone.'
               : empty
-                ? 'Your second key registers itself on QoreChain the moment the first QOR arrives.'
+                ? 'Nothing to do: your second key registers itself the moment the first QOR arrives.'
                 : t('home.notProtected.body')}
           </p>
-          <button
-            type="button"
-            onClick={() => sheets.open(protectedNow ? 'self-test' : empty ? 'add-funds' : 'protect')}
-            className={`mt-4 h-10 rounded-full px-5 text-sm font-semibold ${protectedNow ? 'bg-background text-foreground' : 'bg-primary text-primary-foreground'}`}
-          >
-            {protectedNow ? 'Test your protection' : empty ? t('home.fund.cta') : t('home.protectNow')}
-          </button>
+          {/* With nothing in the wallet the one action is Add funds, in the card beside this one. */}
+          {(protectedNow || !empty) && (
+            <button
+              type="button"
+              onClick={() => sheets.open(protectedNow ? 'self-test' : 'protect')}
+              className={`mt-4 h-10 rounded-full px-5 text-sm font-semibold ${protectedNow ? 'bg-background text-foreground' : 'bg-primary text-primary-foreground'}`}
+            >
+              {protectedNow ? 'Test your protection' : t('home.protectNow')}
+            </button>
+          )}
         </section>
 
         {net.testnetOnlyFeatures && !empty && (
@@ -255,25 +277,6 @@ export function Home() {
             </button>
           </div>
         )}
-
-        <section className="hidden rounded-[28px] bg-surface p-6 lg:block">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">QOR price</h2>
-            <span className="text-xs text-muted-foreground">MEXC</span>
-          </div>
-          <p className="mt-1 font-display text-[30px] leading-none tabular">
-            {fiat.price(qorUsd)}
-            {changePct !== null && (
-              <span className={`ml-2 text-sm font-medium ${changePct >= 0 ? 'text-success' : 'text-error'}`}>
-                {changePct >= 0 ? '+' : ''}
-                {changePct.toFixed(2)}%
-              </span>
-            )}
-          </p>
-          <div className="mt-4">
-            <PriceChart />
-          </div>
-        </section>
 
         <section className="hidden rounded-[28px] bg-surface p-5 lg:block">
           <div className="flex items-center justify-between px-1">

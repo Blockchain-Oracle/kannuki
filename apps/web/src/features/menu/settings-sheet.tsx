@@ -36,10 +36,10 @@ function Toggle({
         {sub && <span className="block text-sm text-muted-foreground">{sub}</span>}
       </span>
       <span
-        className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${on ? 'border-transparent bg-link' : 'border-muted-foreground/40 bg-muted-foreground/30'}`}
+        className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${on ? 'border-transparent bg-foreground' : 'border-muted-foreground/40 bg-muted-foreground/30'}`}
       >
         <span
-          className={`absolute top-[3px] size-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[22px]' : 'translate-x-[3px]'}`}
+          className={`absolute top-[3px] size-5 rounded-full bg-background shadow transition-transform ${on ? 'translate-x-[22px]' : 'translate-x-[3px]'}`}
         />
       </span>
     </button>

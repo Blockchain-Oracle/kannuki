@@ -37,7 +37,8 @@ const ASKS = [
 
 export function AskStage() {
   const [i, setI] = useState(0)
-  const [typed, setTyped] = useState(0)
+  // Rest on a finished request: the first one is already typed and answered when the section comes into view.
+  const [typed, setTyped] = useState(ASKS[0]?.say.length ?? 0)
   const ask = ASKS[i] ?? ASKS[0]
   const done = typed >= ask.say.length
 
@@ -49,7 +50,7 @@ export function AskStage() {
     const t = setTimeout(() => {
       setI((n) => (n + 1) % ASKS.length)
       setTyped(0)
-    }, 3200)
+    }, 4200)
     return () => clearTimeout(t)
   }, [done])
 
@@ -59,7 +60,7 @@ export function AskStage() {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-12 -z-10 bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-70 blur-2xl"
       />
-      <div className="rounded-[36px] bg-background p-6 shadow-[0_30px_80px_rgb(14_16_22/0.16)]">
+      <div className="rounded-[36px] bg-background p-6 shadow-[0_30px_80px_rgb(14_16_22/0.16)] dark:ring-1 dark:ring-white/10">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
             <GateMark className="size-5" /> Ask Kannuki

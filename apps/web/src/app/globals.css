@@ -48,6 +48,7 @@
   --color-warning-muted: var(--warning-muted);
   --color-on-success: var(--on-success);
   --color-brand: var(--brand);
+  --color-overlay: var(--overlay);
   --color-frame: var(--frame);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -125,8 +126,8 @@
   --sidebar: #151518;
   --sidebar-foreground: #ffffff;
   --sidebar-muted: #9a9aa5;
-  --sidebar-active: #2a2a31;
-  --sidebar-active-foreground: #ffffff;
+  --sidebar-active: #ffffff;
+  --sidebar-active-foreground: #0b0c0e;
   --background: #111114;
   --foreground: #ffffff;
   --surface: #1a1a1f;

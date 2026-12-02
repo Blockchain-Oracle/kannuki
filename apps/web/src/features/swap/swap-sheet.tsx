@@ -47,6 +47,7 @@ import { useFiat, usePrefs } from '@/lib/prefs'
 import { qk, useBalances, usePrice } from '@/lib/queries'
 import { tokenIdentity } from '@/lib/tokens'
 import { useWithLock } from '@/lib/wallet/lock-label'
+import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 type Step = 'form' | 'pick-from' | 'pick-to' | 'slippage' | 'review' | 'approving' | 'result'
@@ -74,6 +75,7 @@ export function SwapSheet({
   onClose: () => void
 }) {
   const { net, account, withActive } = useWallet()
+  const sheets = useSheets()
   const withLock = useWithLock()
   const fiat = useFiat()
   const qc = useQueryClient()
@@ -551,7 +553,23 @@ export function SwapSheet({
         )}
 
         <div className="mt-auto space-y-3 pt-8">
-          {reason && <Notice tone="warning">{reason}</Notice>}
+          {reason && (
+            <Notice tone="warning">
+              {reason}
+              {(over || (noFee && base)) && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    onClick={() => sheets.open('add-funds')}
+                    className="font-semibold underline"
+                  >
+                    Add funds
+                  </button>
+                </>
+              )}
+            </Notice>
+          )}
           <PrimaryButton
             disabled={!canReview}
             busy={(quote.isFetching && !q) || building}

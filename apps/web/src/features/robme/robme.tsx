@@ -6,7 +6,19 @@
  * result).
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, ExternalLink, Eye, Lock, Send, ShieldX, Unlock } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Eye,
+  Fingerprint,
+  KeyRound,
+  Lock,
+  Send,
+  ShieldX,
+  Unlock,
+  X,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
@@ -72,6 +84,7 @@ export function RobMe() {
   const [showKey, setShowKey] = useState<string | null>(null)
   const [comment, setComment] = useState('')
   const [commented, setCommented] = useState(false)
+  const [allWall, setAllWall] = useState(false)
   const d = q.data
 
   async function attack(id: AttackId) {
@@ -140,9 +153,9 @@ export function RobMe() {
           </h1>
         </section>
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-2 lg:items-start">
-          <div className="space-y-5">
-            <section className="rounded-[32px] bg-background p-6 sm:p-8">
+        <div className="mt-10 flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
+          <div className="contents lg:block lg:space-y-5">
+            <section className="order-1 rounded-[32px] bg-background p-6 sm:p-8 lg:order-none">
               <div>
                 <p className="text-sm text-muted-foreground">In this wallet right now</p>
                 <p className="mt-1 font-display text-[60px] leading-none tabular">
@@ -154,7 +167,7 @@ export function RobMe() {
                     ? `last moved by its owner ${formatWhen(d.lastOutgoing)}`
                     : 'never moved since it was funded'}
                 </p>
-                <div className="mt-4 flex gap-6 border-t pt-4 text-sm">
+                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-4 text-sm">
                   <span>
                     <span className="font-display text-[24px] tabular">{d?.stats?.total ?? 0}</span>
                     <span className="ml-1.5 text-muted-foreground">attempts</span>
@@ -163,7 +176,7 @@ export function RobMe() {
                     <span className="font-display text-[24px] tabular">{d?.stats?.today ?? 0}</span>
                     <span className="ml-1.5 text-muted-foreground">today</span>
                   </span>
-                  <span className="ml-auto self-center text-success">all refused by QoreChain</span>
+                  <span className="w-full text-success sm:ml-auto sm:w-auto">all refused by QoreChain</span>
                 </div>
               </div>
 
@@ -231,21 +244,60 @@ export function RobMe() {
             </section>
 
             {d?.ready && (
-              <section className="rounded-[32px] bg-background p-6 sm:p-8">
-                <h2 className="text-[17px] font-semibold">How is this possible?</h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-                  QoreChain asks every transaction for two signatures: one from the 12 words, and a
-                  post-quantum one. Most wallets make the second key from the same 12 words. This wallet’s
-                  second key came from somewhere else, so the words give you only half of what the chain
-                  demands.
-                </p>
+              <section className="order-4 rounded-[32px] bg-background p-6 sm:p-8 lg:order-none">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-[17px] font-semibold">The wall</h2>
+                  <span className="text-sm text-muted-foreground">
+                    {d.stats?.total ?? 0} tried · 0 got through
+                  </span>
+                </div>
+                {d.feed && d.feed.attempts.length > 0 ? (
+                  <>
+                    <ul className="mt-3 divide-y rounded-3xl bg-surface">
+                      {d.feed.attempts.slice(0, allWall ? undefined : 3).map((a) => {
+                        const notes = d.feed?.comments.filter((c) => c.attemptId === a.id) ?? []
+                        return (
+                          <li key={a.id} className="px-4 py-3">
+                            <div className="flex items-center justify-between text-sm">
+                              <span className="font-semibold">
+                                {ATTACKS[a.action as AttackId]?.title ?? 'Own tool'}
+                              </span>
+                              <span className={a.code === 0 ? 'text-success' : 'text-error'}>
+                                {a.code === 0 ? 'accepted' : `refused · ${a.codespace} ${a.code}`}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{formatWhen(a.createdAt)}</p>
+                            {notes.map((n) => (
+                              <p key={n.id} className="mt-2 rounded-xl bg-background px-3 py-2 text-sm">
+                                “{n.body}”
+                              </p>
+                            ))}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                    {d.feed.attempts.length > 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setAllWall((v) => !v)}
+                        className="mt-3 inline-flex h-10 items-center rounded-full bg-surface px-4 text-sm font-semibold hover:bg-surface-2"
+                      >
+                        {allWall ? 'Show fewer' : `Show the latest ${d.feed.attempts.length}`}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-3 rounded-3xl bg-surface px-4 py-6 text-center text-sm text-muted-foreground">
+                    No attempts yet. Be the first.
+                  </p>
+                )}
               </section>
             )}
           </div>
 
           {d?.ready && (
-            <div className="space-y-5">
-              <section className="rounded-[32px] bg-background p-6 sm:p-8">
+            <div className="contents lg:block lg:space-y-5">
+              <section className="order-2 rounded-[32px] bg-background p-6 sm:p-8 lg:order-none">
                 <h2 className="text-[22px] font-semibold tracking-tight">Try it</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Signed here, in your browser, with only the 12 words. QoreChain decides.
@@ -281,9 +333,12 @@ export function RobMe() {
                             <Icon className="size-5" />
                           )}
                         </span>
-                        <span>
+                        <span className="min-w-0 flex-1">
                           <span className="block font-semibold">{ATTACKS[id].title}</span>
                           <span className="block text-sm text-muted-foreground">{ATTACKS[id].what}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+                          Try
                         </span>
                       </button>
                     )
@@ -340,37 +395,33 @@ export function RobMe() {
                 )}
               </section>
 
-              <section className="rounded-[32px] bg-background p-6 sm:p-8">
-                <h2 className="text-[17px] font-semibold">The wall</h2>
-                {d.feed && d.feed.attempts.length > 0 ? (
-                  <ul className="mt-3 divide-y rounded-3xl bg-surface">
-                    {d.feed.attempts.map((a) => {
-                      const notes = d.feed?.comments.filter((c) => c.attemptId === a.id) ?? []
-                      return (
-                        <li key={a.id} className="px-4 py-3">
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="font-semibold">
-                              {ATTACKS[a.action as AttackId]?.title ?? 'Own tool'}
-                            </span>
-                            <span className={a.code === 0 ? 'text-success' : 'text-error'}>
-                              {a.code === 0 ? 'accepted' : `refused · ${a.codespace} ${a.code}`}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground">{formatWhen(a.createdAt)}</p>
-                          {notes.map((n) => (
-                            <p key={n.id} className="mt-2 rounded-xl bg-background px-3 py-2 text-sm">
-                              “{n.body}”
-                            </p>
-                          ))}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                ) : (
-                  <p className="mt-3 rounded-3xl bg-surface px-4 py-6 text-center text-sm text-muted-foreground">
-                    No attempts yet. Be the first.
-                  </p>
-                )}
+              <section className="order-3 rounded-[32px] bg-background p-6 sm:p-8 lg:order-none">
+                <h2 className="text-[17px] font-semibold">Why it fails</h2>
+                <dl className="mt-3 space-y-2">
+                  <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+                    <KeyRound className="size-5 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-xs text-muted-foreground">Key one</dt>
+                      <dd className="text-sm font-semibold">The 12 words</dd>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-success-muted px-2.5 py-1 text-xs font-semibold text-success">
+                      <Check className="size-3.5" /> You have it
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+                    <Fingerprint className="size-5 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-xs text-muted-foreground">Key two</dt>
+                      <dd className="text-sm font-semibold">Behind its owner’s Face ID</dd>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-error-muted px-2.5 py-1 text-xs font-semibold text-error">
+                      <X className="size-3.5" /> You don’t
+                    </span>
+                  </div>
+                </dl>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  QoreChain checks both on every transaction.
+                </p>
               </section>
             </div>
           )}

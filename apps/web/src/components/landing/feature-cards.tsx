@@ -47,8 +47,8 @@ function Frame({
   Icon: LucideIcon
 }) {
   return (
-    <Link href={href as Route} className="group w-[300px] shrink-0 snap-start sm:w-[400px]">
-      <div className="flex h-[360px] flex-col justify-center rounded-[36px] bg-background p-6 transition-shadow group-hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)] sm:p-9">
+    <Link href={href as Route} title={line} className="group w-[300px] shrink-0 snap-start sm:w-[400px]">
+      <div className="flex h-[360px] flex-col justify-center rounded-[36px] bg-background p-6 transition-shadow dark:ring-1 dark:ring-white/10 group-hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)] sm:p-9">
         {children}
       </div>
       <p className="mt-5 flex items-center gap-3 px-2 text-[20px] font-medium tracking-tight">
@@ -57,7 +57,6 @@ function Frame({
         </span>
         {label}
       </p>
-      <p className="mt-1.5 px-2 text-[15px] text-muted-foreground">{line}</p>
     </Link>
   )
 }
@@ -249,7 +248,7 @@ export function FeatureCards() {
     <section className="py-16 sm:py-24">
       <div className="mx-auto flex w-full max-w-[1280px] items-end justify-between gap-4 px-5 sm:px-8">
         <h2 className="max-w-2xl text-[36px] leading-[1.05] font-medium tracking-[-0.04em] sm:text-[52px]">
-          See what you can do with Kannuki
+          A whole wallet behind the lock
         </h2>
         <div className="hidden shrink-0 gap-2 sm:flex">
           <button

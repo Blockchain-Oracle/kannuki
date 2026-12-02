@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
 
 /**
- * The first-run card: one centred card on the app's frame (the whole screen on a phone), a progress bar along its top
- * edge, a back arrow, and the step's own content with its main button at the bottom.
+ * The first-run card: one centred card on the app's frame (the whole screen on a phone), a back arrow and a progress
+ * bar across its top, and the step's own content with its main button at the bottom.
  */
 export function StartFrame({
   progress,
@@ -28,33 +28,33 @@ export function StartFrame({
         <Logo />
       </Link>
       <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-background sm:min-h-[680px] sm:max-w-[520px] sm:flex-none sm:rounded-[36px] sm:shadow-[0_30px_80px_rgb(14_16_22/0.14)]">
-        <div className="h-1.5 w-full bg-surface">
-          {pct !== null && (
-            <div
-              role="progressbar"
-              aria-label="Setup progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={pct}
-              className="h-full rounded-r-full bg-brand transition-[width] duration-500"
-              style={{ width: `${pct}%` }}
-            />
-          )}
-        </div>
-        <div className="flex h-16 shrink-0 items-center justify-between px-4 sm:px-6">
+        <div className="flex h-16 shrink-0 items-center gap-3 px-4 sm:px-6">
           {onBack ? (
             <button
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="grid size-11 place-items-center rounded-full transition-colors hover:bg-surface"
+              className="grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-surface"
             >
               <ArrowLeft className="size-5" />
             </button>
           ) : (
-            <span className="px-2 sm:hidden">
+            <span className="shrink-0 px-2 sm:hidden">
               <Logo />
             </span>
+          )}
+          {pct !== null && (
+            <div className="mx-2 h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2">
+              <div
+                role="progressbar"
+                aria-label="Setup progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+                className="h-full rounded-full bg-foreground transition-[width] duration-500"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
           )}
         </div>
         <div className="flex flex-1 flex-col px-6 pb-7 sm:px-9 sm:pb-9">{children}</div>

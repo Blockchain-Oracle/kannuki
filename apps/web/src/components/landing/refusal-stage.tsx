@@ -68,7 +68,7 @@ export function RefusalStage() {
   const words = q.data?.words?.split(' ') ?? []
 
   return (
-    <div className="w-full rounded-[36px] bg-background p-6 shadow-[0_30px_80px_rgb(14_16_22/0.18)]">
+    <div className="w-full rounded-[36px] bg-background p-6 shadow-[0_30px_80px_rgb(14_16_22/0.18)] dark:ring-1 dark:ring-white/10">
       <div className="flex items-center justify-between">
         <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
           <GateMark className="size-5" /> Public wallet

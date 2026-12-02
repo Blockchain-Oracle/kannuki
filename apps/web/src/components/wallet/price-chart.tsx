@@ -42,7 +42,7 @@ export function PriceChart({ onHover }: { onHover?: (p: { price: number; at: num
         {formatChange(change)}{' '}
         <span className="text-muted-foreground">{range === 'All' ? 'all time' : `past ${range}`}</span>
       </p>
-      <div className="relative mt-3 h-44">
+      <div className="relative mt-3 h-48 pt-5 pb-5">
         {q.isLoading || !geo ? (
           <div className="h-full animate-pulse rounded-2xl bg-surface" />
         ) : (
@@ -94,10 +94,10 @@ export function PriceChart({ onHover }: { onHover?: (p: { price: number; at: num
         )}
         {geo && (
           <>
-            <span className="absolute top-0 right-0 text-xs text-muted-foreground tabular">
+            <span className="absolute top-0 right-0 text-xs leading-none text-muted-foreground tabular">
               ${geo.max.toPrecision(4)}
             </span>
-            <span className="absolute bottom-0 left-0 text-xs text-muted-foreground tabular">
+            <span className="absolute bottom-0 left-0 text-xs leading-none text-muted-foreground tabular">
               ${geo.min.toPrecision(4)}
             </span>
           </>

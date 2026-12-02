@@ -12,7 +12,8 @@ import { useFiat } from '@/lib/prefs'
 import { usePrice } from '@/lib/queries'
 import { RefusalStage } from './refusal-stage'
 
-const CARD = 'rounded-[32px] bg-background p-6 text-foreground shadow-[0_24px_60px_rgb(14_16_22/0.14)]'
+const CARD =
+  'rounded-[32px] bg-background p-6 text-foreground shadow-[0_24px_60px_rgb(14_16_22/0.14)] dark:ring-1 dark:ring-white/10'
 
 function PriceCard() {
   const price = usePrice()

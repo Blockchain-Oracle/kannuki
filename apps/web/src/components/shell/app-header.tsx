@@ -1,12 +1,14 @@
 'use client'
 
-import { ChevronDown, Menu } from 'lucide-react'
+import { ChevronDown, ExternalLink, Menu, PanelRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { GateMark } from '@/components/brand/gate-mark'
 import { AddressChip } from '@/components/wallet/address-chip'
 import { NetworkChip } from '@/components/wallet/network-chip'
 import { ProtectedBadge } from '@/components/wallet/protected-badge'
 import type { NetworkId } from '@/lib/chain/network'
 import { useT } from '@/lib/i18n'
+import { type ExtensionSurface, extensionSurface, openFullTab, openSidePanel } from '@/lib/nav'
 
 /** The wallet header: which account, its address, whether it's protected, which network; search and the menu. */
 export function AppHeader({
@@ -34,6 +36,9 @@ export function AppHeader({
   menuBadge?: number
 }) {
   const t = useT()
+  // In the extension's popup and side panel: move this wallet to the side panel or a full tab.
+  const [surface, setSurface] = useState<ExtensionSurface | null>(null)
+  useEffect(() => setSurface(extensionSurface()), [])
   return (
     <header className="sticky top-0 z-20 border-b bg-background/95 px-4 pt-3 pb-3 backdrop-blur">
       <div className="flex items-center justify-between gap-3">
@@ -81,6 +86,30 @@ export function AppHeader({
       <div className="mt-1.5 flex items-center gap-1.5">
         <AddressChip qor1={qor1} evm={evm} />
         <ProtectedBadge protectedNow={protectedNow} />
+        {surface && surface !== 'tab' && (
+          <span className="ml-auto flex shrink-0 items-center">
+            {surface === 'popup' && (
+              <button
+                type="button"
+                onClick={() => openSidePanel()}
+                aria-label="Open in the side panel"
+                title="Keep Kannuki open beside the page"
+                className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground"
+              >
+                <PanelRight className="size-[18px]" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openFullTab()}
+              aria-label="Open in a full tab"
+              title="Open Kannuki in a full tab"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground"
+            >
+              <ExternalLink className="size-[18px]" />
+            </button>
+          </span>
+        )}
       </div>
     </header>
   )

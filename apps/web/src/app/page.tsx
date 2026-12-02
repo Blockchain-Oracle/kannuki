@@ -23,7 +23,9 @@ const LEAD = 'mt-5 text-[19px] leading-relaxed text-muted-foreground'
 const WRAP = 'mx-auto w-full max-w-[1280px] px-5 sm:px-8'
 const PILL =
   'inline-flex h-14 items-center gap-2 rounded-full px-7 text-[17px] font-semibold transition-transform active:scale-[0.98]'
-const CARD = 'relative overflow-hidden rounded-[36px] bg-background p-8 sm:p-10'
+const CARD =
+  'relative overflow-hidden rounded-[36px] bg-background p-8 sm:p-10 dark:ring-1 dark:ring-white/10'
+const H3 = 'text-[30px] leading-tight font-medium tracking-[-0.03em]'
 
 function Glow({ className }: { className: string }) {
   return (
@@ -82,9 +84,8 @@ export default function Landing() {
             <p className={EYEBROW}>Two keys</p>
             <h2 className={`mt-4 ${H2}`}>Phish the words. Get nothing.</h2>
             <p className={LEAD}>
-              QoreChain asks for two signatures on every transaction. Most wallets make both from your 12
-              words, so a leaked phrase takes everything. Kannuki makes the second key at random on your
-              device and seals it behind your Face ID or fingerprint.
+              QoreChain checks two signatures. Kannuki makes the second key on your device, never from your 12
+              words.
             </p>
             <Link
               href={'/docs/how-it-works' as Route}
@@ -97,62 +98,53 @@ export default function Landing() {
         </section>
 
         <section className={`${WRAP} grid gap-5 py-10 lg:grid-cols-3`}>
-          <div className={CARD}>
+          <div className={`${CARD} flex flex-col`}>
             <Glow className="-right-24 -bottom-32 size-[420px]" />
-            <div className="relative flex items-start justify-between gap-6">
-              <div>
-                <h3 className="text-[30px] leading-tight font-medium tracking-[-0.03em]">
-                  Take Kannuki with you
-                </h3>
+            <div className="relative flex flex-1 items-start justify-between gap-6">
+              <div className="flex h-full flex-col">
+                <h3 className={H3}>On your phone</h3>
                 <p className="mt-3 max-w-xs text-[17px] text-muted-foreground">
-                  It runs in Safari and Chrome on your phone. Add it to your Home Screen and it opens like an
-                  app.
+                  Safari or Chrome. Add it to your Home Screen.
                 </p>
                 <Link
                   href="/app"
-                  className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
+                  className={`${PILL} mt-auto h-12 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
                 >
-                  Open on this device
+                  Open it here
                 </Link>
               </div>
               <div className="hidden shrink-0 sm:block lg:hidden 2xl:block [&>div]:rounded-[28px]">
-                <Qr value="https://kannuki.xyz/app" size={132} label="Open Kannuki on your phone" />
-                <p className="mt-2 text-center text-xs text-muted-foreground">Scan with your phone</p>
+                <Qr value="https://kannuki.xyz/app" size={104} label="Open Kannuki on your phone" />
               </div>
             </div>
           </div>
-          <div className={CARD}>
+          <div className={`${CARD} flex flex-col`}>
             <Glow className="-right-24 -bottom-32 size-[420px]" />
-            <div className="relative">
-              <h3 className="text-[30px] leading-tight font-medium tracking-[-0.03em]">
-                Kannuki in your browser
-              </h3>
+            <div className="relative flex flex-1 flex-col">
+              <h3 className={H3}>In Chrome’s toolbar</h3>
               <p className="mt-3 max-w-sm text-[17px] text-muted-foreground">
-                The same wallet in Chrome’s toolbar and side panel. Install it in about a minute.
+                A popup, the side panel or a full tab.
               </p>
               <Link
                 href={'/docs/extension' as Route}
-                className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
+                className={`${PILL} mt-auto h-12 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
               >
                 <Puzzle className="size-4" /> Get the extension
               </Link>
             </div>
           </div>
-          <div className={CARD}>
+          <div className={`${CARD} flex flex-col`}>
             <Glow className="-right-24 -bottom-32 size-[420px]" />
-            <div className="relative">
-              <h3 className="text-[30px] leading-tight font-medium tracking-[-0.03em]">
-                Two devices, if you want
-              </h3>
+            <div className="relative flex flex-1 flex-col">
+              <h3 className={H3}>Across two devices</h3>
               <p className="mt-3 max-w-sm text-[17px] text-muted-foreground">
-                Move the second key to your phone. Your laptop prepares the payment; your phone shows it and
-                approves with Face ID.
+                Your laptop prepares. Your phone approves.
               </p>
               <Link
                 href={'/docs/features/phone-approval' as Route}
-                className={`${PILL} mt-8 h-12 bg-primary px-6 text-[15px] text-primary-foreground`}
+                className={`${PILL} mt-auto h-12 self-start bg-primary px-6 text-[15px] text-primary-foreground`}
               >
-                How phone approval works
+                How it works
               </Link>
             </div>
           </div>
@@ -168,8 +160,7 @@ export default function Landing() {
             <p className={EYEBROW}>Ask Kannuki</p>
             <h2 className={`mt-4 ${H2}`}>Say it. It fills the screen. You approve.</h2>
             <p className={LEAD}>
-              Type or speak in English, French, Turkish or Pidgin. Kannuki opens the right screen with
-              everything filled in. It never signs for you.
+              Type or speak, in English, French, Turkish or Pidgin. It never signs for you.
             </p>
             <Link
               href={'/docs/features/ask-kannuki' as Route}
@@ -185,7 +176,9 @@ export default function Landing() {
             href="/rob-me"
             className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
           >
-            <RefusedNumber className="text-[88px] leading-none font-semibold tracking-[-0.05em] tabular" />
+            <p className="flex h-[88px] items-end text-[88px] leading-none font-semibold tracking-[-0.05em]">
+              <RefusedNumber className="tabular [--number-flow-mask-height:0px] [line-height:1]" />
+            </p>
             <p className={`mt-1 ${EYEBROW}`}>Robberies refused</p>
             <p className="mt-10 text-[21px] font-medium tracking-tight">The words are public</p>
             <p className="mt-2 text-[17px] text-muted-foreground">
@@ -198,7 +191,9 @@ export default function Landing() {
             rel="noreferrer"
             className={`${CARD} transition-shadow hover:shadow-[0_18px_50px_rgb(14_16_22/0.10)]`}
           >
-            <p className="text-[88px] leading-none font-semibold tracking-[-0.05em]">2</p>
+            <p className="flex h-[88px] items-end text-[88px] leading-none font-semibold tracking-[-0.05em]">
+              2
+            </p>
             <p className={`mt-1 ${EYEBROW}`}>Signatures, every time</p>
             <p className="mt-10 text-[21px] font-medium tracking-tight">Checked by the chain</p>
             <p className="mt-2 text-[17px] text-muted-foreground">

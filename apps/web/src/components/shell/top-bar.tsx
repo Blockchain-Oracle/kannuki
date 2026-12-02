@@ -36,9 +36,7 @@ export function TopBar({
         className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full border bg-surface px-4 text-left text-muted-foreground transition-colors hover:bg-surface-2 xl:max-w-[460px]"
       >
         <Search className="size-4 shrink-0" />
-        <span className="flex-1 truncate text-sm">
-          {t('header.ask')}: “send 5 QOR to Mama”, “how much do I have?”
-        </span>
+        <span className="flex-1 truncate text-sm">{t('header.ask')}: “send 5 QOR to Mama”</span>
         <GateMark className="size-4 shrink-0" />
         <kbd className="shrink-0 rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px]">⌘K</kbd>
       </button>

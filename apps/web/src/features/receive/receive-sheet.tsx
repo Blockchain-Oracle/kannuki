@@ -180,6 +180,22 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   return (
     <>
       <SheetHeader title={t('receive.title')} onClose={onClose} />
+      {/* The account's own QR first: most people came for it. Tap it for the larger view and to ask for an amount. */}
+      <div className="flex justify-center px-5 pt-1 pb-5">
+        <button
+          type="button"
+          onClick={() => setOpen(forms[0] ?? null)}
+          aria-label="Show this QR code larger, or ask for an amount"
+          className="rounded-3xl transition-transform active:scale-[0.98]"
+        >
+          <Qr
+            value={account.qor1}
+            size={188}
+            label={`${account.name}, QoreChain address`}
+            logo="/tokens/qor.png"
+          />
+        </button>
+      </div>
       <ul className="px-3 pb-6">
         {forms.map((f) => {
           const isCopied = copied === f.address
