@@ -11,7 +11,7 @@ import { GAS, NETWORKS } from '@/lib/chain/network'
 import { restGetOrNull } from '@/lib/chain/rest'
 import { signAndSend } from '@/lib/chain/tx'
 import { ipHash, rateLimit } from '@/server/rate-limit'
-import { relayerAccount, relayQueued } from '@/server/treasury'
+import { relayerAccount, relayerReady, relayQueued } from '@/server/treasury'
 
 const TYPE_URL = '/qorechain.abstractaccount.v1.MsgExecuteCosmos'
 
@@ -108,6 +108,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!firstTime(v.signature))
     return Response.json({ status: 'refused', condition: 'allowance-replay' }, { status: 409 })
 
+  // The relayer's own second key goes on chain first (once): without it QoreChain refuses everything it carries.
+  if (!(await relayerReady()))
+    return Response.json({ status: 'refused', condition: 'relayer-unavailable' }, { status: 503 })
   const outcome = await relayQueued(() =>
     signAndSend(net, relayer, [{ typeUrl: TYPE_URL, value: v }], {
       gas: GAS.executeCosmos,

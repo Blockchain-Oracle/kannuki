@@ -1,5 +1,7 @@
 import 'server-only'
 import { type UnifiedAccount, unifiedAccountFromSeed } from '@qorechain/sdk'
+import { NETWORKS } from '@/lib/chain/network'
+import { ensureProtected } from '@/lib/chain/protect'
 import { serverEnv } from './env'
 
 /**
@@ -45,4 +47,22 @@ export function relayQueued<T>(fn: () => Promise<T>): Promise<T> {
   const run = relayTail.then(fn, fn)
   relayTail = run.catch(() => undefined)
   return run
+}
+
+let relayerRegistered = false
+/**
+ * The relayer's own second key has to be on QoreChain before it can carry anything, and registering it must be the
+ * account's first transaction. Checked (and done, once the account has funds) inside the relayer's queue; after that
+ * this is one flag read.
+ */
+export function relayerReady(): Promise<boolean> {
+  if (relayerRegistered) return Promise.resolve(true)
+  const r = relayerAccount()
+  if (!r) return Promise.resolve(false)
+  return relayQueued(async () => {
+    if (relayerRegistered) return true
+    const p = await ensureProtected(NETWORKS.testnet, r).catch(() => null)
+    relayerRegistered = p?.state === 'protected'
+    return relayerRegistered
+  })
 }
