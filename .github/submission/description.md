@@ -4,7 +4,7 @@ QoreChain asks every transaction for two signatures, a classical one and a post-
 
 Kannuki keeps the second key out of the words. It is made from 32 random bytes on your device, sealed behind your passkey (Face ID, Touch ID, Windows Hello or your phone), backed up by a separate code on paper, and registered on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (pqc 21, at CheckTx: no block, no fee).
 
-Try it at kannuki.xyz/rob-me: a protected wallet whose 12 words are printed on the page. Your browser signs real attacks with those words (send everything, change its lock, open an EVM window) and the chain refuses every one.
+Try it: make a wallet at kannuki.xyz/app with one Face ID, then Security → Test your protection signs three real attacks with only your 12 words (send everything, change the lock, open an EVM window) and the chain refuses every one. Or take the published 12 words of the funded wallet at kannuki.xyz/rob-me into any wallet you like.
 
 Around that sits a complete everyday wallet:
 - Send (contacts, @handles, scan, IBC), receive with a QR or a request link, readable reviews and receipts with the chain's proof.

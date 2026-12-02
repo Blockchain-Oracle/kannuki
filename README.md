@@ -27,7 +27,7 @@ Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qor
 |---|---|
 | **What it is** | A wallet for QoreChain that keeps the post-quantum key out of the seed phrase: a web app (phone and laptop), an Android app and a Chrome extension, all the same screens |
 | **Who it's for** | Anyone holding QOR who could be phished: the person who types their 12 words into a fake "sync" page |
-| **The claim to check** | A transaction signed with only the 12 words is refused by QoreChain: the words of a funded mainnet wallet are public at [/rob-me](https://kannuki.xyz/rob-me) ([`robme.tsx`](apps/web/src/features/robme/robme.tsx)), and **Security → Test your protection** signs the three attacks with your own words ([`attacks.ts`](apps/web/src/lib/robme/attacks.ts)) |
+| **The claim to check** | A transaction signed with only the 12 words is refused by QoreChain. Check it in ten seconds: make a wallet, then **Security → Test your protection** signs three attacks with your own 12 words and shows QoreChain refusing each ([`attacks.ts`](apps/web/src/lib/robme/attacks.ts), [`self-test-sheet.tsx`](apps/web/src/features/security/self-test-sheet.tsx)). Or bring your own tools: a funded wallet's 12 words are public on the testnet page [/rob-me?net=testnet](https://kannuki.xyz/rob-me?net=testnet), and on the mainnet dare at [/rob-me](https://kannuki.xyz/rob-me) for 72 hours once it starts ([`robme.tsx`](apps/web/src/features/robme/robme.tsx)) |
 | **Key two** | ML-DSA-87 from 32 random bytes, sealed by passkey PRF → HKDF → AES-GCM in IndexedDB ([`seal.ts`](apps/web/src/lib/keys/seal.ts), [`passkey.ts`](apps/web/src/lib/keys/passkey.ts)); registered first with proof of possession ([`protect.ts`](apps/web/src/lib/chain/protect.ts)) |
 | **Post-quantum on the EVM side** | `SavingsVault` checks every owner action with `pqcVerify` against `pqcKeyStatus` ([`QorePqc.sol`](contracts/src/QorePqc.sol), [`SavingsVault.sol`](contracts/src/SavingsVault.sol)); created through an EVM window scoped to the factory, one transaction ([`vault.ts`](apps/web/src/lib/chain/vault.ts)) |
 | **Two devices** | Key two can live on your phone: the laptop builds the transaction, the phone signs `hybridSignBytes(B0, authInfo)` after decoding what it does ([`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts), [`approve.tsx`](apps/web/src/features/approve/approve.tsx)). Pairing is a key exchange with a commitment and a six-digit number you pick on the laptop, so a photographed pairing code opens nothing ([`channel.ts`](apps/web/src/lib/pair/channel.ts)) |
@@ -101,7 +101,7 @@ Every screen of the live product on QoreChain testnet, photographed on 2 Dec 202
   </tr>
   <tr>
     <td width="33%" valign="top"><a href="https://kannuki.xyz/app/activity"><img src="apps/web/public/docs/shots/activity-light.webp" alt="Activity: every transaction with its type and explorer link." width="100%"></a><br/><sub><b>Activity.</b> Everything the account did, on the explorer.</sub></td>
-    <td width="33%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="Try to rob me: a mainnet wallet whose 12 words are public, the time left and the money in it." width="100%"></a><br/><sub><b>Try to rob me.</b> A mainnet wallet whose 12 words are public. Take it if you can.</sub></td>
+    <td width="33%" valign="top"><a href="https://kannuki.xyz/rob-me"><img src="apps/web/public/docs/shots/rob-me-light.webp" alt="Try to rob me: a funded wallet with its 12 words in plain text, what it holds, and Copy (the testnet wallet, shown here; the mainnet dare adds a 72-hour clock)." width="100%"></a><br/><sub><b>Try to rob me.</b> A funded wallet whose 12 words are public: the mainnet dare, and the testnet one open now. Take it if you can.</sub></td>
     <td width="33%" valign="top"><a href="https://kannuki.xyz/connect"><img src="apps/web/public/docs/shots/connect-site-light.webp" alt="The example app connected to Kannuki, with a verified sign-in." width="100%"></a><br/><sub><b>An app using it.</b> The example app, connected through the extension.</sub></td>
   </tr>
 </table>
@@ -203,9 +203,9 @@ Every screen of the live product on QoreChain testnet, photographed on 2 Dec 202
 
 Follow the proof yourself in two minutes: [Two minutes for judges](https://kannuki.xyz/docs/judges).
 
-1. [/rob-me](https://kannuki.xyz/rob-me): attack a wallet whose 12 words are public; every attempt is refused by the chain.
-2. [/app](https://kannuki.xyz/app): make a wallet with one Face ID; watch it become **Protected**.
-3. Security → **Test your protection**: the same attacks against your own account.
+1. [/app](https://kannuki.xyz/app): make a wallet with one Face ID; watch it become **Protected**.
+2. Security → **Test your protection**: three attacks signed with only your 12 words (send everything, change the lock, open the EVM side), each refused by QoreChain while you watch.
+3. [/rob-me](https://kannuki.xyz/rob-me): the dare. A funded wallet's 12 words in plain text, to take into any wallet you like (the testnet one is open now at [/rob-me?net=testnet](https://kannuki.xyz/rob-me?net=testnet)).
 4. Send something and open the receipt's transaction on the explorer.
 5. Optional: [load the extension](https://kannuki.xyz/docs/extension), then let [/connect](https://kannuki.xyz/connect) ask it to sign in; the page checks both signatures.
 
@@ -331,7 +331,7 @@ const hash = await walletClient.writeContract({ address: fUSD, abi: erc20Abi, fu
 |---|---|---|
 | Ask Kannuki (typed) | "pay Mama 2 fUSD", "swap 5 QOR to fUSD", "combien j'ai ?": the right screen opens filled in | [`command-sheet.tsx`](apps/web/src/features/command/command-sheet.tsx), [`resolve.ts`](apps/web/src/lib/command/resolve.ts) |
 | Talk to Kannuki | Live voice in four languages; client tools open the same screens; balances from the chain only | [`voice.tsx`](apps/web/src/features/voice/voice.tsx) |
-| Try to rob me | A public wallet with published words, an attack console, a refusal feed and comments | [`robme.tsx`](apps/web/src/features/robme/robme.tsx), [`server/robme.ts`](apps/web/src/server/robme.ts) |
+| Try to rob me | A funded wallet with its 12 words published: the mainnet dare (a clock, the money in dollars, and what got through, read from the chain) and the testnet wallet at `?net=testnet`. Nothing to press but Copy: bring any wallet | [`robme.tsx`](apps/web/src/features/robme/robme.tsx), [`server/robme.ts`](apps/web/src/server/robme.ts) |
 
 </details>
 
@@ -533,7 +533,7 @@ Then the same account was attacked with its 12 words alone (send 1 QOR): **refus
 | Deployer (starter funds) | `qor1j6k7nlt5fh3eq6l667ttdxmh0wylk7x6gt84nv` |
 | Allowance relayer | `qor1elnjwmv5fpyhes9nga4ymp7w45ucftuvcmkuc4` |
 
-Refused transactions never reach a block, so they have no explorer page; [/rob-me](https://kannuki.xyz/rob-me) shows each attempt with the chain's answer. Contracts: `cd contracts && forge test` → 40 passed. CI ([`ci.yml`](.github/workflows/ci.yml)) runs Biome, the TypeScript check and the Foundry tests.
+Refused transactions never reach a block, so they have no explorer page; **Security → Test your protection** shows each refusal with the chain's answer as it happens, and [/rob-me](https://kannuki.xyz/rob-me) reads from the chain whether anything has ever left the public wallet. Contracts: `cd contracts && forge test` → 40 passed. CI ([`ci.yml`](.github/workflows/ci.yml)) runs Biome, the TypeScript check and the Foundry tests.
 
 ## Code map
 
