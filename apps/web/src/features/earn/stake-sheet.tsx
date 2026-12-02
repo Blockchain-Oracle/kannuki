@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ExternalLink, ShieldX } from 'lucide-react'
 import { useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ProtectFirst, useProtectFirst } from '@/components/wallet/protect-first'
 import { ReviewDetails } from '@/components/wallet/review-details'
 import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
@@ -127,8 +128,9 @@ export function StakeSheet({
   const over = Boolean(base && base > available)
   const noFee = qor < fee + (mode === 'stake' ? (base ?? 0n) : 0n)
   const lockTooSmall = Boolean(lock && base && base < minLock)
+  const protectFirst = useProtectFirst()
   const canReview = Boolean(
-    base && base > 0n && !over && !noFee && !lockTooSmall && (mode !== 'move' || target),
+    base && base > 0n && !over && !noFee && !lockTooSmall && (mode !== 'move' || target) && !protectFirst,
   )
   const tier = apr.data?.tiers.find((x) => x.months === lock)
 
@@ -498,6 +500,7 @@ export function StakeSheet({
           {lockTooSmall && (
             <Notice tone="warning">A lock needs at least {formatAmount(minLock, 6)} QOR.</Notice>
           )}
+          {protectFirst && <ProtectFirst state={protectFirst} />}
           <PrimaryButton disabled={!canReview} onClick={() => setStep('review')}>
             {base ? 'Review' : 'Enter an amount'}
           </PrimaryButton>

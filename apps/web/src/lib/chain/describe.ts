@@ -2,7 +2,7 @@
  * Plain sentences for a transaction body, decoded from its bytes (the phone shows these before it signs, so it never
  * takes the laptop's word for what a transaction does). Unknown messages show their type, never nothing.
  */
-import { TxBody } from 'cosmjs-types/cosmos/tx/v1beta1/tx'
+import { AuthInfo, TxBody } from 'cosmjs-types/cosmos/tx/v1beta1/tx'
 import { decodeAbiParameters, hexToString } from 'viem'
 import { evmToQor1 } from '../recipients'
 import { shortAddress } from './account'
@@ -19,6 +19,22 @@ function amount(c: Coin | undefined): string {
   if (fest)
     return `${(Number(c.amount) / 10 ** fest.decimals).toLocaleString('en-US', { maximumFractionDigits: 8 })} ${fest.symbol}`
   return `${c.amount} ${c.denom.length > 16 ? `${c.denom.slice(0, 14)}…` : c.denom}`
+}
+
+/**
+ * The fee a transaction pays, read from its own bytes (the phone signs these too, so it shows them). A fee paid by
+ * someone else's account, or by a grant, is said so: the phone never signs a fee it didn't show.
+ */
+export function describeFee(authInfo: Uint8Array): string {
+  const fee = AuthInfo.decode(authInfo).fee
+  if (!fee) return 'No fee set'
+  const coins = fee.amount.length ? fee.amount.map((c) => amount(c)).join(' + ') : 'nothing'
+  const other = fee.granter
+    ? `, paid from ${shortAddress(fee.granter)}`
+    : fee.payer
+      ? `, paid by ${shortAddress(fee.payer)}`
+      : ''
+  return `Network fee ${coins}${other}`
 }
 
 /** The same sentences for messages not yet signed (the review's details), from their encoded bytes. */

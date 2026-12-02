@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock, ExternalLink, PiggyBank, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ProtectFirst, useProtectFirst } from '@/components/wallet/protect-first'
 import { TestnetOnly } from '@/components/wallet/testnet-only'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
@@ -55,6 +56,7 @@ const KEEP_FOR_FEES = 200_000n
 export function VaultSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
   const { net, account, withActive } = useWallet()
+  const protectFirst = useProtectFirst()
   const qc = useQueryClient()
   const balances = useBalances(net, account?.qor1, account?.evm)
   const vaultAddr = useQuery({
@@ -164,11 +166,12 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
             90 seconds), then creates your vault with the deposit.
           </p>
           <div className="mt-auto space-y-3 pt-8">
+            {protectFirst && <ProtectFirst state={protectFirst} />}
             {note && <Notice tone={note.tone}>{note.text}</Notice>}
             {phase && <p className="text-center text-sm text-muted-foreground">{phase}</p>}
             <PrimaryButton
               busy={busy}
-              disabled={!base || !limitBase || base + 600_000n > qor}
+              disabled={!base || !limitBase || base + 600_000n > qor || Boolean(protectFirst)}
               onClick={() =>
                 run(async (acct) => {
                   const r = await startSaving(net, acct, base ?? 0n, limitBase ?? 0n, setPhase)

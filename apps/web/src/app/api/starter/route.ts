@@ -47,7 +47,8 @@ export async function POST(request: Request): Promise<Response> {
   const treasury = starterAccount()
   if (!treasury || !hasDatabase()) return Response.json({ error: 'starter-unavailable' }, { status: 503 })
   const ip = ipHash(request)
-  const limit = rateLimit(`starter:${ip}`, 3, 24 * 60 * 60 * 1000)
+  // Eight a day per visitor: a room of judges can share one address, and each new wallet is 1 test QOR.
+  const limit = rateLimit(`starter:${ip}`, 8, 24 * 60 * 60 * 1000)
   if (!limit.ok)
     return Response.json(
       { error: 'rate-limited', retryAfterSeconds: limit.retryAfterSeconds },

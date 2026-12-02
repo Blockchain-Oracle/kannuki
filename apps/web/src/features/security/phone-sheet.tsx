@@ -34,7 +34,6 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
   const [pairing, setPairing] = useState<Pairing | null>(null)
   const [words, setWords] = useState<string[]>([])
   const [seen, setSeen] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const channel = useRef<PairChannel | null>(null)
   const resolver = useRef<((m: string) => void) | null>(null)
@@ -201,17 +200,11 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
                 logo="/tokens/qor.png"
               />
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(pairingLink(siteOrigin(), pairing))
-                  .then(() => setCopied(true))
-              }
-              className="mt-3 text-sm font-semibold text-link"
-            >
-              {copied ? 'Link copied: open it on your phone' : 'Copy the link instead'}
-            </button>
+            {/* Scanning only: the code carries the key that protects your second key on its way to the phone, so it
+                is never put on the clipboard or sent as a link. */}
+            <p className="mt-3 text-sm text-muted-foreground">
+              Scan it with your own phone’s camera. Don’t photograph or share this code.
+            </p>
             <p className="mt-4 text-sm text-muted-foreground">Your phone will show:</p>
             <p className="mt-1 rounded-2xl bg-surface px-4 py-3 text-center text-[19px] font-semibold tracking-wide">
               {words.join(' · ')}

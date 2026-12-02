@@ -140,6 +140,7 @@ export function Home() {
                 changeUsd={changeUsd}
                 changePct={changePct}
                 loading={balances.isLoading || price.isLoading}
+                inQor={qor && qor.total > 0n ? `${formatAmount(qor.total, 6)} QOR` : null}
               />
             </div>
           )}

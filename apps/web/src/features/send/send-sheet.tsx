@@ -11,6 +11,7 @@ import { ArrowUpDown, Check, ExternalLink, ShieldCheck, ShieldX, UserPlus } from
 import { useEffect, useMemo, useState } from 'react'
 import { FundArt } from '@/components/brand/fund-art'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ProtectFirst, useProtectFirst } from '@/components/wallet/protect-first'
 import { ReviewDetails } from '@/components/wallet/review-details'
 import { TokenIcon } from '@/components/wallet/token-icon'
 import { Notice, PrimaryButton } from '@/features/start/ui'
@@ -168,8 +169,9 @@ export function SendSheet({
   const overBalance = base !== null && base > total
   const noFee = qorBalance < feeUqor + (denom === 'uqor' ? (base ?? 0n) : 0n)
   const ibcBlocked = isIbc && (denom?.startsWith('erc20:') || !net.testnetOnlyFeatures)
+  const protectFirst = useProtectFirst()
   const canReview = Boolean(
-    recipient && base && base > 0n && !overBalance && !noFee && !ibcBlocked && !wrongNetwork,
+    recipient && base && base > 0n && !overBalance && !noFee && !ibcBlocked && !wrongNetwork && !protectFirst,
   )
   /** A plain QOR payment inside today's allowance: it can go through Kannuki's relayer without Face ID. */
   const allowanceLeft =
@@ -467,7 +469,8 @@ export function SendSheet({
             </p>
           )}
 
-          <div className="mt-auto pt-8">
+          <div className="mt-auto space-y-3 pt-8">
+            {protectFirst && <ProtectFirst state={protectFirst} />}
             <PrimaryButton
               disabled={!canReview}
               onClick={() => {

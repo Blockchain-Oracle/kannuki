@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { shortAddress } from '@/lib/chain/account'
-import { describeBody, describeVaultMessage } from '@/lib/chain/describe'
+import { describeBody, describeFee, describeVaultMessage } from '@/lib/chain/describe'
 import { pqcMessage } from '@/lib/chain/split-sign'
 import { assertLock, createLock, PasskeyError } from '@/lib/keys/passkey'
 import { kekFromPrf, newBrowserKek, newSalt, type SealedSecrets, seal, unseal } from '@/lib/keys/seal'
@@ -45,6 +45,15 @@ const store = () => createStore('kannuki-phone', 'kv')
 const KEY = 'phone:v1'
 /** The phone's sealed record holds only key two's backup code; this stands in for the 12 words it never has. */
 const NO_WORDS = 'phone-holds-key-two-only'
+
+/** The fee line for a signing request, or a plain statement that it couldn't be read. */
+function feeLine(authInfo: string): string {
+  try {
+    return describeFee(Uint8Array.from(atob(authInfo), (c) => c.charCodeAt(0)))
+  } catch {
+    return 'The fee couldn’t be read'
+  }
+}
 
 export function Approve() {
   const [record, setRecord] = useState<PhoneRecord | null | undefined>(undefined)
@@ -348,6 +357,9 @@ export function Approve() {
                       </li>
                     ))}
                   </ul>
+                  {r.t === 'sign' && readable && (
+                    <p className="mt-2 text-sm text-muted-foreground">{feeLine(r.authInfo)}</p>
+                  )}
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <button
                       type="button"

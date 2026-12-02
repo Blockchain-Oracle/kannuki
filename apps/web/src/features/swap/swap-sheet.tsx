@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
+import { ProtectFirst, useProtectFirst } from '@/components/wallet/protect-first'
 import { ReviewDetails } from '@/components/wallet/review-details'
 import { TestnetOnly } from '@/components/wallet/testnet-only'
 import { TokenIcon } from '@/components/wallet/token-icon'
@@ -156,7 +157,8 @@ export function SwapSheet({
   const over = Boolean(base && base > bal.total)
   const noFee = qorMain < fee + (from === QOR.denom ? (base ?? 0n) : 0n)
   const tooMuchImpact = Boolean(q && q.impactBps > MAX_IMPACT_BPS)
-  const canReview = Boolean(q && !stale && !over && !noFee && !tooMuchImpact && base)
+  const protectFirst = useProtectFirst()
+  const canReview = Boolean(q && !stale && !over && !noFee && !tooMuchImpact && base && !protectFirst)
   const minOut = q ? withSlippage(q.amountOut, slippage) : 0n
   const qorUsd = price.data?.qor?.usd ?? null
 
@@ -570,6 +572,7 @@ export function SwapSheet({
               )}
             </Notice>
           )}
+          {protectFirst && <ProtectFirst state={protectFirst} />}
           <PrimaryButton
             disabled={!canReview}
             busy={(quote.isFetching && !q) || building}
