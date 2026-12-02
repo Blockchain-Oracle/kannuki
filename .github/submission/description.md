@@ -11,7 +11,7 @@ Around that sits a complete everyday wallet:
 - Swap on QoreChain's AMM (best route, two hops in one transaction, slippage, impact guard) and scan to pay, including paying a request in a token you don't hold with QOR.
 - Earn: staking with validators, staking-tier locks (+1.5/3/5%), and a savings vault whose every withdrawal is checked on chain by pqcVerify.
 - Security: test your protection with your own words, change lock (new second key for every account, resumable), reveal words, a daily allowance (small payments without Face ID, limits enforced by the chain), and phone approval (the second key lives on your phone; the laptop prepares, the phone approves).
-- Ask Kannuki: type or say "pay Mama 2 fUSD" in English, French, Turkish or Pidgin and the right screen opens filled in (Claude + an ElevenLabs voice agent). It never approves anything.
+- Ask Kannuki: type or say "pay Mama 2 fUSD" in English, French, Turkish or Pidgin and the right screen opens filled in (OpenAI's GPT-6 Luna for typing, an ElevenLabs voice agent for talking). It never approves anything.
 
 It runs in the browser on a phone or a laptop, as an Android app (kannuki.xyz/docs/android), and as a Chrome extension (toolbar popup, side panel, full tab) built from the same screens: kannuki.xyz/docs/extension. Apps connect to the extension like any wallet: it shows up as installed in an app's own Connect list (EIP-6963), and an app can ask it to connect, sign in with both keys, pay, send, swap and stake in one approved transaction, and call contracts from ordinary EVM code. Contract calls go out on QoreChain's native lane signed by both keys, so no EVM window is ever opened. Each request opens the extension's own window naming the site. Live example: kannuki.xyz/connect.
 

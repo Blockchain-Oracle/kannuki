@@ -32,7 +32,7 @@ Be clear about the edges, because your money sits behind them.
 
 Nothing with your money. Keys never leave your browser. The server sends starter test QOR, relays allowance payments that
 your own browser key already signed (the chain enforces the limits), passes encrypted messages between your laptop and
-your phone (it can't read them: they are sealed with a key the two devices agree between themselves, [not the one in the pairing code](/docs/features/phone-approval#why-the-number-and-what-the-code-alone-cant-do)), and asks Claude to understand a typed request.
+your phone (it can't read them: they are sealed with a key the two devices agree between themselves, [not the one in the pairing code](/docs/features/phone-approval#why-the-number-and-what-the-code-alone-cant-do)), and asks a language model (OpenAI's GPT-6 Luna) to understand a typed request: only the sentence you typed, your contacts' names and the token symbols you hold are sent, and nothing is stored on their side.
 
 ## Approvals you can read
 

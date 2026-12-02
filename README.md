@@ -32,7 +32,7 @@ Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qor
 | **Post-quantum on the EVM side** | `SavingsVault` checks every owner action with `pqcVerify` against `pqcKeyStatus` ([`QorePqc.sol`](contracts/src/QorePqc.sol), [`SavingsVault.sol`](contracts/src/SavingsVault.sol)); created through an EVM window scoped to the factory, one transaction ([`vault.ts`](apps/web/src/lib/chain/vault.ts)) |
 | **Two devices** | Key two can live on your phone: the laptop builds the transaction, the phone signs `hybridSignBytes(B0, authInfo)` after decoding what it does ([`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts), [`approve.tsx`](apps/web/src/features/approve/approve.tsx)). Pairing is a key exchange with a commitment and a six-digit number you pick on the laptop, so a photographed pairing code opens nothing ([`channel.ts`](apps/web/src/lib/pair/channel.ts)) |
 | **Browser extension** | The same wallet in a toolbar popup, Chrome's side panel and a full tab (MV3). Apps find it in their own Connect list (EIP-6963) and can ask it to connect, sign in with both keys, pay, send, swap and stake in one approved transaction, and call contracts from EVM code, with no EVM window ([live example](https://kannuki.xyz/connect)); its ID is pinned and its passkeys live under kannuki.xyz ([`apps/extension`](apps/extension), [`nav.ts`](apps/web/src/lib/nav.ts)); [install it](https://kannuki.xyz/docs/extension) |
-| **AI** | Ask Kannuki: Claude Haiku 5.5 turns a typed request into one intent ([`api/command`](apps/web/src/app/api/command/route.ts)); an ElevenLabs voice agent fills the same screens with client tools ([`voice.ts`](apps/web/src/server/voice.ts)); neither can approve |
+| **AI** | Ask Kannuki: OpenAI's GPT-6 Luna turns a typed request into one intent with a strict structured answer ([`command.ts`](apps/web/src/server/command.ts), [`api/command`](apps/web/src/app/api/command/route.ts)); an ElevenLabs voice agent fills the same screens with client tools ([`voice.ts`](apps/web/src/server/voice.ts)); neither can approve |
 | **Proof** | 40 Foundry tests, two-stage QCAI audit (stage 1 and stage 2 on the fixed contract, both 85/100, every finding answered with a named test: [`docs/AUDIT.md`](docs/AUDIT.md)), testnet transactions [below](#proof) |
 | **Try it** | [kannuki.xyz/app](https://kannuki.xyz/app) (testnet; starter QOR is sent automatically while Kannuki's starter account has some, and **Add funds** links QoreChain's faucet when it doesn't) |
 
@@ -406,7 +406,7 @@ Passkey PRF output → HKDF → AES-GCM, with the lock's metadata as associated 
 | Originality (15%) | Separates the post-quantum key from the seed so the chain itself defeats seed phishing, and lets anyone test it against a public wallet | [/rob-me](https://kannuki.xyz/rob-me) |
 | Clarity, UX and documentation (15%) | A full everyday wallet on the web and as a Chrome extension, readable reviews, docs with `llms.txt` | [Docs](https://kannuki.xyz/docs) |
 
-**Best AI-Native Build:** Ask Kannuki (Claude Haiku 5.5 structured output) and a live ElevenLabs voice agent whose client tools fill the wallet's screens; AI was also used to build it. Both disclosed in [`AI_USAGE.md`](AI_USAGE.md).
+**Best AI-Native Build:** Ask Kannuki (OpenAI GPT-6 Luna, strict structured output) and a live ElevenLabs voice agent whose client tools fill the wallet's screens; AI was also used to build it. Both disclosed in [`AI_USAGE.md`](AI_USAGE.md).
 
 ## Proof
 
@@ -579,7 +579,7 @@ Making a wallet needs a passkey-capable browser (or "Lock to this browser"); fun
 | `RELAYER_PRIVATE_KEY`, `RELAYER_RECOVERY_CODE` | Allowance payments without Face ID |
 | `ROBME_MNEMONIC`, `ROBME_QOR1`, `ROBME_EVM` | The public rob-me wallet |
 | `DATABASE_URL`, `IP_HASH_SALT` | Rob-me attempts and comments (hashed IPs) |
-| `ANTHROPIC_API_KEY` | Typed Ask Kannuki |
+| `OPENAI_API_KEY` | Typed Ask Kannuki |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` | Talk to Kannuki (agent: `apps/web/scripts/voice-agent.ts create`) |
 
 ## Honest limits

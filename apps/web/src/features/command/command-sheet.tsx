@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Ask Kannuki: type what you want ("pay Mama 12 fUSD", "combien j'ai ?") and Claude turns it into one intent; the
+ * Ask Kannuki: type what you want ("pay Mama 12 fUSD", "combien j'ai ?") and the reader (server/command.ts) turns it into one intent; the
  * matching sheet opens filled in for you to review and approve with Face ID. The mic starts a live voice call (the
  * same actions, spoken); where voice isn't available it falls back to the browser's dictation. Numbers shown come
  * from the chain, never from the model.
