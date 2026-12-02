@@ -158,10 +158,14 @@ export function ConnectDemo() {
   const mine = useRef<Announced | null>(null)
   const [ours, setOurs] = useState<Announced | null>(null)
 
+  const shown = useRef<string | null>(null)
   const refresh = useCallback(async () => {
     const acct = (await kannuki()
       ?.request({ method: 'kannuki_accounts' })
       .catch(() => null)) as ConnectedAccount | null
+    // Another account, or none: what the last one was told no longer applies.
+    if ((acct?.qor1 ?? null) !== shown.current) setResults({})
+    shown.current = acct?.qor1 ?? null
     setAccount(acct ?? null)
   }, [])
 
@@ -636,7 +640,7 @@ export function ConnectDemo() {
         <div
           role="tablist"
           aria-label="What an app can ask for"
-          className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mx-1 flex gap-1 overflow-x-auto px-1 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-36px),transparent)] [scrollbar-width:none] sm:pr-1 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden"
         >
           {ACTIONS.map((a) => (
             <button

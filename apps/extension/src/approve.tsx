@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeftRight,
   Check,
+  CircleSlash,
   ExternalLink,
   FileCode2,
   Globe,
@@ -10,6 +11,8 @@ import {
   PenLine,
   Send,
   ShieldCheck,
+  ShieldX,
+  Users,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Hex, hexToBytes } from 'viem'
@@ -212,16 +215,15 @@ export function ApproveRequest() {
   // The wallet moved to another account after the site asked: nothing is signed with an account the site never saw.
   if (!connecting && connectedTo && connectedTo.qor1 !== account.qor1) {
     return (
-      <Shell site={req}>
-        <h1 className="font-display text-[26px] leading-tight">Another account is open</h1>
-        <p className="mt-2 text-muted-foreground">
-          This site is connected to {connectedTo.name}, and Kannuki has {account.name} open. Open{' '}
-          {connectedTo.name} and ask again, or connect {account.name} from the site.
-        </p>
-        <div className="mt-auto pt-8">
-          <SecondaryButton onClick={() => reply({ error: ERR.unauthorized })}>Close</SecondaryButton>
-        </div>
-      </Shell>
+      <Stopped
+        site={req}
+        Icon={Users}
+        title="Another account is open"
+        onClose={() => reply({ error: ERR.unauthorized })}
+      >
+        This site is connected to {connectedTo.name}, and Kannuki has {account.name} open. Open{' '}
+        {connectedTo.name} and ask again, or connect {account.name} from the site.
+      </Stopped>
     )
   }
 
@@ -307,15 +309,14 @@ export function ApproveRequest() {
   const evmTx = req.method === 'eth_sendTransaction' ? readEvmTransaction(req.params) : null
   if (evmTx?.kind === 'no') {
     return (
-      <Shell site={req}>
-        <h1 className="font-display text-[26px] leading-tight">Kannuki won’t send this</h1>
-        <p className="mt-3 text-[15px] text-muted-foreground">{evmTx.reason}</p>
-        <div className="mt-auto pt-8">
-          <SecondaryButton onClick={() => reply({ error: { code: 4200, message: evmTx.reason } })}>
-            Close
-          </SecondaryButton>
-        </div>
-      </Shell>
+      <Stopped
+        site={req}
+        refused
+        title="Kannuki won’t send this"
+        onClose={() => reply({ error: { code: 4200, message: evmTx.reason } })}
+      >
+        {evmTx.reason}
+      </Stopped>
     )
   }
   if (evmTx?.kind === 'call') {
@@ -564,13 +565,9 @@ export function ApproveRequest() {
   }
 
   return (
-    <Shell site={req}>
-      <h1 className="font-display text-[26px] leading-tight">Kannuki can’t do this</h1>
-      <p className="mt-2 text-muted-foreground">The site asked for something this version doesn’t support.</p>
-      <div className="mt-auto pt-8">
-        <SecondaryButton onClick={() => reply({ error: ERR.unsupported })}>Close</SecondaryButton>
-      </div>
-    </Shell>
+    <Stopped site={req} title="Kannuki can’t do this" onClose={() => reply({ error: ERR.unsupported })}>
+      The site asked for something this version doesn’t support.
+    </Stopped>
   )
 }
 
@@ -636,13 +633,9 @@ function TransactionRequestView({
         : blocked
   if (!read.ok) {
     return (
-      <Shell site={site}>
-        <h1 className="font-display text-[26px] leading-tight">Kannuki won’t sign this</h1>
-        <p className="mt-3 text-[15px] text-muted-foreground">{read.reason}</p>
-        <div className="sticky bottom-0 -mb-5 mt-auto bg-background pt-8 pb-5">
-          <SecondaryButton onClick={() => onRefuse(read.reason)}>Close</SecondaryButton>
-        </div>
-      </Shell>
+      <Stopped site={site} refused title="Kannuki won’t sign this" onClose={() => onRefuse(read.reason)}>
+        {read.reason}
+      </Stopped>
     )
   }
   return (
@@ -917,6 +910,49 @@ function Shell({ site, children }: { site?: PendingRequest; children: React.Reac
       )}
       <div className="mt-6 flex flex-1 flex-col">{children}</div>
     </div>
+  )
+}
+
+/**
+ * A request Kannuki stops before anyone is asked to approve: what it is, why, and where the list of what a site can
+ * ask for lives. One shape for all of them, so a refusal reads as a decision and not as a broken window.
+ */
+function Stopped({
+  site,
+  title,
+  children,
+  onClose,
+  refused = false,
+  Icon = refused ? ShieldX : CircleSlash,
+}: {
+  site: PendingRequest
+  title: string
+  children: React.ReactNode
+  onClose: () => void
+  refused?: boolean
+  Icon?: typeof Check
+}) {
+  return (
+    <Shell site={site}>
+      <div className="flex flex-1 flex-col items-center justify-center pb-6 text-center">
+        <span
+          className={`grid size-16 place-items-center rounded-full ${refused ? 'bg-error-muted text-error' : 'bg-surface text-foreground'}`}
+        >
+          <Icon className="size-7" />
+        </span>
+        <h1 className="mt-5 font-display text-[26px] leading-tight">{title}</h1>
+        <p className="mt-3 max-w-[20rem] text-[15px] text-pretty text-muted-foreground">{children}</p>
+        <a
+          href="https://kannuki.xyz/docs/developers/connect#qorechain-transactions"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-link"
+        >
+          What a site can ask for <ExternalLink className="size-3.5" />
+        </a>
+      </div>
+      <SecondaryButton onClick={onClose}>Close</SecondaryButton>
+    </Shell>
   )
 }
 

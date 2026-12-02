@@ -169,6 +169,12 @@
   html {
     -webkit-tap-highlight-color: transparent;
   }
+  /* No single word left alone on a paragraph's last line. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "ss01", "cv11";

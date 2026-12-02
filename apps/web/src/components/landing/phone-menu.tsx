@@ -68,8 +68,8 @@ export function PhoneMenu() {
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
             className="flex h-12 w-full items-center gap-3 rounded-2xl px-4 text-left text-[17px] font-medium hover:bg-surface"
           >
-            <Sun className="size-[18px] dark:hidden" />
-            <Moon className="hidden size-[18px] dark:block" />
+            <Moon className="size-[18px] dark:hidden" />
+            <Sun className="hidden size-[18px] dark:block" />
             <span className="dark:hidden">Dark</span>
             <span className="hidden dark:inline">Light</span>
           </button>
