@@ -6,7 +6,7 @@
  */
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock'
 import { Check, Copy } from 'lucide-react'
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 
 /** TypeScript's own mark (Simple Icons, CC0). */
 const TypeScriptMark = () => (
@@ -15,7 +15,11 @@ const TypeScriptMark = () => (
   </svg>
 )
 
-function CopyCode({ code, className }: { code: string; className?: string }) {
+/** The snippet's own text, for its Copy button. */
+const CodeText = createContext('')
+
+function CopyCode({ className }: { className?: string }) {
+  const code = useContext(CodeText)
   const [copied, setCopied] = useState(false)
   return (
     <div className={className}>
@@ -39,17 +43,19 @@ function CopyCode({ code, className }: { code: string; className?: string }) {
 export function Code({ code, title, lang = 'ts' }: { code: string; title: string; lang?: string }) {
   return (
     <div className="[&_figure]:my-0 [&_figure]:rounded-3xl [&_pre]:text-[13px] [&_pre]:leading-relaxed">
-      <DynamicCodeBlock
-        lang={lang}
-        code={code}
-        codeblock={{
-          title,
-          icon: <TypeScriptMark />,
-          'data-line-numbers': true,
-          allowCopy: false,
-          Actions: ({ className }) => <CopyCode code={code} className={className} />,
-        }}
-      />
+      <CodeText.Provider value={code}>
+        <DynamicCodeBlock
+          lang={lang}
+          code={code}
+          codeblock={{
+            title,
+            icon: <TypeScriptMark />,
+            'data-line-numbers': true,
+            allowCopy: false,
+            Actions: CopyCode,
+          }}
+        />
+      </CodeText.Provider>
     </div>
   )
 }
