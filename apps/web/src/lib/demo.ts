@@ -15,10 +15,10 @@ export const DEMO_VIDEOS: DemoVideo[] = [
     id: 'demo',
     tab: 'The demo',
     blurb:
-      'Robbing our own wallet with its 12 words, refused by QoreChain, then the wallet around it: a real send, the Chrome extension and Ask Kannuki.',
-    youtube: null,
+      'Robbing our own wallet with its 12 words, refused by QoreChain three times, then how the lock works, a real send on QoreChain\'s explorer, the Chrome extension and the rest of the wallet.',
+    youtube: 'j79M19SUClM',
     next: { label: 'Check it in two minutes', href: '/docs/judges' },
-    posts: [],
+    posts: [{ site: 'youtube', label: 'YouTube', href: 'https://youtu.be/j79M19SUClM' }],
   },
   {
     id: 'dare',

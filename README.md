@@ -12,7 +12,7 @@
 <p align="center"><i>Your 12 words can leak. Your coins stay.</i><br/><b>The QoreChain wallet a stolen seed phrase can't empty.</b></p>
 
 <p align="center">
-  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://youtu.be/44dYXojn4Yk">Watch the $100 dare</a> · <a href="https://kannuki.xyz/docs/extension">Chrome extension</a> · <a href="https://kannuki.xyz/docs/android">Android app</a> · <a href="https://github.com/Blockchain-Oracle/kannuki/releases">Releases</a> · <a href="https://kannuki.xyz/connect">See an app use it</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
+  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://youtu.be/j79M19SUClM">Watch the demo</a> · <a href="https://youtu.be/44dYXojn4Yk">Watch the $100 dare</a> · <a href="https://kannuki.xyz/docs/extension">Chrome extension</a> · <a href="https://kannuki.xyz/docs/android">Android app</a> · <a href="https://github.com/Blockchain-Oracle/kannuki/releases">Releases</a> · <a href="https://kannuki.xyz/connect">See an app use it</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
 </p>
 
 **A QoreChain wallet whose post-quantum second key is locked behind your Face ID or fingerprint, never in your 12 words, so a phished seed phrase can't move a coin.** QoreChain asks every transaction for two signatures: a classical one and a post-quantum ML-DSA-87 one. Kannuki makes the second key from 32 random bytes on your device, seals it behind your passkey, and registers it on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (`pqc` 21).
@@ -196,6 +196,12 @@ Every screen of the live product on QoreChain testnet, photographed on 2 Dec 202
 <!-- tour:end -->
 
 ## Demo video
+
+<p align="center">
+  <a href="https://youtu.be/j79M19SUClM"><img src=".github/assets/demo-video-cover.jpg" alt="The demo: my seed phrase is public, my money is still here. Kannuki, the QoreChain wallet a stolen seed phrase can't empty." width="85%"></a>
+</p>
+
+**[The demo](https://youtu.be/j79M19SUClM)** (2:42, the main video): the wallet robs itself with its own 12 words and QoreChain refuses all three tries, then how the lock works, a real send beside QoreChain's explorer, the Chrome extension signing in to an app with both keys, and the rest of the wallet.
 
 <p align="center">
   <a href="https://youtu.be/44dYXojn4Yk"><img src=".github/assets/dare-cover.jpg" alt="The $100 dare: a mainnet wallet's 12 words held up on a sign. Break it, you keep it." width="85%"></a>
