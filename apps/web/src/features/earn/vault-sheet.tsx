@@ -232,7 +232,7 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`rounded-full px-4 py-1.5 capitalize ${tab === t ? 'bg-background shadow-sm' : 'text-muted-foreground'}`}
+              className={`rounded-full px-4 py-1.5 capitalize ${tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
             >
               {t}
               {t === 'pending' && v && v.pending.length > 0 ? ` (${v.pending.length})` : ''}
@@ -253,8 +253,8 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
               />
             </label>
             <p className="mt-2 text-sm text-muted-foreground">
-              Lowering it applies at once. Raising it waits 24 hours, so a stolen key two can’t lift the limit
-              and drain the vault the same day.
+              Lowering it applies at once. Raising it waits 24 hours, so a stolen second key can’t lift the
+              limit and drain the vault the same day.
             </p>
             {v.raise && (
               <p className="mt-2 flex items-center gap-2 text-sm text-warning">
@@ -300,7 +300,8 @@ export function VaultSheet({ onClose }: { onClose: () => void }) {
                       {formatAmount(p.amountWei / WEI_PER_UQOR, 6)} QOR
                     </span>
                     <span className="text-sm text-muted-foreground">
-                      <Countdown at={p.releaseAt} />
+                      {ready ? 'Ready to release' : 'Arrives in '}
+                      {!ready && <Countdown at={p.releaseAt} />}
                     </span>
                   </div>
                   {/* Where it pays: a withdrawal you didn't queue shows up here, and Cancel stops it. */}

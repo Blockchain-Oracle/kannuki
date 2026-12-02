@@ -215,9 +215,9 @@ function Call({
       get_balances: () => balanceSummary(live.current.balances, live.current.usd),
       get_protection: () =>
         live.current.protection === 'protected'
-          ? 'Protected: key two is registered and proven on chain. Their 12 words alone cannot move anything.'
+          ? 'Protected: their second key is registered and proven on chain. Their 12 words alone cannot move anything.'
           : live.current.protection === 'none'
-            ? 'Not protected yet: key two registers with their first transaction once they have funds.'
+            ? 'Not protected yet: their second key registers with their first transaction once they have funds.'
             : 'Unknown right now.',
     },
     onConnect: () => {

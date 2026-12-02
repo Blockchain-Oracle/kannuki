@@ -8,15 +8,22 @@ import { SheetHeader } from '@/components/shell/sheet-header'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { ensureProtected } from '@/lib/chain/protect'
 import { PasskeyError } from '@/lib/keys/passkey'
-import { qk } from '@/lib/queries'
+import { qk, useBalances } from '@/lib/queries'
 import { Lock, useWithLock } from '@/lib/wallet/lock-label'
 import { useSheets } from '@/lib/wallet/sheets'
 import { useWallet } from '@/lib/wallet/wallet-context'
 
 /** Register key two on chain (the account's first transaction): one Face ID prompt. */
+/** What registering costs, with a little room (the fee is about 0.04 QOR). */
+const NEEDS_UQOR = 45_000n
+
 export function ProtectSheet({ onClose }: { onClose: () => void }) {
   const withLock = useWithLock()
   const { net, account, withActive } = useWallet()
+  const balances = useBalances(net, account?.qor1, account?.evm)
+  const qor = balances.data?.find((b) => b.denom === 'uqor')
+  // Registering costs a fee: with less than that here, the way forward is funds, not a button that can't work.
+  const short = balances.data !== undefined && (qor ? qor.main : 0n) < NEEDS_UQOR
   const sheets = useSheets()
   const qc = useQueryClient()
   const [state, setState] = useState<
@@ -71,7 +78,9 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
               well as your 12 words.
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              Fee about 0.04 QOR. This must be the account’s first transaction.
+              {short && state !== 'on-phone' && state !== 'other'
+                ? 'It needs about 0.04 QOR for the fee first. This account has none yet.'
+                : 'Fee about 0.04 QOR. This must be the account’s first transaction.'}
             </p>
           </>
         )}
@@ -88,7 +97,8 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
           )}
           {state === 'on-phone' && (
             <Notice tone="warning">
-              Key two is on your phone. Move it back to this device, protect this account, then pair again.{' '}
+              Your second key is on your phone. Move it back to this device, protect this account, then pair
+              again.{' '}
               <button type="button" onClick={() => sheets.open('phone')} className="font-semibold underline">
                 Phone approval
               </button>
@@ -100,6 +110,8 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
           )}
           {state === 'done' ? (
             <PrimaryButton onClick={onClose}>Done</PrimaryButton>
+          ) : short ? (
+            <PrimaryButton onClick={() => sheets.open('add-funds')}>Add funds</PrimaryButton>
           ) : (
             <PrimaryButton busy={state === 'busy'} onClick={protect}>
               {withLock('Protect')}

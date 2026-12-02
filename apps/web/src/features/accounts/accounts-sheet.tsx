@@ -197,7 +197,9 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
     if (!wallet) return
     // A new account's key two is derived from the backup code, which this device doesn't hold while it's on the phone.
     if (wallet.phone) {
-      setError('Key two is on your phone. Move it back to this device to add an account, then pair again.')
+      setError(
+        'Your second key is on your phone. Move it back to this device to add an account, then pair again.',
+      )
       return
     }
     setBusy(true)

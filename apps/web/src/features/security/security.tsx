@@ -219,7 +219,7 @@ export function Security() {
             <span className="flex-1">
               <span className="block font-semibold">Phone approval</span>
               <span className="block text-sm text-muted-foreground">
-                {wallet.phone ? 'On: key two lives on your phone' : 'Off: approve on this device'}
+                {wallet.phone ? 'On: your second key lives on your phone' : 'Off: approve on this device'}
               </span>
             </span>
             <ChevronRight className="size-4 text-muted-foreground" />

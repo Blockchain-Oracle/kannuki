@@ -162,7 +162,7 @@ export function Approve() {
       let browserKey: CryptoKey | undefined
       const secrets = { mnemonic: NO_WORDS, backupCode: offer.backupCode }
       if (mode === 'passkey') {
-        const { credentialId, prf } = await createLock(`Kannuki key two · ${offer.label}`)
+        const { credentialId, prf } = await createLock(`Kannuki second key · ${offer.label}`)
         const salt = newSalt()
         lock = await seal(secrets, await kekFromPrf(prf, salt), {
           v: 1,
@@ -200,7 +200,7 @@ export function Approve() {
             ? 'This phone’s passkeys can’t lock a key. You can lock it to this browser instead.'
             : e instanceof PasskeyError && e.kind === 'cancelled'
               ? 'The prompt was closed. Nothing was stored.'
-              : 'Couldn’t lock key two on this phone.',
+              : 'Couldn’t lock the second key on this phone.',
       })
     } finally {
       setBusy(null)
@@ -239,7 +239,7 @@ export function Approve() {
         } catch {
           setNote({
             tone: 'warning',
-            text: 'Your laptop didn’t confirm it saved key two, so this phone keeps it. Try again from the laptop.',
+            text: 'Your laptop didn’t confirm it saved the second key, so this phone keeps it. Try again from the laptop.',
           })
           return
         } finally {
@@ -250,7 +250,10 @@ export function Approve() {
         setPairing(null)
         setOffer(null)
         setRecord(null)
-        setNote({ tone: 'success', text: 'Key two is back on your laptop. This phone no longer holds it.' })
+        setNote({
+          tone: 'success',
+          text: 'Your second key is back on your laptop. This phone no longer holds it.',
+        })
       } else {
         // Only accounts this phone was given, and only requests it can read for itself.
         if (!record.accounts.some((a) => a.qor1 === r.qor1 && a.index === r.index)) throw new Error('unknown')
@@ -322,11 +325,11 @@ export function Approve() {
               <p className="mt-3 inline-flex items-center gap-2 text-[15px] font-semibold text-success">
                 <Check className="size-4" /> Your laptop picked this phone’s number
               </p>
-              <p className="mt-5 text-[17px]">
-                It wants to keep its second key here, locked with this phone’s <Lock noun />. After that,
-                every payment from {offer.label} waits for your OK on this phone.
+              <p className="mt-5 text-[19px] leading-snug font-semibold">
+                Keep {offer.label}’s second key on this phone?
               </p>
-              <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+              <p className="mt-1.5 text-[15px] text-muted-foreground">Payments will wait for your OK here.</p>
+              <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
                 {offer.accounts.map((a) => (
                   <li key={a.index}>
                     {a.name} · {shortAddress(a.qor1)}
@@ -362,6 +365,21 @@ export function Approve() {
                 Lock it here with <Lock />
               </PrimaryButton>
             )}
+            {offer && (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  // Not this person's laptop: say so, and keep nothing.
+                  void channelRef.current?.send({ t: 'declined', req: 'offer' }).catch(() => undefined)
+                  setOffer(null)
+                  setNote({ tone: 'warning', text: 'Declined. Nothing was stored on this phone.' })
+                }}
+                className="flex h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold text-muted-foreground disabled:opacity-60"
+              >
+                Not me
+              </button>
+            )}
             {offer && noPrf && (
               <button
                 type="button"
@@ -377,10 +395,12 @@ export function Approve() {
       ) : (
         <div className="mt-8 flex flex-1 flex-col">
           <h1 className="text-[26px] font-semibold">Approvals</h1>
-          <p className="mt-1 text-muted-foreground">
-            Key two for {record.label} lives on this phone. Keep this page open (or add it to your home
-            screen) while you use Kannuki on your laptop.
-          </p>
+          {fresh.length === 0 && (
+            <p className="mt-1 text-muted-foreground">
+              This phone holds the second key for {record.label}. Keep this page open while you use Kannuki on
+              your laptop.
+            </p>
+          )}
           {note && (
             <div className="mt-4">
               <Notice tone={note.tone}>{note.text}</Notice>
@@ -388,8 +408,14 @@ export function Approve() {
           )}
           <ul className="mt-5 space-y-3">
             {fresh.length === 0 && (
-              <li className="rounded-3xl bg-surface p-5 text-center text-muted-foreground">
-                Nothing waiting.
+              <li className="flex flex-col items-center rounded-3xl bg-surface px-5 py-10 text-center">
+                <span className="grid size-12 place-items-center rounded-full bg-background">
+                  <Check className="size-5 text-muted-foreground" />
+                </span>
+                <span className="mt-3 font-semibold">Nothing waiting</span>
+                <span className="mt-1 text-sm text-muted-foreground">
+                  Requests from your laptop show up here.
+                </span>
               </li>
             )}
             {fresh.map((r) => {
@@ -403,7 +429,7 @@ export function Approve() {
                     ? describeBody(unb64(r.b0))
                     : r.t === 'sign-raw'
                       ? describeVaultMessage(unb64(r.bytes), ownQor1)
-                      : ['Move key two back to your laptop']
+                      : ['Move the second key back to your laptop']
               } catch {
                 lines = null
               }
@@ -411,7 +437,15 @@ export function Approve() {
               const id = 'req' in r ? r.req : 'return'
               return (
                 <li key={id} className="rounded-3xl bg-surface p-5">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
+                    <img
+                      src="/tokens/qor.png"
+                      alt=""
+                      width={20}
+                      height={20}
+                      className="size-5 rounded-full"
+                    />
                     {account ? `${account.name} · ` : ''}
                     {r.t === 'sign'
                       ? r.chainId === 'qorechain-diana'

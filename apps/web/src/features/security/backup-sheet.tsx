@@ -103,8 +103,8 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
             {onPhone ? (
               <div className="mt-4">
                 <Notice tone="warning">
-                  Key two is on your phone, so this device can’t show the backup code. Use the one you saved
-                  before pairing, or move key two back to see it here.
+                  Your second key is on your phone, so this device can’t show the backup code. Use the one you
+                  saved before pairing, or move the key back to see it here.
                 </Notice>
               </div>
             ) : (

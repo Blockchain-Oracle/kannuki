@@ -101,13 +101,13 @@
   --border: #0e10161f;
   --input: #0e10161f;
   --radius: 14px;
-  --success: #3f7d2c;
-  --success-muted: #3f7d2c1a;
+  --success: #387226;
+  --success-muted: #3872261a;
   --on-success: #ffffff;
   --error: #ca3542;
   --error-muted: #ca35421a;
-  --warning: #9a6300;
-  --warning-muted: #9a63001a;
+  --warning: #8a5900;
+  --warning-muted: #8a59001a;
   --overlay: #0e101652;
   --sheet-shadow: 0 8px 30px rgb(14 16 22 / 0.12);
   --primary: #0e1016;

@@ -193,9 +193,8 @@ export function ReceiveSheet({ onClose }: { onClose: () => void }) {
       {protection.data === 'none' && (
         <div className="px-5 pb-4">
           <Notice tone="warning">
-            This account isn’t protected on {testnet ? 'Testnet' : 'Mainnet'} yet. Send a small amount first
-            (about 0.1 QOR): Kannuki registers your second key with it. When Home says Protected, send the
-            rest.
+            Not protected on {testnet ? 'Testnet' : 'Mainnet'} yet. Send about 0.1 QOR first; send the rest
+            once Home says Protected.
           </Notice>
         </div>
       )}

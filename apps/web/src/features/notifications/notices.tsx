@@ -108,7 +108,7 @@ export function useNotices(): { notices: Notice[]; unseen: number; markSeen: () 
       kind: 'action',
       Icon: ShieldAlert,
       title: 'Protect this account',
-      body: 'Your 12 words alone can still move it until key two is registered.',
+      body: 'Your 12 words alone can still move it until your second key is registered.',
       open: { sheet: 'protect' },
     })
   if (wallet && !wallet.backupSavedAt)

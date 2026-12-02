@@ -58,29 +58,26 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
       <>
         <SheetHeader title="Switch to mainnet" onBack={() => setStep('list')} />
         <div className="flex flex-1 flex-col px-5 pb-8">
-          <p className="text-[17px]">
-            Mainnet uses real QOR. Send, receive and stake work there; the vault, the daily allowance and
-            swaps stay on testnet for now.
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Your account needs a little real QOR before it can be protected on mainnet.
-          </p>
           {opensSilently && (
-            <div className="mt-5">
+            <div className="mb-5">
               <Notice tone="warning">
-                This wallet is locked to this browser, not to your face or fingerprint, so it approves without
-                asking. Anyone who can use this browser can send your real QOR.{' '}
+                This wallet is locked to this browser, so it approves without asking. Anyone who can use this
+                browser can send your real QOR.{' '}
                 <button
                   type="button"
                   onClick={() => sheets.open('phone')}
                   className="font-semibold underline"
                 >
-                  Keep the second key on your phone instead
+                  Use your phone instead
                 </button>
               </Notice>
             </div>
           )}
-          <div className="mt-auto pt-8">
+          <p className="text-[17px]">Mainnet uses real QOR. Vault, allowance and swaps stay on testnet.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Your account needs a little real QOR before it can be protected there.
+          </p>
+          <div className="mt-auto space-y-2 pt-8">
             <PrimaryButton
               onClick={async () => {
                 await setNetwork('mainnet')
@@ -89,6 +86,7 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
             >
               {opensSilently ? 'I understand: use mainnet' : 'Use mainnet'}
             </PrimaryButton>
+            <SecondaryButton onClick={onClose}>Stay on testnet</SecondaryButton>
           </div>
         </div>
       </>

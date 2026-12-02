@@ -85,7 +85,7 @@ export function ReviewDetails({
             <span className="text-right">
               eth_secp256k1 (12 words)
               <span className="block">
-                ML-DSA-87 ({wallet?.phone ? 'key two, on your phone' : 'key two'})
+                ML-DSA-87 ({wallet?.phone ? 'your second key, on your phone' : 'your second key'})
               </span>
             </span>
           </div>

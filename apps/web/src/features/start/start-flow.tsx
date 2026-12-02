@@ -249,7 +249,7 @@ export function StartFlow() {
     return (
       <StartFrame progress={0.8} onBack={busy ? undefined : () => setStep({ name: 'welcome' })}>
         <h1 className="font-display text-[30px] leading-[1.1]">
-          {step.cancelled ? 'The lock wasn’t made' : 'This browser’s passkeys can’t hold the lock'}
+          {step.cancelled ? 'The lock wasn’t made' : 'This browser can’t lock your wallet with a passkey'}
         </h1>
         <p className="mt-3 text-muted-foreground">
           {step.cancelled

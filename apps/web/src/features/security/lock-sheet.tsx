@@ -83,7 +83,7 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
       setChange(opened)
       if (mismatched.length) {
         setError(
-          `${mismatched.join(', ')}: a different key two is on chain than this wallet holds. Nothing was changed on chain.`,
+          `${mismatched.join(', ')}: a different second key is on chain than this wallet holds. Nothing was changed on chain.`,
         )
         return
       }
@@ -137,7 +137,7 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
           }
           const why =
             res.state === 'other-key'
-              ? 'A different key two is on chain for this account.'
+              ? 'A different second key is on chain for this account.'
               : (('refusal' in res.outcome
                   ? CONDITIONS[res.outcome.refusal.condition as keyof typeof CONDITIONS]?.copy
                   : null) ?? 'The chain refused it.')
@@ -278,16 +278,21 @@ export function LockSheet({ onClose }: { onClose: () => void }) {
         )}
 
         {step === 'done' && (
-          <Notice tone="success">
-            Done. Every account has its new second key, and the old backup code no longer works.
-          </Notice>
+          <div className="mt-3">
+            <Notice tone="success">
+              Done. Every account has its new second key, and the old backup code no longer works.{' '}
+              <button type="button" onClick={() => sheets.open('backup')} className="font-semibold underline">
+                See the new backup code
+              </button>
+            </Notice>
+          </div>
         )}
 
         <div className="mt-auto space-y-3 pt-8">
           {error && <Notice tone="error">{error}</Notice>}
           {step === 'intro' && wallet.phone && (
             <Notice tone="warning">
-              Key two is on your phone. Move it back to this device to change the lock.{' '}
+              Your second key is on your phone. Move it back to this device to change the lock.{' '}
               <button type="button" onClick={() => sheets.open('phone')} className="font-semibold underline">
                 Phone approval
               </button>

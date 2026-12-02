@@ -10,7 +10,7 @@
  * it really is this wallet's key two before it tells the phone to forget.
  */
 import { useQuery } from '@tanstack/react-query'
-import { Check, Smartphone } from 'lucide-react'
+import { BellRing, Check, KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SheetHeader } from '@/components/shell/sheet-header'
 import { PairCode } from '@/components/wallet/pair-code'
@@ -80,9 +80,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
         setPicked(null)
         setPairing(null)
         setStep('intro')
-        setError(
-          'That code was opened too many times, so it was thrown away. Nothing was sent. Make a new one.',
-        )
+        setError('That code was opened too many times, so it was thrown away. Nothing was sent.')
         return
       }
       // A fresh key for every hello: whoever says hello has to commit before seeing it.
@@ -107,6 +105,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
       }
       if (exchanging && m.t === 'reveal') next(() => reveal(m.pub))
       if (m.t === 'stored') resolver.current?.('stored')
+      if (m.t === 'declined' && m.req === 'offer') resolver.current?.('declined')
       if (m.t === 'returned') resolver.current?.(`returned:${m.backupCode}`)
     })
   }, [pairing])
@@ -129,7 +128,12 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
   if (!wallet) return null
   const until = (what: string) =>
     new Promise<string>((resolve, reject) => {
-      resolver.current = (m) => (m.startsWith(what) ? resolve(m) : undefined)
+      resolver.current = (m) =>
+        m.startsWith(what)
+          ? resolve(m)
+          : m === 'declined'
+            ? reject(new Error('Declined on your phone. Nothing changed.'))
+            : undefined
       setTimeout(() => reject(new Error('Your phone didn’t answer. Nothing changed.')), 3 * 60_000)
     })
 
@@ -146,7 +150,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
     if (!wallet || !pairing || !channel.current || !match || picked === null) return
     if (match.choices[picked] !== match.code) {
       startOver(
-        'That isn’t the number your phone should show, so nothing was sent. If your phone showed a different one, another device may have opened the code. Make a new one.',
+        'That isn’t the number your phone should show, so nothing was sent. If it showed a different one, another device may have opened the code.',
       )
       return
     }
@@ -201,7 +205,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
         )
         if (!made || toHex(made.pqc.publicKey) !== a.pqPublicKeyHex)
           throw new Error(
-            'What your phone sent back isn’t this wallet’s second key, so nothing changed. Key two is still on your phone.',
+            'What your phone sent back isn’t this wallet’s second key, so nothing changed. It is still on your phone.',
           )
       }
       const next = {
@@ -216,7 +220,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
       setStep('intro')
     } catch (e) {
       setStep('paired')
-      setError(e instanceof Error ? e.message : 'Key two is still on your phone.')
+      setError(e instanceof Error ? e.message : 'Your second key is still on your phone.')
     }
   }
 
@@ -226,27 +230,42 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
     unprotected.isPending ||
     (unprotected.data?.length ?? 0) > 0
 
+  const paired = (step === 'paired' || step === 'returning' || step === 'done') && Boolean(wallet.phone)
+
   return (
     <>
       <SheetHeader title="Phone approval" onClose={onClose} />
       <div className="flex flex-1 flex-col px-5 pb-8">
         {step === 'intro' && (
           <>
+            {error && (
+              <div className="mb-5">
+                <Notice tone="warning">{error}</Notice>
+              </div>
+            )}
             <Smartphone className="size-10" />
-            <p className="mt-4 text-[17px]">
-              Keep your second key on your phone instead. This device prepares payments; your phone shows what
-              each one does and you approve it there, behind the phone’s own lock.
-            </p>
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li>
-                · Someone with this laptop and your 12 words still can’t move a coin without your phone.
-              </li>
-              <li>· Keep the approvals page open on your phone while you use Kannuki here.</li>
-              <li>· Your paper backup code still restores key two if you lose the phone.</li>
+            <h3 className="mt-4 text-[22px] leading-tight font-semibold">
+              Approve every payment on your phone
+            </h3>
+            <ul className="mt-5 space-y-3.5 text-[15px]">
+              {(
+                [
+                  [ShieldCheck, 'This laptop and your 12 words can’t move a coin without it'],
+                  [BellRing, 'Keep the approvals page open on your phone'],
+                  [KeyRound, 'Your backup code still restores the second key'],
+                ] as const
+              ).map(([Icon, line]) => (
+                <li key={line} className="flex items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface">
+                    <Icon className="size-4" />
+                  </span>
+                  {line}
+                </li>
+              ))}
             </ul>
             {!wallet.backupSavedAt && (
               <Notice tone="warning">
-                Save your backup code first: after this, it’s the way back if the phone is lost.{' '}
+                Save your backup code first: it’s the way back if the phone is lost.{' '}
                 <button
                   type="button"
                   onClick={() => sheets.open('backup')}
@@ -258,7 +277,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
             )}
             {(unprotected.data?.length ?? 0) > 0 && (
               <Notice tone="warning">
-                Protect {unprotected.data?.join(', ')} first: key two has to be registered from this device.{' '}
+                Protect {unprotected.data?.join(', ')} first: the second key is registered from this device.{' '}
                 <button
                   type="button"
                   onClick={() => sheets.open('protect')}
@@ -280,9 +299,12 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
         )}
 
         {(step === 'qr' || step === 'sending') && pairing && !match && (
-          <div className="flex flex-col items-center">
-            <p className="text-center text-[15px]">Scan with your phone’s camera</p>
-            <div className="mt-4">
+          <div>
+            <p className="text-[22px] leading-tight font-semibold">Scan this with your phone</p>
+            <p className="mt-1.5 text-[15px] text-muted-foreground">
+              It will show a number. You’ll pick it here.
+            </p>
+            <div className="mt-6 flex justify-center">
               <Qr
                 value={pairingLink(siteOrigin(), pairing)}
                 size={220}
@@ -291,10 +313,10 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
               />
             </div>
             {/* Scanning only: the code is never put on the clipboard or sent as a link. */}
-            <p className="mt-3 text-center text-sm text-muted-foreground">
-              Your phone will show a number. You’ll pick it here.
+            <p className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <span className="size-2 animate-pulse rounded-full bg-muted-foreground" /> Waiting for your
+              phone…
             </p>
-            <p className="mt-4 text-sm text-muted-foreground">Waiting for your phone…</p>
           </div>
         )}
 
@@ -302,7 +324,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
           <div>
             <p className="text-[22px] leading-tight font-semibold">Which number is on your phone?</p>
             <p className="mt-1.5 text-[15px] text-muted-foreground">
-              Tap the one it shows. That’s how this device knows it’s your phone.
+              Pick the one it shows. That’s how this device knows it’s your phone.
             </p>
             <div className="mt-5 space-y-2.5" role="radiogroup" aria-label="The number on your phone">
               {match.choices.map((c, i) => (
@@ -320,7 +342,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
               disabled={step === 'sending'}
               onClick={() =>
                 startOver(
-                  'Nothing was sent. If your phone showed a different number, another device may have opened the code. Make a new one.',
+                  'Nothing was sent. If your phone showed a different number, another device may have opened the code.',
                 )
               }
               className="mt-3 flex h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold text-muted-foreground hover:text-foreground"
@@ -330,31 +352,22 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        {step === 'done' && (
-          <Notice tone="success">Paired. Key two is on your phone now; approve each payment there.</Notice>
-        )}
-
-        {(step === 'paired' || step === 'returning') && wallet.phone && (
-          <>
-            <div className="flex items-center gap-3 rounded-3xl bg-success-muted p-5 text-success">
-              <Check className="size-6" />
-              <span>
-                <span className="block font-semibold">Key two is on your phone</span>
-                <span className="block text-sm">
-                  Paired {formatWhen(wallet.phone.pairedAt)}. Keep its approvals page open.
-                </span>
-              </span>
-            </div>
-            {step === 'returning' && (
-              <p className="mt-4 text-center text-sm text-muted-foreground">
-                Approve the move on your phone…
-              </p>
-            )}
-          </>
+        {paired && wallet.phone && (
+          <div className="flex flex-col items-center pt-6 text-center">
+            <span className="grid size-16 place-items-center rounded-full bg-success-muted text-success">
+              <Check className="size-8" />
+            </span>
+            <p className="mt-5 text-[22px] leading-tight font-semibold">Your second key is on your phone</p>
+            <p className="mt-2 text-[15px] text-muted-foreground">
+              {step === 'returning'
+                ? 'Approve the move on your phone…'
+                : `Paired ${formatWhen(wallet.phone.pairedAt)}. Every payment waits for your OK there.`}
+            </p>
+          </div>
         )}
 
         <div className="mt-auto space-y-3 pt-8">
-          {error && <Notice tone="warning">{error}</Notice>}
+          {error && step !== 'intro' && <Notice tone="warning">{error}</Notice>}
           {step === 'intro' && (
             <PrimaryButton
               disabled={blocked}
@@ -367,23 +380,25 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
                 setStep('qr')
               }}
             >
-              Pair a phone
+              {error ? 'Make a new code' : 'Pair a phone'}
             </PrimaryButton>
           )}
-          {(step === 'qr' || step === 'sending') && (
-            <PrimaryButton busy={step === 'sending'} disabled={!match || picked === null} onClick={send}>
-              {withLock('Move key two')}
+          {(step === 'qr' || step === 'sending') && match && (
+            <PrimaryButton busy={step === 'sending'} disabled={picked === null} onClick={send}>
+              {withLock('Move the second key')}
             </PrimaryButton>
           )}
-          {step === 'done' && <PrimaryButton onClick={onClose}>Done</PrimaryButton>}
-          {(step === 'paired' || step === 'returning') && (
+          {step === 'done' && (
+            <PrimaryButton onClick={() => sheets.open('send')}>Send a test payment</PrimaryButton>
+          )}
+          {paired && (
             <button
               type="button"
               disabled={step === 'returning'}
               onClick={moveBack}
               className="flex h-14 w-full items-center justify-center rounded-full bg-surface text-[17px] font-semibold hover:bg-surface-2 disabled:opacity-60"
             >
-              Move key two back to this device
+              Move it back to this device
             </button>
           )}
         </div>
