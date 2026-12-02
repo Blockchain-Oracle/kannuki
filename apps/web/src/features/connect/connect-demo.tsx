@@ -235,8 +235,20 @@ export function ConnectDemo() {
   const net = NETWORKS[account?.network ?? 'testnet']
   const put = (id: ActionId | 'connect', o: Outcome) => setResults((r) => ({ ...r, [id]: o }))
   const failed = (id: ActionId | 'connect', e: unknown) => {
-    const code = (e as { code?: number })?.code
-    const text = e instanceof Error ? e.message : 'Something went wrong.'
+    // A library between the app and the wallet wraps the wallet's answer (viem nests it under `cause`): the wallet's
+    // own code and its own sentence are the innermost ones.
+    let code: number | undefined
+    let text =
+      e instanceof Error
+        ? ((e as { shortMessage?: string }).shortMessage ?? e.message)
+        : 'Something went wrong.'
+    for (let c: unknown = e, i = 0; c && i < 6; c = (c as { cause?: unknown }).cause, i++) {
+      const x = c as { code?: unknown; message?: unknown }
+      if (typeof x.code === 'number') {
+        code = x.code
+        if (typeof x.message === 'string' && x.message) text = x.message
+      }
+    }
     put(
       id,
       code === 4001
@@ -721,7 +733,9 @@ export function ConnectDemo() {
             >
               {result.title}
             </p>
-            {'text' in result && result.text && <p className="mt-1 text-[15px]">{result.text}</p>}
+            {'text' in result && result.text && (
+              <p className="mt-1 text-[15px] [overflow-wrap:anywhere]">{result.text}</p>
+            )}
             {'lines' in result && result.lines && (
               <ul className="mt-3 space-y-2">
                 {result.lines.map((l) => (
