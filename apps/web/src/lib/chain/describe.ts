@@ -109,6 +109,49 @@ export function describeBody(b0: Uint8Array): string[] {
 }
 
 /**
+ * Every address a transaction sends money or authority to, WHOLE, read from its own bytes. The phone shows these
+ * under the sentences: it is the screen the person trusts when the laptop might not be theirs, and a shortened
+ * address can be imitated (same first and last characters, different middle).
+ */
+export function describeTargets(b0: Uint8Array): { what: string; address: string }[] {
+  const reg = registry()
+  const out: { what: string; address: string }[] = []
+  for (const any of TxBody.decode(b0).messages) {
+    let v: Record<string, unknown> = {}
+    try {
+      v = reg.decode(any) as Record<string, unknown>
+    } catch {
+      continue
+    }
+    const add = (what: string, a: unknown) => {
+      if (typeof a === 'string' && a) out.push({ what, address: a })
+    }
+    switch (any.typeUrl.split('.').pop()) {
+      case 'MsgSend':
+        add('To', v.toAddress)
+        break
+      case 'MsgTransfer':
+        add('To', v.receiver)
+        break
+      case 'MsgDelegate':
+      case 'MsgUndelegate':
+        add('Validator', v.validatorAddress)
+        break
+      case 'MsgBeginRedelegate':
+        add('To validator', v.validatorDstAddress)
+        break
+      case 'MsgCrossVMCall':
+        add('Contract', v.targetContract)
+        break
+      case 'MsgOpenEVMWindow':
+        for (const t of (v.allowedTargets as string[] | undefined) ?? []) add('Window for', t)
+        break
+    }
+  }
+  return out
+}
+
+/**
  * The savings vault's signed request (SavingsVault.message: abi.encode(DOMAIN, chainid, vault, action, a, b, nonce,
  * deadline)), decoded on the phone so it never signs on the laptop's word. Anything else is refused.
  */
@@ -139,7 +182,8 @@ export function describeVaultMessage(bytes: Uint8Array, ownQor1: string[]): stri
       const qor = Number(b / 1_000_000_000_000n) / 1e6
       return [
         `Withdraw ${qor.toLocaleString('en-US', { maximumFractionDigits: 6 })} QOR from your savings vault`,
-        `To ${own ? 'your own account' : 'someone else'}: ${shortAddress(to)}`,
+        // Someone else's address is shown whole: this line is where a theft would show.
+        own ? `To your own account: ${shortAddress(to)}` : `To someone else: ${to}`,
         `${where} · valid until ${until}`,
       ]
     }

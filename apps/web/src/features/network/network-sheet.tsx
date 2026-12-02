@@ -31,7 +31,7 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
     return (
       <>
         <SheetHeader title="Mainnet" onBack={() => setStep('list')} />
-        <div className="flex flex-1 flex-col px-5 pb-8">
+        <div className="flex flex-1 flex-col px-5 pb-5">
           <span className="grid size-14 place-items-center rounded-full bg-warning-muted text-warning">
             <KeyRound className="size-6" />
           </span>
@@ -57,12 +57,11 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
     return (
       <>
         <SheetHeader title="Switch to mainnet" onBack={() => setStep('list')} />
-        <div className="flex flex-1 flex-col px-5 pb-8">
+        <div className="flex flex-1 flex-col px-5 pb-5">
           {opensSilently && (
             <div className="mb-5">
               <Notice tone="warning">
-                This wallet is locked to this browser, so it approves without asking. Anyone who can use this
-                browser can send your real QOR.{' '}
+                This browser approves without asking: anyone who can use it can send your real QOR.{' '}
                 <button
                   type="button"
                   onClick={() => sheets.open('phone')}
@@ -74,9 +73,11 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
             </div>
           )}
           <p className="text-[17px]">Mainnet uses real QOR. Vault, allowance and swaps stay on testnet.</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Your account needs a little real QOR before it can be protected there.
-          </p>
+          {!opensSilently && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Your account needs a little real QOR before it can be protected there.
+            </p>
+          )}
           <div className="mt-auto space-y-2 pt-8">
             <PrimaryButton
               onClick={async () => {
@@ -96,7 +97,7 @@ export function NetworkSheet({ onClose }: { onClose: () => void }) {
   return (
     <>
       <SheetHeader title="Network" onClose={onClose} />
-      <div className="space-y-1 px-3 pb-8">
+      <div className="space-y-1 px-3 pb-3">
         {ROWS.map((r) => (
           <button
             key={r.id}

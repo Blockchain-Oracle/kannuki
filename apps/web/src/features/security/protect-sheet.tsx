@@ -73,15 +73,26 @@ export function ProtectSheet({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <GateMark className="size-12" />
-            <p className="mt-4 text-[17px]">
-              Register your second key on QoreChain. After this, every transaction needs your <Lock noun /> as
-              well as your 12 words.
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {short && state !== 'on-phone' && state !== 'other'
-                ? 'It needs about 0.04 QOR for the fee first. This account has none yet.'
-                : 'Fee about 0.04 QOR. This must be the account’s first transaction.'}
-            </p>
+            {short && state !== 'on-phone' && state !== 'other' ? (
+              <>
+                <p className="mt-4 text-[20px] leading-snug font-semibold">
+                  This account needs about 0.04 QOR before it can be protected.
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  The fee registers your second key on QoreChain.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-4 text-[17px]">
+                  Register your second key on QoreChain. After this, every transaction needs your{' '}
+                  <Lock noun /> as well as your 12 words.
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Fee about 0.04 QOR. This must be the account’s first transaction.
+                </p>
+              </>
+            )}
           </>
         )}
         <div className="mt-auto space-y-3 pt-8">

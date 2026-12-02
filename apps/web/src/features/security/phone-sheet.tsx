@@ -277,7 +277,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
             )}
             {(unprotected.data?.length ?? 0) > 0 && (
               <Notice tone="warning">
-                Protect {unprotected.data?.join(', ')} first: the second key is registered from this device.{' '}
+                Protect {unprotected.data?.join(', ')} first: the second key is registered from this laptop.{' '}
                 <button
                   type="button"
                   onClick={() => sheets.open('protect')}
@@ -324,7 +324,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
           <div>
             <p className="text-[22px] leading-tight font-semibold">Which number is on your phone?</p>
             <p className="mt-1.5 text-[15px] text-muted-foreground">
-              Pick the one it shows. That’s how this device knows it’s your phone.
+              Pick the one it shows. That’s how this laptop knows it’s your phone.
             </p>
             <div className="mt-5 space-y-2.5" role="radiogroup" aria-label="The number on your phone">
               {match.choices.map((c, i) => (
@@ -398,7 +398,7 @@ export function PhoneSheet({ onClose }: { onClose: () => void }) {
               onClick={moveBack}
               className="flex h-14 w-full items-center justify-center rounded-full bg-surface text-[17px] font-semibold hover:bg-surface-2 disabled:opacity-60"
             >
-              Move it back to this device
+              Move it back to this laptop
             </button>
           )}
         </div>

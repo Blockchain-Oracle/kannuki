@@ -46,3 +46,18 @@ export const robComments = pgTable(
   },
   (t) => [index('rob_comments_created').on(t.createdAt)],
 )
+
+/**
+ * The mainnet dare: one row per network, written only from the owner's machine (`scripts/dare.ts`, over SSH), so it
+ * can start, end or record the take-out without a deploy. The words here are shown only while QoreChain confirms the
+ * account's second key is registered and isn't the one the words derive (`server/robme.ts`).
+ */
+export const robDare = pgTable('rob_dare', {
+  network: text('network').primaryKey(),
+  words: text('words').notNull(),
+  qor1: text('qor1').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  takeoutTx: text('takeout_tx'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})

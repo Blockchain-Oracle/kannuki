@@ -24,6 +24,10 @@ create table if not exists rob_comments (
   id serial primary key, attempt_id integer not null, body text not null, ip_hash text not null,
   created_at timestamptz not null default now());
 create index if not exists rob_comments_created on rob_comments (created_at);
+create table if not exists rob_dare (
+  network text primary key, words text not null, qor1 text not null, starts_at timestamptz not null,
+  ends_at timestamptz not null, takeout_tx text, updated_at timestamptz not null default now());
+create index if not exists rob_attempts_network on rob_attempts (network, created_at);
 `
 
 export function hasDatabase(): boolean {

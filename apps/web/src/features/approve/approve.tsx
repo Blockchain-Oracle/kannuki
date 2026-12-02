@@ -15,7 +15,7 @@ import { Logo } from '@/components/brand/gate-mark'
 import { PairCode } from '@/components/wallet/pair-code'
 import { Notice, PrimaryButton } from '@/features/start/ui'
 import { shortAddress } from '@/lib/chain/account'
-import { describeBody, describeFee, describeVaultMessage } from '@/lib/chain/describe'
+import { describeBody, describeFee, describeTargets, describeVaultMessage } from '@/lib/chain/describe'
 import { pqcMessage } from '@/lib/chain/split-sign'
 import { assertLock, createLock, PasskeyError } from '@/lib/keys/passkey'
 import { kekFromPrf, newBrowserKek, newSalt, type SealedSecrets, seal, unseal } from '@/lib/keys/seal'
@@ -50,6 +50,15 @@ const store = () => createStore('kannuki-phone', 'kv')
 const KEY = 'phone:v1'
 /** The phone's sealed record holds only key two's backup code; this stands in for the 12 words it never has. */
 const NO_WORDS = 'phone-holds-key-two-only'
+
+/** The whole addresses a request pays or authorises, from its own bytes (none if they can't be read). */
+function targets(b0: string): { what: string; address: string }[] {
+  try {
+    return describeTargets(unb64(b0))
+  } catch {
+    return []
+  }
+}
 
 /** The fee line for a signing request, or a plain statement that it couldn't be read. */
 function feeLine(authInfo: string): string {
@@ -329,10 +338,19 @@ export function Approve() {
                 Keep {offer.label}’s second key on this phone?
               </p>
               <p className="mt-1.5 text-[15px] text-muted-foreground">Payments will wait for your OK here.</p>
-              <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
+              <ul className="mt-4 space-y-2">
                 {offer.accounts.map((a) => (
-                  <li key={a.index}>
-                    {a.name} · {shortAddress(a.qor1)}
+                  <li key={a.index} className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {/* biome-ignore lint/performance/noImgElement: tiny local logo */}
+                    <img
+                      src="/tokens/qor.png"
+                      alt=""
+                      width={20}
+                      height={20}
+                      className="size-5 rounded-full"
+                    />
+                    {offer.accounts.length > 1 && <span>{a.name}</span>}
+                    <span className="font-mono text-[13px]">{shortAddress(a.qor1, 8, 6)}</span>
                   </li>
                 ))}
               </ul>
@@ -397,8 +415,7 @@ export function Approve() {
           <h1 className="text-[26px] font-semibold">Approvals</h1>
           {fresh.length === 0 && (
             <p className="mt-1 text-muted-foreground">
-              This phone holds the second key for {record.label}. Keep this page open while you use Kannuki on
-              your laptop.
+              Keep this page open while you use Kannuki on your laptop.
             </p>
           )}
           {note && (
@@ -468,6 +485,16 @@ export function Approve() {
                       </li>
                     ))}
                   </ul>
+                  {r.t === 'sign' && readable && (
+                    <dl className="mt-2 space-y-1">
+                      {targets(r.b0).map((t) => (
+                        <div key={`${t.what}-${t.address}`} className="text-xs text-muted-foreground">
+                          <dt className="inline">{t.what}: </dt>
+                          <dd className="inline font-mono break-all text-foreground">{t.address}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                   {r.t === 'sign' && readable && (
                     <p className="mt-2 text-sm text-muted-foreground">{feeLine(r.authInfo)}</p>
                   )}
