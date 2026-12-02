@@ -8,7 +8,7 @@
  * The testnet public wallet stays reachable at ?net=testnet (unlisted), for demos.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Check, Copy, Eye, Lock, Send, ShieldAlert, ShieldX, Unlock } from 'lucide-react'
+import { ArrowRight, Check, Code, Copy, Eye, Send, ShieldAlert, ShieldX, Unlock } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Logo } from '@/components/brand/gate-mark'
@@ -26,7 +26,7 @@ export type Tab = 'mainnet' | 'testnet'
 
 /** Where "Send everything" points when the visitor leaves the address empty (any qor1 works; it never arrives). */
 const DEFAULT_DEST = 'qor1j6k7nlt5fh3eq6l667ttdxmh0wylk7x6gt84nv'
-const ICON = { send: Send, rotate: Unlock, window: Lock } as const
+const ICON = { send: Send, rotate: Unlock, window: Code } as const
 
 /** A wallet whose words are on screen. */
 interface Open {
@@ -115,6 +115,9 @@ const usdOf = (uqor: string | null, usd: number | null) =>
   uqor === null || usd === null
     ? null
     : `$${((Number(uqor) / 1e6) * usd).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+const refusedByKey = (r: Run) =>
+  r.phase === 'done' && r.codespace === 'pqc' && (r.code === 21 || r.code === 20)
 
 function plain(r: Run): string {
   if (r.code === 0) return 'The chain took it.'
@@ -220,7 +223,7 @@ export function RobMe({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px] bg-[image:var(--frame-glow)] [mask-image:linear-gradient(to_bottom,black_45%,transparent)]"
       />
-      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 sm:px-8">
+      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 sm:px-8 lg:max-w-[1180px]">
         <header className="flex items-center justify-between gap-3 py-3.5 sm:py-6">
           <Link href="/" aria-label="Kannuki, home">
             <Logo className="[&>span]:text-[19px] [&>svg]:size-7 sm:[&>span]:text-[22px]" />
@@ -229,7 +232,7 @@ export function RobMe({
             <ThemeToggle className="size-10 rounded-full bg-background hover:bg-surface" />
             <Link
               href="/app"
-              className="inline-flex h-10 items-center rounded-full bg-primary px-4 text-[14px] font-semibold text-primary-foreground sm:h-11 sm:px-5 sm:text-[15px]"
+              className="inline-flex h-10 items-center rounded-full border border-foreground/15 bg-background px-4 text-[14px] font-semibold hover:bg-surface sm:h-11 sm:px-5 sm:text-[15px]"
             >
               Get your own
             </Link>
@@ -239,10 +242,10 @@ export function RobMe({
         {/* The dare at a glance: the clock, the money, the score. */}
         <section className="pt-3 text-center sm:pt-8" aria-label="The dare">
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-            <h1 className="text-[13px] font-bold tracking-[0.2em] text-error uppercase sm:text-[14px]">
+            <h1 className="text-[13px] font-bold tracking-[0.2em] text-[#A82633] uppercase sm:text-[14px] dark:text-[#FF7584]">
               Try to rob me
             </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-[13px] font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-[13px] font-semibold dark:bg-surface">
               {state === 'live' && <span className="size-2 animate-pulse rounded-full bg-error" />}
               <NetworkLogo size={16} />
               {(w?.network ?? 'mainnet') === 'mainnet' ? 'QoreChain Mainnet' : 'QoreChain Testnet'}
@@ -250,12 +253,18 @@ export function RobMe({
           </div>
 
           {state === 'taken' || state === 'over' ? (
-            <p className={`${headline} max-w-[16ch]`}>
-              {state === 'taken'
-                ? 'Someone took it.'
-                : dare?.historyKnown
-                  ? 'Time’s up. Nobody took it.'
-                  : 'Time’s up.'}
+            <p className={headline}>
+              {state === 'taken' ? (
+                'Someone took it.'
+              ) : dare?.historyKnown ? (
+                <>
+                  Time’s up.
+                  <br />
+                  Nobody took it.
+                </>
+              ) : (
+                'Time’s up.'
+              )}
             </p>
           ) : state === 'open' ? (
             <p className={`${headline} max-w-[16ch]`}>Here are my 12 words. Take the money.</p>
@@ -267,7 +276,7 @@ export function RobMe({
               role="timer"
               aria-label={`${Number(h)} hours ${Number(mi)} minutes left`}
             >
-              <p className="flex items-start justify-center text-[clamp(64px,21vw,168px)] leading-[0.95] font-semibold tracking-[-0.05em] tabular">
+              <p className="flex items-start justify-center text-[clamp(64px,21vw,148px)] leading-[0.95] font-semibold tracking-[-0.05em] tabular">
                 <Digits value={h} unit="hours" />
                 <span className="px-[0.06em] text-muted-foreground/50">:</span>
                 <Digits value={mi} unit="minutes" />
@@ -309,6 +318,8 @@ export function RobMe({
                   rel="noreferrer"
                   className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-semibold text-primary-foreground"
                 >
+                  {/* biome-ignore lint/performance/noImgElement: the explorer's own small mark */}
+                  <img src="/brand/qore-explorer.png" alt="" width={18} height={18} className="rounded" />
                   Their transaction <ArrowRight className="size-4" />
                 </a>
               )}
@@ -320,8 +331,10 @@ export function RobMe({
                       href={NETWORKS[dare.network].explorerTx(dare.takeoutTx)}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-semibold text-link"
+                      className="inline-flex items-center gap-1 font-semibold text-link"
                     >
+                      {/* biome-ignore lint/performance/noImgElement: the explorer's own small mark */}
+                      <img src="/brand/qore-explorer.png" alt="" width={16} height={16} className="rounded" />
                       I took it out myself →
                     </a>
                   ) : (
@@ -331,198 +344,221 @@ export function RobMe({
               )}
             </>
           ) : (
-            <p className="mx-auto mt-5 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-              {tab === 'testnet'
-                ? 'The public wallet is being funded. Back in a moment.'
-                : 'A real wallet on QoreChain mainnet with its 12 words public. They go up here the moment its second key is registered on chain, never before.'}
-            </p>
+            <>
+              {tab === 'mainnet' && (
+                <div className="mx-auto mt-6 grid max-w-xl grid-cols-3 gap-2 sm:mt-8">
+                  {[
+                    ['~$100', 'in QOR'],
+                    ['72 h', 'to take it'],
+                    ['12 words', 'public'],
+                  ].map(([big, small]) => (
+                    <div key={big} className="rounded-3xl bg-background px-2 py-4">
+                      <p className="text-[24px] leading-none font-semibold tracking-[-0.03em] sm:text-[32px]">
+                        {big}
+                      </p>
+                      <p className="mt-1.5 text-[13px] text-muted-foreground">{small}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="mx-auto mt-5 max-w-md text-[15px] leading-relaxed text-muted-foreground">
+                {tab === 'testnet'
+                  ? 'The public wallet is being funded. Back in a moment.'
+                  : 'A real wallet on QoreChain mainnet. Its 12 words go up here the moment its second key is registered on chain, never before.'}
+              </p>
+            </>
           )}
         </section>
 
         {w && (
-          <section
-            className="mt-8 rounded-[32px] bg-background p-5 sm:mt-12 sm:p-8"
-            aria-labelledby="words-title"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="words-title" className="text-[20px] font-semibold tracking-tight sm:text-[24px]">
-                The 12 words
-              </h2>
-              <button
-                type="button"
-                onClick={() => copy('words', w.words)}
-                className={`inline-flex h-11 items-center gap-1.5 rounded-full px-5 text-[15px] font-semibold transition-colors ${copied === 'words' ? 'bg-success-muted text-success' : 'bg-primary text-primary-foreground'}`}
-              >
-                {copied === 'words' ? <Check className="size-4" /> : <Copy className="size-4" />}
-                {copied === 'words' ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-            <ol className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2">
-              {words.map((word, i) => (
-                <li
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the 12 words are a fixed, ordered list
-                  key={`${i}-${word}`}
-                  className="rounded-xl bg-surface px-2.5 py-2.5 text-[16px] sm:px-3.5 sm:py-3"
+          <div className="mt-8 grid gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-2 lg:items-start">
+            <section className="rounded-[32px] bg-background p-5 sm:p-8" aria-labelledby="words-title">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="words-title" className="text-[20px] font-semibold tracking-tight sm:text-[24px]">
+                  The 12 words
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => copy('words', w.words)}
+                  className={`inline-flex h-11 items-center gap-1.5 rounded-full px-5 text-[15px] font-semibold transition-colors ${copied === 'words' ? 'bg-success-muted text-success' : 'bg-primary text-primary-foreground'}`}
                 >
-                  <span className="mr-1.5 text-xs text-muted-foreground tabular">{i + 1}</span>
-                  {word}
-                </li>
-              ))}
-            </ol>
-            <dl className="mt-3 divide-y rounded-2xl bg-surface text-sm">
-              <Row label="Address">
-                <a
-                  href={NETWORKS[w.network].explorerAddress(w.qor1)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs text-link"
-                  title="Watch it on explore.qore.network"
-                >
-                  {/* biome-ignore lint/performance/noImgElement: the explorer's own small mark */}
-                  <img src="/brand/qore-explorer.png" alt="" width={16} height={16} className="rounded" />
-                  {shortAddress(w.qor1)}
-                </a>
-                <CopyButton
-                  on={copied === 'qor1'}
-                  onClick={() => copy('qor1', w.qor1)}
-                  label="Copy the address"
-                />
-              </Row>
-              <Row label="Private key">
-                {key ? (
-                  <>
-                    <span className="font-mono text-xs">{shortAddress(key, 8, 6)}</span>
-                    <CopyButton
-                      on={copied === 'key'}
-                      onClick={() => copy('key', key)}
-                      label="Copy the private key"
-                    />
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={async () => setKey((await seedOnlyAccount(w.words)).privateKey)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-background px-3 text-xs font-semibold"
+                  {copied === 'words' ? <Check className="size-4" /> : <Copy className="size-4" />}
+                  {copied === 'words' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <ol className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2">
+                {words.map((word, i) => (
+                  <li
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the 12 words are a fixed, ordered list
+                    key={`${i}-${word}`}
+                    className="rounded-xl bg-surface px-2.5 py-2.5 text-[16px] sm:px-3.5 sm:py-3"
                   >
-                    <Eye className="size-3.5" /> Show
-                  </button>
-                )}
-              </Row>
-            </dl>
-            <p className="mt-3 flex items-start gap-2 text-[13px] font-medium text-warning">
-              <ShieldAlert className="mt-px size-4 shrink-0" />
-              Nobody needs to send this wallet anything. Anyone asking you for gas is a scammer.
-            </p>
-          </section>
-        )}
+                    <span className="mr-1.5 text-xs text-muted-foreground tabular">{i + 1}</span>
+                    {word}
+                  </li>
+                ))}
+              </ol>
+              <dl className="mt-3 divide-y rounded-2xl bg-surface text-sm">
+                <Row label="Address">
+                  <a
+                    href={NETWORKS[w.network].explorerAddress(w.qor1)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs text-link"
+                    title="Watch it on explore.qore.network"
+                  >
+                    {/* biome-ignore lint/performance/noImgElement: the explorer's own small mark */}
+                    <img src="/brand/qore-explorer.png" alt="" width={16} height={16} className="rounded" />
+                    {shortAddress(w.qor1)}
+                  </a>
+                  <CopyButton
+                    on={copied === 'qor1'}
+                    onClick={() => copy('qor1', w.qor1)}
+                    label="Copy the address"
+                  />
+                </Row>
+                <Row label="Private key">
+                  {key ? (
+                    <>
+                      <span className="font-mono text-xs">{shortAddress(key, 8, 6)}</span>
+                      <CopyButton
+                        on={copied === 'key'}
+                        onClick={() => copy('key', key)}
+                        label="Copy the private key"
+                      />
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={async () => setKey((await seedOnlyAccount(w.words)).privateKey)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-background px-3 text-xs font-semibold"
+                    >
+                      <Eye className="size-3.5" /> Show
+                    </button>
+                  )}
+                </Row>
+              </dl>
+              <p className="mt-3 flex items-start gap-2 text-[13px] font-medium text-warning">
+                <ShieldAlert className="mt-px size-4 shrink-0" />
+                Nobody needs to send this wallet anything. Anyone asking you for gas is a scammer.
+              </p>
+            </section>
 
-        {w && (
-          <section id="try" className="mt-3 rounded-[32px] bg-background p-5 sm:mt-5 sm:p-8">
-            <h2 className="text-[20px] font-semibold tracking-tight sm:text-[24px]">Try it</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Signed in your browser with only the 12 words, or paste them into any wallet you like.
-            </p>
-            {canTry ? (
-              <>
-                <ul className="mt-4 space-y-2">
-                  {(Object.keys(ATTACKS) as AttackId[]).map((id) => {
-                    const Icon = ICON[id]
-                    const r = runs[id]
-                    const working = r?.phase === 'signing' || r?.phase === 'sending'
-                    return (
-                      <li key={id} className="rounded-2xl bg-surface p-3.5 sm:p-4">
-                        <div className="flex items-center gap-3">
-                          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-background">
-                            {working ? (
-                              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                            ) : (
-                              <Icon className="size-[18px]" />
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-semibold">{ATTACKS[id].title}</span>
-                            <span className="block text-[13px] leading-snug text-muted-foreground">
-                              {ATTACKS[id].what}
+            <section id="try" className="rounded-[32px] bg-background p-5 sm:p-8">
+              <h2 className="text-[20px] font-semibold tracking-tight sm:text-[24px]">Try it</h2>
+              {canTry && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Signed in your browser with only the 12 words, or paste them into any wallet you like.
+                </p>
+              )}
+              {canTry ? (
+                <>
+                  <ul className="mt-4 space-y-2">
+                    {(Object.keys(ATTACKS) as AttackId[]).map((id) => {
+                      const Icon = ICON[id]
+                      const r = runs[id]
+                      const working = r?.phase === 'signing' || r?.phase === 'sending'
+                      return (
+                        <li key={id} className="rounded-2xl bg-surface p-3.5 sm:p-4">
+                          <div className="flex items-center gap-3">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-background">
+                              {working ? (
+                                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                              ) : (
+                                <Icon className="size-[18px]" />
+                              )}
                             </span>
-                          </span>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => attack(id)}
-                            className="h-11 shrink-0 rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground disabled:opacity-40"
-                          >
-                            Try
-                          </button>
-                        </div>
-                        {r && (
-                          <div className="mt-3 border-t pt-3 text-sm" aria-live="polite">
-                            {r.phase === 'signing' && (
-                              <p className="text-muted-foreground">Signing with the 12 words…</p>
-                            )}
-                            {r.phase === 'sending' && (
-                              <p className="text-muted-foreground">Sending it to QoreChain…</p>
-                            )}
-                            {r.phase === 'error' && <p className="text-warning">{r.error}</p>}
-                            {r.phase === 'done' && (
-                              <>
-                                <p
-                                  className={`flex flex-wrap items-center gap-x-2 font-semibold ${r.code === 0 ? 'text-success' : 'text-error'}`}
-                                >
-                                  {r.code === 0 ? (
-                                    <Check className="size-4" />
-                                  ) : (
-                                    <ShieldX className="size-4" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-semibold">{ATTACKS[id].title}</span>
+                              <span className="hidden text-[13px] leading-snug text-muted-foreground sm:block">
+                                {ATTACKS[id].what}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => attack(id)}
+                              className="h-11 shrink-0 rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground disabled:opacity-40"
+                            >
+                              Try
+                            </button>
+                          </div>
+                          {id === 'send' && (
+                            <input
+                              value={to}
+                              onChange={(e) => setTo(e.target.value)}
+                              placeholder="Send it to: your qor1 address (optional)"
+                              aria-label="Where Send everything sends the money (your qor1 address, optional)"
+                              spellCheck={false}
+                              autoComplete="off"
+                              className="mt-3 h-10 w-full rounded-xl bg-background px-3 font-mono text-[13px] outline-none placeholder:font-sans focus:ring-2 focus:ring-ring"
+                            />
+                          )}
+                          {r && (
+                            <div className="mt-3 border-t pt-3 text-sm" aria-live="polite">
+                              {r.phase === 'signing' && (
+                                <p className="text-muted-foreground">Signing with the 12 words…</p>
+                              )}
+                              {r.phase === 'sending' && (
+                                <p className="text-muted-foreground">Sending it to QoreChain…</p>
+                              )}
+                              {r.phase === 'error' && <p className="text-warning">{r.error}</p>}
+                              {r.phase === 'done' && (
+                                <>
+                                  <p
+                                    className={`flex flex-wrap items-center gap-x-2 font-semibold ${r.code === 0 ? 'text-success' : 'text-error'}`}
+                                  >
+                                    {r.code === 0 ? (
+                                      <Check className="size-4" />
+                                    ) : (
+                                      <ShieldX className="size-4" />
+                                    )}
+                                    {r.code === 0 ? 'accepted' : `refused · ${r.codespace} ${r.code}`}
+                                    {r.code !== 0 && (
+                                      <span className="font-normal text-muted-foreground">
+                                        · no block, no fee
+                                      </span>
+                                    )}
+                                  </p>
+                                  {!refusedByKey(r) && (
+                                    <p className="mt-0.5 text-muted-foreground">{plain(r)}</p>
                                   )}
-                                  {r.code === 0 ? 'accepted' : `refused · ${r.codespace} ${r.code}`}
-                                  {r.code !== 0 && (
-                                    <span className="font-normal text-muted-foreground">
-                                      · no block, no fee
-                                    </span>
-                                  )}
-                                </p>
-                                <p className="mt-0.5 text-muted-foreground">
-                                  {plain(r)}{' '}
                                   <button
                                     type="button"
                                     onClick={() => setDetails(details === id ? null : id)}
-                                    className="font-semibold text-link"
+                                    className="mt-0.5 text-[13px] font-semibold text-link"
                                   >
                                     {details === id ? 'Hide' : 'What QoreChain said'}
                                   </button>
-                                </p>
-                                {details === id && (
-                                  <p className="mt-1.5 rounded-xl bg-background px-3 py-2 font-mono text-[11px] break-all text-muted-foreground">
-                                    {r.codespace} {r.code}: {r.rawLog}
-                                  </p>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-                <label className="mt-3 block">
-                  <span className="text-xs text-muted-foreground">
-                    Where “Send everything” sends it (your qor1 address, optional)
-                  </span>
-                  <input
-                    value={to}
-                    onChange={(e) => setTo(e.target.value)}
-                    placeholder="qor1…"
-                    spellCheck={false}
-                    autoComplete="off"
-                    className="mt-1 h-11 w-full rounded-xl bg-surface px-3 font-mono text-sm outline-none focus:ring-2 focus:ring-ring"
-                  />
-                </label>
-              </>
-            ) : (
-              <p className="mt-4 rounded-2xl bg-surface px-4 py-5 text-sm text-muted-foreground">
-                The dare is over. The words still work in any wallet; QoreChain still asks for the second key.
-              </p>
-            )}
-          </section>
+                                  {details === id && (
+                                    <p className="mt-1.5 rounded-xl bg-background px-3 py-2 font-mono text-[11px] break-all text-muted-foreground">
+                                      {r.codespace} {r.code}: {r.rawLog}
+                                    </p>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {Object.values(runs).some((r) => r && refusedByKey(r)) && (
+                    <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
+                      pqc 21: the second signature didn’t match the key this wallet registered. Refused before
+                      any block, so nothing moved and nobody paid a fee.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="mt-4 rounded-2xl bg-surface px-4 py-5 text-sm text-muted-foreground">
+                  {state === 'taken'
+                    ? 'Someone moved money out with both signatures. Their transaction is above.'
+                    : 'The dare is over. The words still work in any wallet; QoreChain still asks for the second key.'}
+                </p>
+              )}
+            </section>
+          </div>
         )}
 
         <div className="mt-3 grid gap-3 sm:mt-5 sm:gap-5 md:grid-cols-2">
@@ -533,10 +569,8 @@ export function RobMe({
             <section className="rounded-[32px] bg-background p-5 sm:p-7">
               <h2 className="text-[17px] font-semibold tracking-tight">Why it holds</h2>
               <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-                QoreChain asks every transaction for two signatures, and the 12 words make only the first.{' '}
-                {tab === 'mainnet'
-                  ? 'The second key was made at random on my device, sealed behind my fingerprint, and registered on chain before these words went public.'
-                  : 'The second key was made at random, never from these words, and registered on chain before they went public.'}
+                QoreChain checks two signatures on every transaction. The 12 words make only the first;{' '}
+                {tab === 'mainnet' ? 'the second is behind my fingerprint.' : 'the second was never in them.'}
               </p>
               <Link
                 href="/docs/how-it-works"
@@ -635,7 +669,7 @@ function Rules({ tab, d, usd }: { tab: Tab; d: RobState; usd: number | null }) {
     ['Move it out and it’s yours.', 'No form, no catch.'],
     [
       mainnet ? 'Never send it anything.' : 'You never need to send it anything.',
-      'Anyone asking you for gas is a scammer.',
+      'Trying costs nothing: a refused attempt pays no fee.',
     ],
     ['Not included:', 'my phone, my laptop, my backup code. You have my words, not my device.'],
     ['Ends:', ends],
