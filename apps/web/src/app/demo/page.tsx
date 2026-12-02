@@ -11,8 +11,12 @@ export const metadata: Metadata = {
 
 const STEPS: { at: string; what: string; href: string }[] = [
   { at: '0:00', what: 'The problem: seed phrases get phished', href: '/' },
-  { at: '0:20', what: 'Our public wallet: its 12 words are on the page', href: '/rob-me' },
-  { at: '0:25', what: 'Rob it with the words: refused by QoreChain, pqc 21', href: '/rob-me' },
+  { at: '0:20', what: 'Our public wallet: its 12 words are on the page', href: '/rob-me?net=testnet' },
+  {
+    at: '0:25',
+    what: 'Rob it with the words: refused by QoreChain, pqc 21 (today: Security → Test your protection)',
+    href: '/app/security',
+  },
   {
     at: '0:39',
     what: 'Why: the second key is random, behind your Face ID, registered first',
