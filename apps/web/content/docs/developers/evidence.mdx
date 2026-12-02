@@ -15,7 +15,7 @@ Open any hash at `https://explore.qore.network/tx/<hash>?network=testnet`.
 | Public rob-me wallet | `qor1w57dgyvjgmf20frvfa4653wklfhyx6lq65g926` |
 | Wallet-library check account | `qor1fpxejh7vmdetpzdudnzxvl4jtcfeq5mlp42xlq` |
 
-## Transactions
+## Transactions (1 December)
 
 | What | Hash |
 |---|---|
@@ -27,6 +27,71 @@ Open any hash at `https://explore.qore.network/tx/<hash>?network=testnet`.
 | Vault deposit by plain bank send to its `qor1` form | `3907498D78BB892D1AF09B19DBB7442546009A17DD90C3F7A594F0B1DE3E2F3E` |
 | Vault withdrawal by `MsgCrossVMCall`, checked by `pqcVerify` | `73686BE3AA5BE5AB809453C5192A593EB4C4D8C12402CD93D2F658DF48023350` |
 | VaultFactory deployed (`forge create`) | `0xae92f475956f7529dbe439b0ac260b2c2ac9a13d5ce3c64dad8f8d1f18729e20` |
+
+## Every journey, 2 December
+
+On 2 December every journey was run on testnet three ways: by script with the wallet's own chain library (a fresh account, `qor1r7mqq2rm9gn2ppz9etuhmwyzmfx2ghuwnj0usw`), on the wallet's own screens behind a passkey (`qor19ujnp4hwtwecra4fnty3sdjp9902mmfpmzmxht`), and by an app asking the extension (`qor1q0y6q4nvtyj8q8zs8w2kel045lnwfmuuux0lkt`). Open any hash at `https://explore.qore.network/tx/<hash>?network=testnet`.
+
+### By script
+
+| What | Hash |
+|---|---|
+| Funded with 22 QOR by the deployer | `1C1DF8631F6E7591BA74B242CC4E9737CC026A033374A9DC84B41C7577D1D2AC` |
+| Key two registered as the account's first transaction | `C0207F2202F63F93BB8769EA296A3B9EFA9F88411975DF33478D3AC51092CE4A` |
+| Send 0.5 QOR with both keys | `02D0A19C8910F82C954E5A24D8B1CDF2BEAA1175988581CBC0C275B9FD423B2C` |
+| Pay 0.01 QOR and stake 1 QOR in one transaction (what an app asks through kannuki_signAndBroadcast) | `9015498A458BA15408E676488A8B6ED2D03EB5FF9AB432B95FDBFA5A243C6242` |
+| Swap 2 QOR to fUSD on the AMM | `616A9F6425D303A1DB56889F73C80B173A379CF20E20DD911B469C3DF520910C` |
+| Stake 10 QOR and lock it for 3 months (staking tier) in one transaction | `4AEB30785A3379009589D3F4C1FF54FE89BFBDE8D9C30F363D10E3C1BB79A161` |
+| EVM window scoped to the vault factory: one transaction, a fee budget and no money | `3458BD36BD03B89AAB62D177A69FF2722705E481A53F3332197933B1AFC75283` |
+| createVault inside that window (empty: no money rides in a window) | `0x6b3c68e7fcf63c86ed4bdfeff698c106ce8ae2c268ae6fe6863179a396b4ce5b` |
+| First deposit of 5 QOR, a bank send signed with both keys | `FD43F4E9673569879CB27CC3A7FA3FA06100F809C7DF7E2F9C2077B22C6FFAD9` |
+| Vault deposit of 1 QOR (bank send to the vault) | `979D6E95A5491FA7DD6D745D2BBC9DACBB8A4A6EEC3035967B988F4A591F19AB` |
+| Vault withdrawal of 1 QOR, within the daily limit, checked by pqcVerify (MsgCrossVMCall, no window) | `FA64E79DF6AFBFF51B4EB1A97F6C91334C7E9834C07E490DA44BEBBAFEBE01C7` |
+| Vault withdrawal of 3 QOR, above the limit: queued for 24 hours | `8415E12B22AB375EF81D68B18A11878EC8A4C5D4D719A5EE3F1F016211A1A893` |
+| fUSD.approve(spender, 1 fUSD) from EVM code, sent as MsgCrossVMCall (both keys, no EVM window) | `7E8C4A60653941ED007245C5470860D0AA13EB898745B91D201D3CB45EFE016D` |
+| Daily allowance linked: 1 QOR a payment, 3 QOR a day (abstract-account key with a spending rule) | `89C3D89B9DAD9A5B7E436A59FD9A3B78C4C8DF745C009204EDCF94227C8219F3` |
+
+The same account, attacked afterwards with its 12 words alone, was refused with `pqc` 21.
+
+### On the wallet's own screens
+
+| What | Hash |
+|---|---|
+| funded with 12.6 QOR by the deployer | `550C0BEB617674CD5A9DB67BF7B9FDEE60E1201B419C5B02C77D08DB90222265` |
+| Second key registered during setup, as the account’s first transaction (starter funds arrived first) | `532FB672B264F733BCE983E56ECCBCDB83576C08F79D7C8988D4C2BA240AE018` |
+| Send 0.1 QOR on its real screen: included | `873971C282023628482F84F6BEFCDA2395C4C7920CAF1C01BA151F97467D94DE` |
+| Swap 0.5 QOR to fUSD on its real screen: included | `2EEBDFC08896D666C24FC5993A4840F708E09571EA290A8FCC5F06FD5A481222` |
+| Stake 10 QOR locked for 3 months on its real screen: included | `20AB116551BD30B038666B9C7C639AAC922C7A2E353B521D7B986F1FF3E2649B` |
+| Start saving, step 1: the EVM window scoped to the vault factory (a fee budget, no money) | `58F95FE6A217DAFE30CC619AEC7F79031E8D8CC58C7971D42B2B657384420E8D` |
+| Start saving, step 2: createVault inside that window, empty | `4A148F2CA9446305C158658349B33C3345734BDC59BBE32642012083C67CD8CB` |
+| Start saving, step 3: the first deposit of 1 QOR, a bank send with both keys (all three under one approval) | `4DC7784CE50D2601DA5DDE1B5B6E01DD28D97ACC636278C41F1F9A68C7E2BDCF` |
+| Vault withdrawal of 0.3 QOR inside the daily limit, checked by pqcVerify (the vault went from 1 to 0.7 QOR; hash read from the chain) | `309F3287EA471F5D57F64BF2BDE7B4F63E60A6D2F342B73A170149133FD42B91` |
+| Daily allowance turned on (spending rule on QoreChain) | `21FF2FE138FC4DB857438F0D75B1AF043F661E8904757472F87EE89E4677A1B8` |
+| Pay 0.2 QOR from the daily allowance, no prompt (allowance key + relayer): included | `C01BD627F82A3B2AF672F31690D3FCA309FC58BE3C8771A0ABC81CD62D7D74D2` |
+| Change lock: a new second key registered on QoreChain (testnet moved, mainnet had none), the old backup code retired | `5B767725A369DCE31A78240C30046F5832CCCB25C0C652BE662C4ED3536BA5CD` |
+| Send 0.05 QOR after the lock change, signed with the new key two: included | `01608121229C7D81CD162EDDC5E969B78760ED6C3DA32190F77866E6C06F97EF` |
+
+### An app asking the extension
+
+| What | Hash |
+|---|---|
+| funded with 1.3 QOR by the deployer | `BC2622D9C4F1AD6973806A0AB152254B812791384FB0570DFEBC814EBB2DCC0A` |
+| a site’s payment of 0.01 QOR: included | `11E4733FA1C5C2442B3CEF9250855C1D1F40208ED4341FB93797FBB06CA9EA57` |
+| a site’s two-step transaction (pay 0.01 QOR + stake 1 QOR): included | `AA9B21B07AB21C266E211142D8D96A3E65847B2A87299046E67B673CEE3E8019` |
+| a site’s contract call (fUSD.approve through viem) sent as MsgCrossVMCall: landed, and the token recorded it | `E7111806F1577E595123A8802B27F60B6CB5456DD5688C4DA119475216E3519A` |
+
+### The public wallet's own life
+
+| What | Hash |
+|---|---|
+| Funded with 20 QOR by the deployer | `6E1A24538A0E9DFD0DC3A1CFA2CDD04457893BD933E33CA00C5D97544FC00333` |
+| Swap 1 QOR to fUSD | `84C7E678FC30EE47464E7C66FAD7AC2DE1B1A8463BD640D9FA82B15A5179FE27` |
+| Stake 10 QOR, locked for 3 months | `F673F08E8976D98D51E68DF51DE7C40D1A08A7A62C11F78EDF4C1EABE367FED6` |
+| EVM window scoped to the vault factory: one transaction, a fee budget and no money | `59A4F78351EDA009BE288A6C881B1194492C425BD5F12DA6B708EA70E09654A6` |
+| createVault (empty), 2 QOR a day | `0x7382206a36bfa65d9687200b845e830d63998688dbd7c37ea6399583d5144a6e` |
+| First deposit of 4 QOR, a bank send signed with both keys | `E990376D2BE9DFF62F41EBF7DD8B4CBE064734D8EA46837D2631E0D4BD31314F` |
+| Withdraw 1 QOR, inside the daily limit (pqcVerify) | `FD2D4D61AB2D31BA5CA758C380B62AE5D49004DB83C677F938EBB5A907D4727C` |
+| Withdraw 2.5 QOR, above what is left today: queued for 24 hours | `C8E2B74F9D0C06C70D4284B9064F627BA7161671BC21CF51F47755F6589A21AF` |
 
 ## Refusals
 
