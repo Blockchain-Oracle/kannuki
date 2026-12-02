@@ -17,6 +17,7 @@ export interface PendingRequest {
 }
 
 const CONNECTED = 'kannuki:connected'
+export const CONNECTED_KEY = CONNECTED
 const NETWORK = 'kannuki:network'
 const req = (id: string) => `kannuki:req:${id}`
 const tx = (hash: string) => `kannuki:tx:${hash.toLowerCase()}`
@@ -54,6 +55,8 @@ export async function liveAccount(): Promise<LiveAccount | null> {
   return ((await chrome.storage.local.get(ACCOUNT_KEY))[ACCOUNT_KEY] as LiveAccount | undefined) ?? null
 }
 export const mirrorAccount = (account: LiveAccount) => chrome.storage.local.set({ [ACCOUNT_KEY]: account })
+/** The wallet is gone from this browser: no account is open, and no site stays connected to one that was. */
+export const forgetWallet = () => chrome.storage.local.remove([ACCOUNT_KEY, CONNECTED])
 
 export const savePending = (r: PendingRequest) => chrome.storage.session.set({ [req(r.id)]: r })
 export async function takePending(id: string): Promise<PendingRequest | null> {

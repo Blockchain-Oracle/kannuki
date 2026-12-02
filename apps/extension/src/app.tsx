@@ -11,7 +11,7 @@ import { StartFlow } from '@/features/start/start-flow'
 import { useWallet } from '@/lib/wallet/wallet-context'
 import { usePathname, useSearchParams } from '../shims/next-navigation'
 import { ApproveRequest } from './approve'
-import { mirrorAccount, mirrorNetwork } from './connect-store'
+import { forgetWallet, mirrorAccount, mirrorNetwork } from './connect-store'
 import { openInTab, type Surface, surface } from './routes'
 
 /** Making a wallet creates a passkey, and Chrome only does that reliably in a real tab. */
@@ -102,6 +102,8 @@ function NetworkMirror() {
   useEffect(() => {
     if (status === 'ready' && !lookOnly && name && qor1 && evm)
       void mirrorAccount({ name, qor1, evm, pqcPublicKey })
+    // Wallet data deleted: its sites go with it, and their open pages are told.
+    if (status === 'none') void forgetWallet()
   }, [status, lookOnly, name, qor1, evm, pqcPublicKey])
   return null
 }

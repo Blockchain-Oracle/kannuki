@@ -11,6 +11,7 @@ import {
 } from '@/lib/connect/protocol'
 import {
   ACCOUNT_KEY,
+  CONNECTED_KEY,
   connectedSites,
   liveAccount,
   liveNetwork,
@@ -121,8 +122,13 @@ async function handle(
   const [sites, network, open] = await Promise.all([connectedSites(), liveNetwork(), liveAccount()])
   // What the site was told when it connected, on the network the wallet is on now. A site is connected to one
   // account: while the wallet has another one open, the site counts as not connected until the person connects it.
+  // With no record of which account is open (no wallet, or its data was deleted) nobody is connected: fail closed.
+  // The window that signs checks the binding again itself, against the wallet, at the moment of signing.
   const told = sites[origin]
-  const site = told && (!open || open.qor1 === told.qor1) ? { ...told, network } : null
+  const site =
+    told && open && open.qor1 === told.qor1
+      ? { ...told, name: open.name, pqcPublicKey: open.pqcPublicKey || told.pqcPublicKey, network }
+      : null
 
   // Answers that need nobody.
   if (method === 'kannuki_accounts') return { result: site }
@@ -210,34 +216,44 @@ export default defineBackground(() => {
     handle(msg, sender).then(sendResponse, () => sendResponse({ error: ERR.unsupported }))
     return true
   })
-  // A site disconnected from the wallet's own list: its open pages are told their account is gone.
+  // A site was disconnected (from the wallet's own list, or with the wallet's data), or connected to another account
+  // from one of its pages: every open page of that site hears it, not only the one that asked.
   chrome.storage.onChanged.addListener((changes, area) => {
-    const change = changes['kannuki:connected']
+    const change = changes[CONNECTED_KEY]
     if (area !== 'local' || !change) return
-    const now = (change.newValue ?? {}) as Record<string, unknown>
-    const gone = Object.keys((change.oldValue ?? {}) as Record<string, unknown>).filter((o) => !(o in now))
-    if (!gone.length) return
-    chrome.tabs.query({}).then((tabs) => {
-      for (const t of tabs)
-        for (const origin of gone) if (t.id !== undefined) void notify(t.id, 'accountsChanged', [], origin)
+    type Told = { qor1?: string; evm?: string }
+    const now = (change.newValue ?? {}) as Record<string, Told>
+    const before = (change.oldValue ?? {}) as Record<string, Told>
+    const gone = Object.keys(before).filter((o) => !(o in now))
+    const moved = Object.keys(now).filter((o) => before[o]?.qor1 !== now[o]?.qor1)
+    if (!gone.length && !moved.length) return
+    Promise.all([chrome.tabs.query({}), liveAccount()]).then(([tabs, open]) => {
+      for (const t of tabs) {
+        if (t.id === undefined) continue
+        for (const origin of gone) void notify(t.id, 'accountsChanged', [], origin)
+        for (const origin of moved)
+          void notify(
+            t.id,
+            'accountsChanged',
+            open && open.qor1 === now[origin]?.qor1 ? [now[origin]?.evm] : [],
+            origin,
+          )
+      }
     })
   })
   // Another account was opened in the wallet: a site connected to it hears its address, every other connected site
   // hears that it has no account now (it gets one when the person connects this account to it).
   chrome.storage.onChanged.addListener((changes, area) => {
     const change = changes[ACCOUNT_KEY]
-    const now = change?.newValue as { qor1?: string; evm?: string } | undefined
-    if (
-      area !== 'local' ||
-      !now?.qor1 ||
-      now.qor1 === (change?.oldValue as { qor1?: string } | undefined)?.qor1
-    )
-      return
+    if (area !== 'local' || !change) return
+    // No account open any more (the wallet's data was deleted) counts as a change too: every site loses its account.
+    const now = (change.newValue as { qor1?: string } | undefined)?.qor1 ?? null
+    if (now === ((change.oldValue as { qor1?: string } | undefined)?.qor1 ?? null)) return
     Promise.all([connectedSites(), chrome.tabs.query({})]).then(([sites, tabs]) => {
       for (const [origin, told] of Object.entries(sites))
         for (const t of tabs)
           if (t.id !== undefined)
-            void notify(t.id, 'accountsChanged', told.qor1 === now.qor1 ? [told.evm] : [], origin)
+            void notify(t.id, 'accountsChanged', told.qor1 === now ? [told.evm] : [], origin)
     })
   })
   // The wallet moved to the other network: tell every page, as an EVM wallet does.

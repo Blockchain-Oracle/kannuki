@@ -221,6 +221,10 @@ answer as if nobody is connected, and signing requests are refused with `4100`. 
 approval window offers the account that is open now; going back to the first account brings it back on its own. A
 site never learns of an account the person didn't show it, and the address it shows is always the one that signs.
 
+The approval window checks this again at the moment of signing, against what is stored then: a window left open
+while the site is disconnected, or connected to another account, turns into "This site isn't connected" and answers
+`4100`. Removing the wallet from the browser removes every connection with it.
+
 ## Where the code is
 
 | Piece | File |

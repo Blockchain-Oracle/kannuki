@@ -12,6 +12,7 @@ import {
   Send,
   ShieldCheck,
   ShieldX,
+  Unplug,
   Users,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -56,8 +57,8 @@ import { QOR_IDENTITY, tokenIdentity } from '@/lib/tokens'
 import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 import { useSearchParams } from '../shims/next-navigation'
+import { useConnectedTo, useWithBound } from './bound'
 import {
-  connectedSites,
   dropPending,
   mirrorNetwork,
   type PendingRequest,
@@ -74,7 +75,7 @@ const TEN_MINUTES = 10 * 60_000
  * and waits for the person. Closing the window is the same as declining.
  */
 export function ApproveRequest() {
-  const { status, account, wallet, net, network, withActive, lookOnly, setNetwork } = useWallet()
+  const { status, account, wallet, net, network, lookOnly, setNetwork } = useWallet()
   const withLock = useWithLock()
   const id = useSearchParams().get('id')
   const [req, setReq] = useState<PendingRequest | null | undefined>(undefined)
@@ -82,12 +83,9 @@ export function ApproveRequest() {
   const [error, setError] = useState<string | null>(null)
   const answered = useRef(false)
   const protection = useProtection(net, account?.qor1, account?.pqPublicKeyHex)
-  // The account this site was connected to (a site is connected to one account).
-  const [connectedTo, setConnectedTo] = useState<ConnectedAccount | null>(null)
-  const from = req?.origin
-  useEffect(() => {
-    if (from) void connectedSites().then((all) => setConnectedTo(all[from] ?? null))
-  }, [from])
+  // The account this site is connected to (a site is connected to one account), kept live while the window is open.
+  const connectedTo = useConnectedTo(req?.origin)
+  const withBound = useWithBound(req?.origin)
 
   useEffect(() => {
     if (!id) return setReq(null)
@@ -212,6 +210,27 @@ export function ApproveRequest() {
   const evmApp = !req.method.startsWith('kannuki_')
 
   const connecting = req.method === 'kannuki_connect' || req.method === 'eth_requestAccounts'
+  // Nothing is shown to approve until the window knows which account this site is connected to.
+  if (!connecting && connectedTo === undefined) {
+    return (
+      <Shell site={req}>
+        <div className="h-24 animate-pulse rounded-3xl bg-surface" aria-busy="true" />
+      </Shell>
+    )
+  }
+  // The site was disconnected after it asked (from the wallet's list, or by the site itself in another tab).
+  if (!connecting && connectedTo === null) {
+    return (
+      <Stopped
+        site={req}
+        Icon={Unplug}
+        title="This site isn’t connected"
+        onClose={() => reply({ error: ERR.unauthorized })}
+      >
+        It was disconnected after it asked. Connect it again from the site, then ask once more.
+      </Stopped>
+    )
+  }
   // The wallet moved to another account after the site asked: nothing is signed with an account the site never saw.
   if (!connecting && connectedTo && connectedTo.qor1 !== account.qor1) {
     return (
@@ -284,7 +303,7 @@ export function ApproveRequest() {
               setBusy(true)
               setError(null)
               try {
-                const signed = await withActive(async (acct) => signMessageWith(acct, req.origin, message))
+                const signed = await withBound(async (acct) => signMessageWith(acct, req.origin, message))
                 await reply({ result: signed })
               } catch (e) {
                 setError(
@@ -378,7 +397,7 @@ export function ApproveRequest() {
               setBusy(true)
               setError(null)
               try {
-                const out = await withActive((acct) =>
+                const out = await withBound((acct) =>
                   signAndSend(
                     net,
                     acct,
@@ -471,7 +490,7 @@ export function ApproveRequest() {
               setBusy(true)
               setError(null)
               try {
-                const signature = await withActive((acct) =>
+                const signature = await withBound((acct) =>
                   privateKeyToAccount(`0x${acct.privateKey.replace(/^0x/, '')}` as Hex).signMessage({
                     message: { raw: pm.hex },
                   }),
@@ -586,7 +605,8 @@ function TransactionRequestView({
   onRefuse: (reason: string) => void
   onDone: (result: TransactionResult) => void
 }) {
-  const { account, net, network, withActive } = useWallet()
+  const { account, net, network } = useWallet()
+  const withBound = useWithBound(site.origin)
   const withLock = useWithLock()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -705,7 +725,7 @@ function TransactionRequestView({
             setBusy(true)
             setError(null)
             try {
-              const out = await withActive((acct) => signAndSend(net, acct, read.msgs, { gas, memo }))
+              const out = await withBound((acct) => signAndSend(net, acct, read.msgs, { gas, memo }))
               onDone(
                 out.status === 'included'
                   ? { status: 'included', hash: out.hash, height: out.height, gasUsed: out.gasUsed }
@@ -759,7 +779,8 @@ function ContractCall({
   onDecline: () => void
   onDone: (body: { result: unknown } | { error: { code: number; message: string } }) => void
 }) {
-  const { account, net, network, withActive } = useWallet()
+  const { account, net, network } = useWallet()
+  const withBound = useWithBound(site.origin)
   const withLock = useWithLock()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -832,7 +853,7 @@ function ContractCall({
             setBusy(true)
             setError(null)
             try {
-              const out = await withActive((acct) =>
+              const out = await withBound((acct) =>
                 signAndSend(net, acct, [evmCall(acct.cosmos, to, hexToBytes(data))], {
                   gas: gas.data as number,
                 }),
