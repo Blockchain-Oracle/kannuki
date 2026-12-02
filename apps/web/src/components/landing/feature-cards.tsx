@@ -450,8 +450,8 @@ function SitesCard() {
     <Frame
       group="more"
       Icon={PlugZap}
-      label="Sites connect and sign"
-      line="Through the Chrome extension. You see who is asking before anything is signed."
+      label="Apps connect and sign"
+      line="It shows up in an app’s wallet list. Sign in, pay or sign any transaction, each in its own window."
       href="/connect"
     >
       <p className="flex items-center gap-2 text-sm text-muted-foreground">

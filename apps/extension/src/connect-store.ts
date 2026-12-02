@@ -1,4 +1,4 @@
-import type { ConnectedAccount, ConnectMethod } from '@/lib/connect/protocol'
+import type { AskMethod, ConnectedAccount } from '@/lib/connect/protocol'
 
 /** A request from a site that is waiting for the person's answer in the approval window. */
 export interface PendingRequest {
@@ -9,13 +9,15 @@ export interface PendingRequest {
   /** Where the request came from, as Chrome reports it (never taken from the page). */
   origin: string
   favicon?: string
-  method: ConnectMethod
+  method: AskMethod
   params: unknown
   at: number
 }
 
 const CONNECTED = 'kannuki:connected'
+const NETWORK = 'kannuki:network'
 const req = (id: string) => `kannuki:req:${id}`
+const tx = (hash: string) => `kannuki:tx:${hash.toLowerCase()}`
 
 /** Sites the person has connected, and what each was told about the account. */
 export async function connectedSites(): Promise<Record<string, ConnectedAccount>> {
@@ -28,8 +30,39 @@ export async function setConnected(origin: string, account: ConnectedAccount | n
   await chrome.storage.local.set({ [CONNECTED]: all })
 }
 
+/**
+ * The network the wallet is on, kept where the service worker can read it (the wallet itself lives in the pages'
+ * IndexedDB). The wallet's pages write it whenever it changes.
+ */
+export const NETWORK_KEY = NETWORK
+export async function liveNetwork(): Promise<'testnet' | 'mainnet'> {
+  return (await chrome.storage.local.get(NETWORK))[NETWORK] === 'mainnet' ? 'mainnet' : 'testnet'
+}
+export const mirrorNetwork = (network: 'testnet' | 'mainnet') =>
+  chrome.storage.local.set({ [NETWORK]: network })
+
 export const savePending = (r: PendingRequest) => chrome.storage.session.set({ [req(r.id)]: r })
 export async function takePending(id: string): Promise<PendingRequest | null> {
   return ((await chrome.storage.session.get(req(id)))[req(id)] as PendingRequest | undefined) ?? null
 }
 export const dropPending = (id: string) => chrome.storage.session.remove(req(id))
+
+/**
+ * A contract call Kannuki sent for an EVM app. It went out on the native lane, so QoreChain's EVM endpoint has no
+ * receipt for it; Kannuki answers the app's receipt question from this record.
+ */
+export interface SentCall {
+  /** What the app was given: 0x + the native transaction's hash. */
+  hash: string
+  nativeHash: string
+  network: 'testnet' | 'mainnet'
+  from: string
+  to: string
+  status: 'included' | 'failed' | 'unknown'
+  height?: number
+  gasUsed?: number
+}
+export const saveCall = (c: SentCall) => chrome.storage.session.set({ [tx(c.hash)]: c })
+export async function sentCall(hash: string): Promise<SentCall | null> {
+  return ((await chrome.storage.session.get(tx(hash)))[tx(hash)] as SentCall | undefined) ?? null
+}

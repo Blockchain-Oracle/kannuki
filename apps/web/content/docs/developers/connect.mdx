@@ -1,32 +1,48 @@
 ---
-title: Connect a site
-description: How a website asks Kannuki's extension for an address, a sign-in signed by both keys, and a payment.
+title: Connect an app
+description: How any app finds Kannuki's extension, connects, signs in with both keys, pays, signs any QoreChain transaction and calls contracts from ordinary EVM code.
 icon: Plug
 ---
 
-With the [extension](/docs/extension) installed, every page gets a small object, `window.kannuki`. A site uses it to
-ask; the person answers in the extension's own window, which names the site. Try all of it on the
-[live example](/connect).
+With the [extension](/docs/extension) installed, an app can use Kannuki the way apps use any wallet: find it, connect,
+ask it to sign. The person answers each request in the extension's own window, which names the site. Try every call on
+the [live example](/connect).
 
 <Flow
-  caption="The site never holds a key. It gets an address after Connect, and one answer per request after that."
+  caption="The app never holds a key. It gets an address after Connect, and one answer per request after that."
   steps={[
-    { where: 'device', title: 'The site asks', line: 'window.kannuki.request({ method, params }) from the page.' },
+    { where: 'device', title: 'The app asks', line: 'Through window.kannuki, or the Ethereum provider Kannuki announces.' },
     { where: 'device', title: 'The extension checks', line: 'It knows which site is asking from Chrome, not from the page.' },
     { where: 'device', title: 'You decide', line: 'Its own window shows the site and exactly what is asked. Closing it declines.' },
-    { where: 'chain', title: 'QoreChain, for a payment', line: 'Signed with both keys and checked like any other transaction.' },
+    { where: 'chain', title: 'QoreChain', line: 'Every transaction is signed with both keys and checked like any other.' },
   ]}
 />
 
-<Shot name="connect-approve" alt="The extension's three approval windows: connect, sign a message, send a payment" caption="What the person sees for each request: the site's address, exactly what is asked, and two buttons. An account that isn't protected yet can't be asked to pay." />
+<Shot name="connect-site" alt="The live example: Kannuki connected, the kinds of request an app can make, the code for each" caption="The live example at kannuki.xyz/connect: the wallet it found, what it can ask for, the code for each, and the result." />
+
+## Three ways in
+
+| Your app already speaks | Use | What you get |
+|---|---|---|
+| Nothing yet | `window.kannuki.request({ method, params })` | Everything on this page |
+| QoreChain's own wallet (`signAndBroadcast`) | `window.kannuki.native` | The same call, same request and result shape |
+| Ethereum wallets (viem, wagmi, ethers) | The EIP-1193 provider, found through EIP-6963 | Connect, switch network, sign in, send contract calls |
 
 ## Find it
 
 ```ts
-const kannuki = window.kannuki // { isKannuki: true, version: '1', request() }
-// It can appear a moment after the page starts:
-window.addEventListener('kannuki#initialized', () => { /* window.kannuki is there now */ })
+// The way any EVM app fills its wallet list (EIP-6963). Kannuki announces itself as rdns "xyz.kannuki".
+window.addEventListener('eip6963:announceProvider', (e) => {
+  if (e.detail.info.rdns === 'xyz.kannuki') provider = e.detail.provider
+})
+window.dispatchEvent(new Event('eip6963:requestProvider'))
+
+// Or directly. It can appear a moment after the page starts:
+const kannuki = window.kannuki // { isKannuki: true, version: '2', request(), native, ethereum }
+window.addEventListener('kannuki#initialized', () => { /* it is there now */ })
 ```
+
+Kannuki never takes over `window.ethereum`, so it doesn't fight other wallets for it.
 
 ## Requests
 
@@ -36,24 +52,15 @@ window.addEventListener('kannuki#initialized', () => { /* window.kannuki is ther
 | `kannuki_accounts` | No | The same object if this site is connected, otherwise `null` |
 | `kannuki_signMessage` `{ message }` | Yes, every time | `{ signed, signature, pqcSignature, publicKey, pqcPublicKey }` |
 | `kannuki_send` `{ to, amount, memo? }` | Yes, every time | `{ status: 'included' \| 'unknown', hash }` or `{ status: 'refused', reason }` |
+| `kannuki_signAndBroadcast` `{ messages, memo?, gasLimit? }` | Yes, every time | `{ status: 'included', hash, height, gasUsed }`, `{ status: 'unknown', hash }`, `{ status: 'failed', hash, reason }` or `{ status: 'refused', reason }` |
+| `kannuki_switchNetwork` `{ network }` | Yes, unless already there | `{ network: 'testnet' \| 'mainnet' }` |
 | `kannuki_disconnect` | No | `true` |
 
-```ts
-const account = await kannuki.request({ method: 'kannuki_connect' })
+A declined request rejects with `{ code: 4001 }`; a request from a site that isn't connected with `{ code: 4100 }`; an
+unsupported method with `{ code: 4200 }`; a chain that isn't QoreChain with `{ code: 4902 }`; no wallet yet with
+`{ code: 4900 }`.
 
-const signed = await kannuki.request({
-  method: 'kannuki_signMessage',
-  params: { message: 'Sign in to example.org' },
-})
-
-const paid = await kannuki.request({
-  method: 'kannuki_send',
-  params: { to: 'qor1…', amount: '0.01', memo: 'Order 42' }, // amount in QOR
-})
-```
-
-A declined request rejects with `{ code: 4001 }`; a request from a site that isn't connected rejects with
-`{ code: 4100 }`; an unknown method with `{ code: 4200 }`; no wallet yet with `{ code: 4900 }`.
+<Shot name="connect-approve" alt="The extension's approval windows: connect, sign a message, send a payment" caption="What the person sees: the site's address, exactly what is asked, and two buttons. An account that isn't protected yet can't be asked to sign a transaction." />
 
 ## Sign in with both keys
 
@@ -88,7 +95,98 @@ const two = pqcVerify(hexToBytes(signed.pqcPublicKey), bytes, hexToBytes(signed.
 
 Kannuki's own check is [`sign.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/web/src/lib/connect/sign.ts).
 
-<Shot name="connect-site" alt="The live example after a sign-in: both signatures verified on the page" caption="The live example checks both signatures in the page, then asks QoreChain whether the second key is the registered one." />
+## Any QoreChain transaction
+
+`kannuki_signAndBroadcast` takes a list of messages, each protobuf-encoded by whatever you already use
+(`@qorechain/sdk`, cosmjs, your own encoder). `value` may be a `Uint8Array`, an array of numbers, base64 or 0x-hex.
+
+```ts
+import { msg, qorechainRegistry } from '@qorechain/sdk'
+
+const stake = msg.staking.delegate({ delegatorAddress, validatorAddress, amount: { denom: 'uqor', amount: '1000000' } })
+const any = qorechainRegistry().encodeAsAny(stake)
+
+const result = await window.kannuki.request({
+  method: 'kannuki_signAndBroadcast',
+  params: { messages: [{ typeUrl: any.typeUrl, value: any.value }], memo: 'Staked from example.org' },
+})
+```
+
+<Shots>
+  <Shot name="ext-approve-tx" alt="The transaction request window listing each step in plain words" caption="The wallet decodes the bytes itself and says what each step does; it never takes the app’s word for it." />
+  <Shot name="ext-approve-call" alt="The contract call window" caption="A contract call from EVM code: what it does, the fee, and that no EVM window opens." />
+</Shots>
+
+What the extension does with it:
+
+- **Decodes every message itself** with QoreChain's registry and shows each one in plain words, with QoreChain's own
+  read-back of the same bytes under Details. A message it can't decode is not signed.
+- **Sets the fee** from Kannuki's fixed table (the whole gas limit is charged on QoreChain); `gasLimit` can raise it,
+  never lower it.
+- **Signs with both keys** and broadcasts. Several messages go in one transaction: all of them land or none does.
+- **Refuses what no site may ask for:** changing or registering keys, the daily-allowance keys, permission for someone
+  else to act for the account (authz, fee grants), and opening or closing an EVM window. Those happen only inside the
+  wallet.
+
+Code written for QoreChain's own wallet can pass Kannuki instead:
+
+```ts
+await window.kannuki.native.enable('qorechain-diana')
+const { bech32Address } = await window.kannuki.native.getKey('qorechain-diana')
+const { txHash, code } = await window.kannuki.native.signAndBroadcast({ chainId: 'qorechain-diana', messages })
+```
+
+## For EVM apps
+
+Kannuki is an Ethereum provider for QoreChain (testnet `0x2648`, mainnet `0x2649`). An app built with viem, wagmi or
+ethers lists it as an installed wallet, connects, and sends contract calls with the code it already has.
+
+```ts
+import { createPublicClient, createWalletClient, custom, erc20Abi } from 'viem'
+
+const wallet = createWalletClient({ chain: qoreTestnet, transport: custom(provider) })
+const reader = createPublicClient({ chain: qoreTestnet, transport: custom(provider) })
+const [address] = await wallet.requestAddresses()
+
+const hash = await wallet.writeContract({
+  account: address, address: fUSD, abi: erc20Abi, functionName: 'approve', args: [spender, 1_000000n],
+})
+await reader.waitForTransactionReceipt({ hash })
+```
+
+| Method | What Kannuki does |
+|---|---|
+| `eth_requestAccounts`, `eth_accounts` | Connect (asks once), then the account's `0x` address |
+| `eth_chainId`, `net_version` | The network the wallet is on |
+| `wallet_switchEthereumChain`, `wallet_addEthereumChain` | Switches between QoreChain's two networks (asks); any other chain gets `4902` |
+| `personal_sign` | Signs with key one, as EVM apps expect. The window says it is one key and can't move anything on QoreChain |
+| `eth_sendTransaction` with data, no value | A contract call (see below) |
+| `eth_sendTransaction` with value, no data | A QOR payment to that address, signed with both keys |
+| `eth_call`, `eth_getBalance`, `eth_getLogs`, `eth_estimateGas`, … | Passed to QoreChain's public EVM endpoint |
+| `eth_getTransactionReceipt`, `eth_getTransactionByHash` | Answered by Kannuki for the calls it sent |
+
+Events: `accountsChanged`, `chainChanged`, `connect`.
+
+### How a contract call is sent
+
+On QoreChain an EVM transaction is signed by key one alone, and an account with a registered second key can only send
+one while its **EVM window** is open. An open window is exactly what someone holding the 12 words could use, so
+Kannuki never opens one for an app.
+
+Instead it sends the same call on QoreChain's **native lane** (`MsgCrossVMCall`): a native transaction, signed by both
+keys, that calls the contract as the account's own `0x` address. The contract sees the same `msg.sender`; the chain
+checks both signatures; no window exists at any point.
+
+What follows from that:
+
+- The hash an app gets back is `0x` + the native transaction's hash. QoreChain's EVM endpoint has no receipt under it,
+  so Kannuki answers `eth_getTransactionReceipt` itself (status, block, gas; `logs` is empty). Use a client whose
+  transport is the provider, as above, and waiting for the receipt works.
+- A call that **carries QOR** (`value` and `data` together) and **publishing a contract** both need a window, so
+  Kannuki refuses them with `4200` and says why.
+- Before asking the person, Kannuki runs the EVM's own gas estimate. If the call would fail it says so and won't send
+  it, because the fee would be charged anyway.
+- Contract calls are on testnet. QoreChain has `MsgCrossVMCall` switched off on mainnet today.
 
 ## Payments
 
@@ -96,7 +194,18 @@ Kannuki's own check is [`sign.ts`](https://github.com/Blockchain-Oracle/kannuki/
 the fee and the network, and signs it with both keys like any other Kannuki transaction. An account whose second key
 isn't registered yet can't be asked to pay: the window says so.
 
-## What isn't here
+## Connected sites
 
-There is no `eth_sendTransaction`: Kannuki never opens an EVM window for a transfer, so it doesn't pose as an EVM
-wallet. Arbitrary transactions (swaps, staking) from sites aren't offered yet; today a site can ask for a QOR payment.
+A site stays connected until it calls `kannuki_disconnect` or the person removes it in the extension under
+**Connected sites**. Either way the site's open pages get `accountsChanged` with an empty list.
+
+## Where the code is
+
+| Piece | File |
+|---|---|
+| What the page gets (`window.kannuki`, the provider, the EIP-6963 announcement) | [`provider.content.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/extension/entrypoints/provider.content.ts) |
+| Routing: who is asking, what needs approval, read calls, receipts | [`background.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/extension/entrypoints/background.ts) |
+| The approval window | [`approve.tsx`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/extension/src/approve.tsx) |
+| Reading a request: decoding, the never-list, fees, contract calls | [`requests.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/web/src/lib/connect/requests.ts) |
+| Shapes and error codes | [`protocol.ts`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/web/src/lib/connect/protocol.ts) |
+| The live example | [`connect-demo.tsx`](https://github.com/Blockchain-Oracle/kannuki/blob/main/apps/web/src/features/connect/connect-demo.tsx) |

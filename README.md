@@ -12,7 +12,7 @@
 <p align="center"><i>Your 12 words can leak. Your coins stay.</i><br/><b>The QoreChain wallet a stolen seed phrase can't empty.</b></p>
 
 <p align="center">
-  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs/extension">Get the Chrome extension</a> · <a href="https://kannuki.xyz/connect">See a site use it</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
+  <b><a href="https://kannuki.xyz/app">Open the wallet</a> · <a href="https://kannuki.xyz/rob-me">Try to rob me</a> · <a href="https://kannuki.xyz/docs/extension">Get the Chrome extension</a> · <a href="https://kannuki.xyz/connect">See an app use it</a> · <a href="https://kannuki.xyz/docs">Docs</a> · <a href="https://kannuki.xyz/docs/judges">Two minutes for judges</a> · <a href="#proof">On-chain proof</a></b>
 </p>
 
 **A QoreChain wallet whose post-quantum second key is locked behind your Face ID or fingerprint, never in your 12 words, so a phished seed phrase can't move a coin.** QoreChain asks every transaction for two signatures: a classical one and a post-quantum ML-DSA-87 one. Kannuki makes the second key from 32 random bytes on your device, seals it behind your passkey, and registers it on chain as the account's first transaction. From then on QoreChain itself refuses anything signed with the 12 words alone (`pqc` 21).
@@ -31,7 +31,7 @@ Built for **[Build Before Q-Day: The QoreChain Developer Fest](https://build.qor
 | **Key two** | ML-DSA-87 from 32 random bytes, sealed by passkey PRF → HKDF → AES-GCM in IndexedDB ([`seal.ts`](apps/web/src/lib/keys/seal.ts), [`passkey.ts`](apps/web/src/lib/keys/passkey.ts)); registered first with proof of possession ([`protect.ts`](apps/web/src/lib/chain/protect.ts)) |
 | **Post-quantum on the EVM side** | `SavingsVault` checks every owner action with `pqcVerify` against `pqcKeyStatus` ([`QorePqc.sol`](contracts/src/QorePqc.sol), [`SavingsVault.sol`](contracts/src/SavingsVault.sol)); created through an EVM window scoped to the factory, one transaction ([`vault.ts`](apps/web/src/lib/chain/vault.ts)) |
 | **Two devices** | Key two can live on your phone: the laptop builds the transaction, the phone signs `hybridSignBytes(B0, authInfo)` after decoding what it does ([`split-sign.ts`](apps/web/src/lib/chain/split-sign.ts), [`approve.tsx`](apps/web/src/features/approve/approve.tsx)) |
-| **Browser extension** | The same wallet in a toolbar popup, Chrome's side panel and a full tab (MV3); sites can ask it to connect, sign in with both keys and pay ([live example](https://kannuki.xyz/connect)); its ID is pinned and its passkeys live under kannuki.xyz ([`apps/extension`](apps/extension), [`nav.ts`](apps/web/src/lib/nav.ts)); [install it](https://kannuki.xyz/docs/extension) |
+| **Browser extension** | The same wallet in a toolbar popup, Chrome's side panel and a full tab (MV3). Apps find it in their own Connect list (EIP-6963) and can ask it to connect, sign in with both keys, pay, sign any QoreChain transaction and call contracts from EVM code, with no EVM window ([live example](https://kannuki.xyz/connect)); its ID is pinned and its passkeys live under kannuki.xyz ([`apps/extension`](apps/extension), [`nav.ts`](apps/web/src/lib/nav.ts)); [install it](https://kannuki.xyz/docs/extension) |
 | **AI** | Ask Kannuki: Claude Haiku 5.5 turns a typed request into one intent ([`api/command`](apps/web/src/app/api/command/route.ts)); an ElevenLabs voice agent fills the same screens with client tools ([`voice.ts`](apps/web/src/server/voice.ts)); neither can approve |
 | **Proof** | 40 Foundry tests, two-stage QCAI audit (stage 1 and stage 2 on the fixed contract, both 85/100, every finding answered with a named test: [`docs/AUDIT.md`](docs/AUDIT.md)), testnet transactions [below](#proof) |
 | **Try it** | [kannuki.xyz/app](https://kannuki.xyz/app) (testnet; starter QOR is sent automatically while Kannuki's starter account has some, and **Add funds** links QoreChain's faucet when it doesn't) |
@@ -108,7 +108,7 @@ One wallet, three ways in, all built from the same screens.
       <a href="https://kannuki.xyz/docs/extension"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/ext-popup-home-dark.webp"><img src="apps/web/public/docs/shots/ext-popup-home-light.webp" alt="The Kannuki extension's popup showing the wallet's home." width="100%"></picture></a>
     </td>
     <td width="52%" align="center" valign="top">
-      <b>Asked by a site</b><br/><sub>Connect, sign in with both keys, pay: one window per request, naming the site</sub><br/><br/>
+      <b>Asked by an app</b><br/><sub>Connect, sign in, pay, any transaction, contract calls: one window per request, naming the site</sub><br/><br/>
       <a href="https://kannuki.xyz/connect"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/docs/shots/connect-approve-dark.webp"><img src="apps/web/public/docs/shots/connect-approve-light.webp" alt="The extension's three approval windows: connect, sign a message, send a payment." width="100%"></picture></a>
     </td>
   </tr>
@@ -116,20 +116,23 @@ One wallet, three ways in, all built from the same screens.
 
 - **The web app** is the whole wallet at [kannuki.xyz/app](https://kannuki.xyz/app): a sidebar, dashboard and right-side panels on a laptop; one column with tabs on a phone.
 - **The Chrome extension** ([`apps/extension`](apps/extension), MV3) imports those screens instead of copying them. [Install it in five steps](https://kannuki.xyz/docs/extension) (a 40-second video shows them); its ID is pinned and its passkeys live under kannuki.xyz, so the second key is sealed the same way.
-- **Sites reach it through `window.kannuki`** ([connector docs](https://kannuki.xyz/docs/developers/connect), [live example](https://kannuki.xyz/connect)). The asking site's address comes from Chrome, never from the page, and closing the window declines. There is no EVM provider: Kannuki never opens an EVM window for a transfer.
+- **Apps connect to it like any wallet.** It announces itself the standard way (EIP-6963), so an app's own Connect list shows **Kannuki · Installed**. An app can ask it to connect, sign in with both keys, pay, **sign any QoreChain transaction**, **call a contract from ordinary EVM code** and switch network ([reference](https://kannuki.xyz/docs/developers/connect), [live example](https://kannuki.xyz/connect)). The asking site's address comes from Chrome, never from the page; closing the window declines; connected sites are listed in the extension with a Disconnect button.
 
 ```js
-const account = await window.kannuki.request({ method: 'kannuki_connect' })
-// { name, qor1, evm, pqcPublicKey, network }
-
+// Sign in: both keys sign the same text; check pqcSignature against the key QoreChain has on record.
 const signed = await window.kannuki.request({ method: 'kannuki_signMessage', params: { message: 'Sign in to Shop' } })
-// { signed, signature, pqcSignature, publicKey, pqcPublicKey }: check pqcSignature against the key QoreChain has on record
 
-const paid = await window.kannuki.request({ method: 'kannuki_send', params: { to: 'qor1…', amount: '2.5' } })
-// { status: 'included', hash } or { status: 'refused', reason }
+// Any QoreChain transaction: stake, swap, several steps at once. The wallet decodes the bytes and says what each does.
+const result = await window.kannuki.request({
+  method: 'kannuki_signAndBroadcast',
+  params: { messages: [{ typeUrl: '/cosmos.staking.v1beta1.MsgDelegate', value: bytes }] },
+})
+
+// An EVM app's own code, unchanged (viem here). `provider` came from EIP-6963.
+const hash = await walletClient.writeContract({ address: fUSD, abi: erc20Abi, functionName: 'approve', args: [spender, 1_000000n] })
 ```
 
-A phished seed phrase can produce the first signature of a sign-in, never the second ([`sign.ts`](apps/web/src/lib/connect/sign.ts), [`protocol.ts`](apps/web/src/lib/connect/protocol.ts)).
+**How an EVM app's contract call is sent.** On QoreChain an EVM transaction carries only the classical signature, and a protected account can send one only while its EVM window is open, which is exactly what someone holding the 12 words could use. So Kannuki never opens a window for an app: it sends the same call as `MsgCrossVMCall` on the native lane, signed by **both keys**, and the contract sees the account's own `0x` address as `msg.sender` ([`requests.ts`](apps/web/src/lib/connect/requests.ts), [`approve.tsx`](apps/extension/src/approve.tsx), [`background.ts`](apps/extension/entrypoints/background.ts)). A site can never ask for a key change, an allowance key, permission to act for the account, or an EVM window: those are refused before the person is even asked.
 
 ## How it works
 
@@ -216,7 +219,7 @@ A phished seed phrase can produce the first signature of a sign-in, never the se
 </details>
 
 <details>
-<summary><b>Browser extension</b>: popup, side panel, full tab, sites that connect and sign</summary>
+<summary><b>Browser extension</b>: popup, side panel, full tab, apps that connect and sign</summary>
 
 | Capability | What you can do | Code |
 |---|---|---|
@@ -224,7 +227,11 @@ A phished seed phrase can produce the first signature of a sign-in, never the se
 | Setup on install | Installing opens the setup tab (a new passkey needs a real tab); the popup sends you there if there's no wallet yet | [`background.ts`](apps/extension/entrypoints/background.ts) |
 | The same screens | Home, Send, Receive, Swap, Earn, Security and the rest are the web app's own components, imported, not copied | [`wxt.config.ts`](apps/extension/wxt.config.ts), [`next-navigation.ts`](apps/extension/shims/next-navigation.ts) |
 | Same keys model | Key two sealed by a passkey registered under kannuki.xyz (the extension's one host permission), stored in the extension's own IndexedDB under a pinned ID | [`nav.ts`](apps/web/src/lib/nav.ts), [`passkey.ts`](apps/web/src/lib/keys/passkey.ts) |
-| Sites can connect and sign | `window.kannuki`: a site asks for the address, a sign-in signed by both keys, or a payment; each request opens the extension's own window naming the site, and closing it declines. [Live example](https://kannuki.xyz/connect) | [`provider.content.ts`](apps/extension/entrypoints/provider.content.ts), [`background.ts`](apps/extension/entrypoints/background.ts), [`approve.tsx`](apps/extension/src/approve.tsx), [`protocol.ts`](apps/web/src/lib/connect/protocol.ts), [`sign.ts`](apps/web/src/lib/connect/sign.ts) |
+| Apps find it and connect | Announced through EIP-6963 (`xyz.kannuki`), so an app's own wallet list shows it; `window.kannuki` for direct use; it never takes `window.ethereum`. [Live example](https://kannuki.xyz/connect) | [`provider.content.ts`](apps/extension/entrypoints/provider.content.ts), [`background.ts`](apps/extension/entrypoints/background.ts) |
+| Sign in with both keys | `kannuki_signMessage`: secp256k1 and ML-DSA-87 over the same text, bound to the site's address; the page can check the second against the chain's record | [`sign.ts`](apps/web/src/lib/connect/sign.ts) |
+| Any QoreChain transaction | `kannuki_signAndBroadcast` (and `window.kannuki.native` in the shape QoreChain's own wallet uses): messages decoded by the wallet, shown in plain words with the chain's read-back, signed with both keys; key, allowance, authz and window messages are refused | [`requests.ts`](apps/web/src/lib/connect/requests.ts), [`approve.tsx`](apps/extension/src/approve.tsx) |
+| EVM apps | EIP-1193: connect, `wallet_switchEthereumChain`, `personal_sign`, `eth_sendTransaction` as a native-lane `MsgCrossVMCall` (both keys, no EVM window), read calls passed through, receipts answered for the calls it sent | [`background.ts`](apps/extension/entrypoints/background.ts), [`protocol.ts`](apps/web/src/lib/connect/protocol.ts) |
+| Connected sites | A list in the extension with Disconnect; the site's pages get `accountsChanged` | [`sites-sheet.tsx`](apps/web/src/features/connect/sites-sheet.tsx) |
 | What it talks to | kannuki.xyz only (price, starter funds, relay, pairing) besides QoreChain's public endpoints | [`wxt.config.ts`](apps/extension/wxt.config.ts), [`site.ts`](apps/extension/src/site.ts) |
 
 </details>
@@ -360,6 +367,7 @@ Making a wallet needs a passkey-capable browser (or "Lock to this browser"); fun
 - Swap, the savings vault, the daily allowance and IBC sends are testnet only: mainnet doesn't run those modules yet. Send, receive and stake work on mainnet.
 - Phone approval needs the phone's approvals page open while you approve (no push notifications).
 - Base staking rewards on testnet are fees only (inflation is 0); the tier bonuses come from the chain's tier pool.
+- For apps, the extension refuses contract calls that carry QOR and contract deploys (both need an EVM window), contract calls are testnet only (QoreChain has `MsgCrossVMCall` paused on mainnet), and a call it sent has no EVM-side receipt or logs: Kannuki answers the receipt itself, so an app must read it through the wallet's provider.
 - The extension isn't on the Chrome Web Store: you load it unpacked ([five steps](https://kannuki.xyz/docs/extension)). It keeps its own wallet, separate from the site's (restore with the 12 words and backup code to use the same account). It was walked in Chrome with a virtual passkey; with real authenticators its popup and side panel are untested, and the full tab is always there. Scanning and talking move to the full tab (the camera and microphone can only ask there); "Bring funds from QoreX" works on the site only.
 
 ## Credits and licence

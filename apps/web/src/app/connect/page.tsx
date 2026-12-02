@@ -1,30 +1,39 @@
+import { ArrowRight } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
+import { BrandMark } from '@/components/brand/brand-mark'
 import { LandingNav } from '@/components/landing/landing-nav'
 import { ConnectDemo } from '@/features/connect/connect-demo'
 
 export const metadata: Metadata = {
-  title: 'Connect a site',
+  title: 'Connect an app',
   description:
-    'A live example of a website talking to Kannuki’s extension: connect, sign in with both keys, ask for a payment.',
+    'A live app using Kannuki’s extension: it finds the wallet, connects, signs in with both keys, pays, signs any QoreChain transaction and calls a contract from ordinary EVM code.',
 }
 
-const CODE = `const kannuki = window.kannuki
+const WINDOWS = [
+  { shot: 'ext-approve-connect', title: 'Connect', line: 'Which site, which account, and what it will see.' },
+  {
+    shot: 'ext-approve-tx',
+    title: 'Transaction request',
+    line: 'Each step in plain words, decoded by the wallet.',
+  },
+  {
+    shot: 'ext-approve-call',
+    title: 'Contract call',
+    line: 'What the call does, and that no EVM window opens.',
+  },
+  { shot: 'ext-approve-sign', title: 'Sign in', line: 'The exact text both keys will sign.' },
+]
 
-// 1. Ask for the address (the extension asks the person).
-const account = await kannuki.request({ method: 'kannuki_connect' })
-
-// 2. Sign in: both keys sign the same text.
-const signed = await kannuki.request({
-  method: 'kannuki_signMessage',
-  params: { message: 'Sign in to example.org' },
+const FIND = `// Find Kannuki the way you find any wallet (EIP-6963).
+window.addEventListener('eip6963:announceProvider', (e) => {
+  if (e.detail.info.rdns === 'xyz.kannuki') use(e.detail.provider)
 })
+window.dispatchEvent(new Event('eip6963:requestProvider'))
 
-// 3. Ask for a payment.
-const paid = await kannuki.request({
-  method: 'kannuki_send',
-  params: { to: 'qor1…', amount: '0.01' },
-})`
+// Or use it directly.
+const account = await window.kannuki.request({ method: 'kannuki_connect' })`
 
 export default function Page() {
   return (
@@ -37,36 +46,81 @@ export default function Page() {
         <LandingNav />
       </div>
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8">
-        <p className="text-[13px] font-semibold tracking-[0.2em] text-link uppercase">For sites</p>
+        <p className="text-[13px] font-semibold tracking-[0.2em] text-link uppercase">For apps</p>
         <h1 className="mt-4 max-w-3xl text-[40px] leading-[1.04] font-medium tracking-[-0.04em] sm:text-[60px]">
-          Connect a site to Kannuki
+          Any app can use Kannuki
         </h1>
         <p className="mt-4 max-w-2xl text-[19px] leading-relaxed text-muted-foreground">
-          This page is a site like any other. It asks the extension for an address, a sign-in and a payment,
-          and you approve each one in the extension’s own window.
+          This page is an app like any other. It finds the wallets in your browser, connects to Kannuki and
+          asks it to sign. You approve each request in the extension’s own window, and a stolen seed phrase
+          still gets nothing.
         </p>
         <div className="mt-10">
           <ConnectDemo />
         </div>
-        <section className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
-          <pre className="overflow-x-auto rounded-[32px] bg-foreground p-6 font-mono text-[13px] leading-relaxed text-background sm:p-8">
-            {CODE}
-          </pre>
+
+        {/* What the person sees for each request: the extension's own windows, as they are. */}
+        <section className="mt-16">
+          <h2 className="text-[32px] leading-tight font-medium tracking-[-0.03em] sm:text-[40px]">
+            What you approve
+          </h2>
+          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {WINDOWS.map((w) => (
+              <li key={w.shot}>
+                <div className="overflow-hidden rounded-[28px] bg-background dark:ring-1 dark:ring-white/10">
+                  {/* biome-ignore lint/performance/noImgElement: a static capture of the extension's window */}
+                  <img
+                    src={`/docs/shots/${w.shot}-light.webp`}
+                    alt=""
+                    loading="lazy"
+                    className="w-full dark:hidden"
+                  />
+                  {/* biome-ignore lint/performance/noImgElement: a static capture of the extension's window */}
+                  <img
+                    src={`/docs/shots/${w.shot}-dark.webp`}
+                    alt=""
+                    loading="lazy"
+                    className="hidden w-full dark:block"
+                  />
+                </div>
+                <p className="mt-4 px-1 text-[19px] font-medium tracking-tight">{w.title}</p>
+                <p className="px-1 text-[15px] text-muted-foreground">{w.line}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mt-16 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <div className="rounded-[32px] bg-foreground p-6 text-background sm:p-8">
+            <h2 className="text-[22px] leading-tight font-medium tracking-tight">Add it to your app</h2>
+            <pre className="mt-4 overflow-x-auto font-mono text-[13px] leading-relaxed">{FIND}</pre>
+          </div>
           <div className="rounded-[32px] bg-background p-6 sm:p-8 dark:ring-1 dark:ring-white/10">
             <h2 className="text-[22px] leading-tight font-medium tracking-tight">
-              What a site can and can’t do
+              What an app can and can’t do
             </h2>
             <ul className="mt-4 space-y-2.5 text-[15px] text-muted-foreground">
-              <li>It sees an address only after you connect.</li>
-              <li>Every signature and payment is asked for one at a time, with the site’s address shown.</li>
+              <li>It sees an address only after you connect, and you can disconnect it any time.</li>
+              <li>
+                Every signature and transaction is asked for one at a time, with the site’s address shown.
+              </li>
+              <li>It can never ask to change your keys, your allowance or to open an EVM window.</li>
               <li>It never gets a key. A signed message can’t be reused on another site.</li>
             </ul>
-            <Link
-              href={'/docs/developers/connect' as Route}
-              className="mt-6 inline-flex h-12 items-center rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground"
-            >
-              Read the reference
-            </Link>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <Link
+                href={'/docs/developers/connect' as Route}
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground"
+              >
+                Read the reference <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href={'/docs/extension' as Route}
+                className="inline-flex h-12 items-center gap-2 rounded-full border px-6 text-[15px] font-semibold"
+              >
+                <BrandMark name="chrome" className="size-4" /> Get the extension
+              </Link>
+            </div>
           </div>
         </section>
       </main>

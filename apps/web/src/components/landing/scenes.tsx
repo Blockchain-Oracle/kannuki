@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Two scenes that share one stage. On a laptop the words scroll on the left while the picture stays pinned on the
+ * Three scenes that share one stage. On a laptop the words scroll on the left while the picture stays pinned on the
  * right and changes with the scene in view; on a phone each scene is words, then its picture.
  */
 import { ArrowRight } from 'lucide-react'
@@ -9,6 +9,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { AskStage } from './ask-stage'
+import { ConnectStage } from './connect-stage'
 import { TwoKeys } from './two-keys'
 
 const SCENES = [
@@ -25,6 +26,13 @@ const SCENES = [
     body: 'Type or speak, in English, French, Turkish or Pidgin. It never signs for you.',
     link: { label: 'How Ask Kannuki works', href: '/docs/features/ask-kannuki' },
     Visual: AskStage,
+  },
+  {
+    eyebrow: 'For apps',
+    title: 'Apps ask. You see who, and what.',
+    body: 'Kannuki shows up in an app’s own wallet list. Sign in, pay, sign any transaction: each opens its own window, signed with both keys.',
+    link: { label: 'See an app use it', href: '/connect' },
+    Visual: ConnectStage,
   },
 ]
 

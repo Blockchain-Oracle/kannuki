@@ -4,6 +4,7 @@ import { AccountsSheet } from '@/features/accounts/accounts-sheet'
 import { AddTokenSheet } from '@/features/asset/add-token-sheet'
 import { AssetSheet } from '@/features/asset/asset-sheet'
 import { CommandSheet } from '@/features/command/command-sheet'
+import { SitesSheet } from '@/features/connect/sites-sheet'
 import { StakeSheet } from '@/features/earn/stake-sheet'
 import { VaultSheet } from '@/features/earn/vault-sheet'
 import { AddFundsSheet } from '@/features/home/add-funds-sheet'
@@ -58,6 +59,7 @@ const TITLES: Record<string, string> = {
   phone: 'Phone approval',
   notifications: 'Notifications',
   'add-token': 'Add a token',
+  sites: 'Connected sites',
 }
 
 /**
@@ -156,6 +158,8 @@ function Content({
       return <SupportSheet onClose={close} />
     case 'install':
       return <InstallSheet onClose={close} />
+    case 'sites':
+      return <SitesSheet onClose={close} />
     case 'contacts':
       return <ContactsSheet address={params.address} onClose={close} />
     case 'command':

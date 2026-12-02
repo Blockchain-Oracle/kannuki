@@ -1,8 +1,9 @@
 import { defineContentScript } from 'wxt/utils/define-content-script'
 
 /**
- * The messenger between the page's `window.kannuki` and the extension. It passes requests one way and answers the
- * other, and adds nothing: the extension's own record of which site is asking comes from Chrome, not from the page.
+ * The messenger between the page's `window.kannuki` and the extension. It passes requests one way and answers and
+ * events the other, and adds nothing: the extension's own record of which site is asking comes from Chrome, not from
+ * the page.
  */
 export default defineContentScript({
   matches: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
@@ -28,9 +29,25 @@ export default defineContentScript({
     })
 
     chrome.runtime.onMessage.addListener(
-      (m: { kind?: string; id?: number; result?: unknown; error?: { code: number; message: string } }) => {
+      (m: {
+        kind?: string
+        id?: number
+        result?: unknown
+        error?: { code: number; message: string }
+        event?: string
+        data?: unknown
+        origin?: string
+      }) => {
         if (m?.kind === 'kannuki-result' && typeof m.id === 'number')
           answer(m.id, { result: m.result, error: m.error })
+        // An event meant for one site only (its accounts) names that site; a network change goes to every page.
+        if (m?.kind === 'kannuki-event' && typeof m.event === 'string') {
+          if (m.origin && m.origin !== window.location.origin) return
+          window.postMessage(
+            { target: 'kannuki-page-event', event: m.event, data: m.data },
+            window.location.origin,
+          )
+        }
       },
     )
   },

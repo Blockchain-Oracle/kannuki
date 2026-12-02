@@ -1,28 +1,62 @@
-import { Check, ExternalLink, Globe, KeyRound, PenLine, Send, ShieldCheck } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import {
+  ArrowLeftRight,
+  Check,
+  ExternalLink,
+  FileCode2,
+  Globe,
+  KeyRound,
+  ListChecks,
+  PenLine,
+  Send,
+  ShieldCheck,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { type Hex, hexToBytes } from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
 import { Logo } from '@/components/brand/gate-mark'
+import { ReviewDetails } from '@/components/wallet/review-details'
 import { Notice, PrimaryButton, SecondaryButton } from '@/features/start/ui'
 import { CONDITIONS } from '@/lib/availability/conditions'
 import { shortAddress } from '@/lib/chain/account'
-import { bankSend } from '@/lib/chain/msgs'
-import { feeFor, GAS, QOR } from '@/lib/chain/network'
-import { signAndSend } from '@/lib/chain/tx'
+import { describeMsgs } from '@/lib/chain/describe'
+import { bankSend, evmCall } from '@/lib/chain/msgs'
+import { FEST_TOKENS, feeFor, GAS, type NetworkId, QOR } from '@/lib/chain/network'
+import { signAndSend, type TxOutcome } from '@/lib/chain/tx'
 import {
   type ConnectedAccount,
   ERR,
+  EVM_CHAINS,
+  evmChainHex,
   messageToSign,
   type SendRequest,
   type SendResult,
+  type TransactionRequest,
+  type TransactionResult,
 } from '@/lib/connect/protocol'
+import {
+  crossVmGas,
+  describeCall,
+  readEvmTransaction,
+  readPersonalMessage,
+  readTransaction,
+} from '@/lib/connect/requests'
 import { signMessageWith } from '@/lib/connect/sign'
 import { formatAmount, parseAmount } from '@/lib/format'
 import { PasskeyError } from '@/lib/keys/passkey'
 import { useProtection } from '@/lib/queries'
-import { parseRecipient } from '@/lib/recipients'
+import { evmToQor1, parseRecipient } from '@/lib/recipients'
 import { useWithLock } from '@/lib/wallet/lock-label'
 import { useWallet } from '@/lib/wallet/wallet-context'
 import { useSearchParams } from '../shims/next-navigation'
-import { dropPending, type PendingRequest, setConnected, takePending } from './connect-store'
+import {
+  dropPending,
+  mirrorNetwork,
+  type PendingRequest,
+  saveCall,
+  setConnected,
+  takePending,
+} from './connect-store'
 import { openInTab } from './routes'
 
 const TEN_MINUTES = 10 * 60_000
@@ -32,7 +66,7 @@ const TEN_MINUTES = 10 * 60_000
  * and waits for the person. Closing the window is the same as declining.
  */
 export function ApproveRequest() {
-  const { status, account, wallet, net, network, withActive, lookOnly } = useWallet()
+  const { status, account, wallet, net, network, withActive, lookOnly, setNetwork } = useWallet()
   const withLock = useWithLock()
   const id = useSearchParams().get('id')
   const [req, setReq] = useState<PendingRequest | null | undefined>(undefined)
@@ -67,6 +101,13 @@ export function ApproveRequest() {
     await dropPending(req.id)
     window.close()
   }
+  /** Tell the asking page something changed, the way an EVM wallet does (accountsChanged, chainChanged). */
+  const tell = (event: string, data: unknown) =>
+    req
+      ? chrome.tabs
+          .sendMessage(req.tabId, { kind: 'kannuki-event', event, data, origin: req.origin })
+          .catch(() => {})
+      : Promise.resolve()
 
   if (req === undefined || status === 'loading') {
     return (
@@ -95,7 +136,7 @@ export function ApproveRequest() {
         <p className="mt-2 text-muted-foreground">
           This site asked to use Kannuki, and there’s no wallet in this extension yet.
         </p>
-        <div className="mt-auto space-y-3 pt-8">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-8 pb-5">
           <PrimaryButton
             onClick={() => {
               void reply({ error: ERR.noWallet })
@@ -119,7 +160,18 @@ export function ApproveRequest() {
   }
   const cancelled = (e: unknown) => e instanceof PasskeyError && e.kind === 'cancelled'
 
-  if (req.method === 'kannuki_connect') {
+  /** What QoreChain's answer means, in the words the wallet uses everywhere. */
+  const refusalText = (out: Extract<TxOutcome, { status: 'refused' | 'failed' }>) =>
+    CONDITIONS[out.refusal.condition as keyof typeof CONDITIONS]?.copy ??
+    `QoreChain refused it (${out.refusal.codespace} ${out.refusal.code}).`
+  const unprotected =
+    protection.data === 'none' || protection.data === 'other'
+      ? 'This account isn’t protected yet. Open Kannuki to finish that first.'
+      : null
+  const networkName = network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'
+  const evmApp = !req.method.startsWith('kannuki_')
+
+  if (req.method === 'kannuki_connect' || req.method === 'eth_requestAccounts') {
     return (
       <Shell site={req}>
         <h1 className="font-display text-[26px] leading-tight">Connect to this site?</h1>
@@ -130,11 +182,13 @@ export function ApproveRequest() {
             It can’t move anything. Every signature is asked for here, one at a time.
           </Line>
         </ul>
-        <div className="mt-auto space-y-3 pt-8">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-8 pb-5">
           <PrimaryButton
             onClick={async () => {
               await setConnected(req.origin, told)
-              await reply({ result: told })
+              await tell('accountsChanged', [told.evm])
+              await tell('connect', { chainId: evmChainHex(network) })
+              await reply({ result: evmApp ? [told.evm] : told })
             }}
           >
             Connect
@@ -160,7 +214,7 @@ export function ApproveRequest() {
           Both your keys sign exactly this text. It proves the account is yours and moves nothing.
         </p>
         <AccountRow name={account.name} qor1={account.qor1} />
-        <div className="mt-auto space-y-3 pt-6">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-6 pb-5">
           {error && <Notice tone="error">{error}</Notice>}
           {(!message || tooLong) && (
             <Notice tone="warning">
@@ -195,8 +249,39 @@ export function ApproveRequest() {
     )
   }
 
-  if (req.method === 'kannuki_send') {
-    const p = (req.params ?? {}) as Partial<SendRequest>
+  // An EVM app's transaction: a contract call, a plain transfer, or something Kannuki won't do for a site.
+  const evmTx = req.method === 'eth_sendTransaction' ? readEvmTransaction(req.params) : null
+  if (evmTx?.kind === 'no') {
+    return (
+      <Shell site={req}>
+        <h1 className="font-display text-[26px] leading-tight">Kannuki won’t send this</h1>
+        <p className="mt-3 text-[15px] text-muted-foreground">{evmTx.reason}</p>
+        <div className="mt-auto pt-8">
+          <SecondaryButton onClick={() => reply({ error: { code: 4200, message: evmTx.reason } })}>
+            Close
+          </SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+  if (evmTx?.kind === 'call') {
+    return (
+      <ContractCall
+        site={req}
+        to={evmTx.to}
+        data={evmTx.data}
+        blocked={unprotected}
+        onDecline={() => reply({ error: ERR.rejected })}
+        onDone={reply}
+      />
+    )
+  }
+
+  if (req.method === 'kannuki_send' || evmTx?.kind === 'transfer') {
+    const p: Partial<SendRequest> =
+      evmTx?.kind === 'transfer'
+        ? { to: evmToQor1(evmTx.to), amount: formatAmount(evmTx.uqor, QOR.decimals).replace(/,/g, '') }
+        : ((req.params ?? {}) as Partial<SendRequest>)
     const to = parseRecipient(String(p.to ?? ''))
     const qor1 = to.ok === true && to.recipient.kind === 'qor' ? to.recipient.qor1 : null
     const amount = parseAmount(String(p.amount ?? ''), QOR.decimals)
@@ -205,9 +290,7 @@ export function ApproveRequest() {
       ? 'The site gave an address Kannuki doesn’t recognise.'
       : !amount || amount <= 0n
         ? 'The site gave an amount Kannuki can’t read.'
-        : protection.data === 'none' || protection.data === 'other'
-          ? 'This account isn’t protected yet. Open Kannuki to finish that first.'
-          : null
+        : unprotected
     return (
       <Shell site={req}>
         <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
@@ -220,13 +303,13 @@ export function ApproveRequest() {
           <Row k="To" v={qor1 ? shortAddress(qor1, 12, 8) : String(p.to ?? '').slice(0, 30)} mono />
           <Row k="From" v={`${account.name} · ${shortAddress(account.qor1)}`} />
           <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} />
-          <Row k="Network" v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'} />
+          <Row k="Network" v={networkName} />
           {p.memo ? <Row k="Note" v={String(p.memo).slice(0, 80)} /> : null}
         </dl>
         <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
           <KeyRound className="mt-0.5 size-4 shrink-0" /> Signed with both keys. QoreChain checks both.
         </p>
-        <div className="mt-auto space-y-3 pt-6">
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-6 pb-5">
           {error && <Notice tone="error">{error}</Notice>}
           {bad && <Notice tone="warning">{bad}</Notice>}
           <PrimaryButton
@@ -248,15 +331,27 @@ export function ApproveRequest() {
                     },
                   ),
                 )
+                if (evmApp) {
+                  // An EVM app expects a transaction hash, or an error.
+                  if (out.status === 'refused' || out.status === 'failed')
+                    return await reply({ error: { code: -32003, message: refusalText(out) } })
+                  const hash = `0x${out.hash.toLowerCase()}`
+                  await saveCall({
+                    hash,
+                    nativeHash: out.hash,
+                    network,
+                    from: account.evm,
+                    to: evmTx?.kind === 'transfer' ? evmTx.to : '',
+                    status: out.status,
+                    height: out.status === 'included' ? out.height : undefined,
+                    gasUsed: out.status === 'included' ? out.gasUsed : undefined,
+                  })
+                  return await reply({ result: hash })
+                }
                 const result: SendResult =
                   out.status === 'included' || out.status === 'unknown'
                     ? { status: out.status, hash: out.hash }
-                    : {
-                        status: 'refused',
-                        reason:
-                          CONDITIONS[out.refusal.condition as keyof typeof CONDITIONS]?.copy ??
-                          `QoreChain refused it (${out.refusal.codespace} ${out.refusal.code}).`,
-                      }
+                    : { status: 'refused', reason: refusalText(out) }
                 await reply({ result })
               } catch (e) {
                 setError(
@@ -277,12 +372,384 @@ export function ApproveRequest() {
     )
   }
 
+  if (req.method === 'kannuki_signAndBroadcast') {
+    return (
+      <TransactionRequestView
+        site={req}
+        blocked={unprotected}
+        onDecline={() => reply({ error: ERR.rejected })}
+        onDone={(result) => reply({ result })}
+      />
+    )
+  }
+
+  if (req.method === 'personal_sign') {
+    const pm = readPersonalMessage(req.params)
+    const tooLong = (pm?.hex.length ?? 0) > 8002
+    return (
+      <Shell site={req}>
+        <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
+          <PenLine className="size-6" /> Sign this message?
+        </h1>
+        <pre className="mt-4 max-h-[170px] overflow-auto rounded-2xl bg-surface p-4 font-mono text-[13px] leading-relaxed break-all whitespace-pre-wrap">
+          {pm ? (pm.text ?? pm.hex) : 'The site sent nothing to sign.'}
+        </pre>
+        <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+          <KeyRound className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Signed with your first key only, the way EVM apps ask. It proves this address is yours. On
+            QoreChain it can’t move anything: that takes both keys.
+          </span>
+        </p>
+        <AccountRow name={account.name} qor1={account.evm} />
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-6 pb-5">
+          {error && <Notice tone="error">{error}</Notice>}
+          <PrimaryButton
+            busy={busy}
+            disabled={!pm || tooLong}
+            onClick={async () => {
+              if (!pm) return
+              setBusy(true)
+              setError(null)
+              try {
+                const signature = await withActive((acct) =>
+                  privateKeyToAccount(`0x${acct.privateKey.replace(/^0x/, '')}` as Hex).signMessage({
+                    message: { raw: pm.hex },
+                  }),
+                )
+                await reply({ result: signature })
+              } catch (e) {
+                setError(
+                  cancelled(e) ? 'Face ID was closed. Nothing was signed.' : 'Nothing was signed. Try again.',
+                )
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {withLock('Sign')}
+          </PrimaryButton>
+          <SecondaryButton disabled={busy} onClick={() => reply({ error: ERR.rejected })}>
+            Decline
+          </SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+
+  if (
+    req.method === 'kannuki_switchNetwork' ||
+    req.method === 'wallet_switchEthereumChain' ||
+    req.method === 'wallet_addEthereumChain'
+  ) {
+    const first = (Array.isArray(req.params) ? req.params[0] : req.params) as
+      | { network?: string; chainId?: string }
+      | undefined
+    const target: NetworkId | undefined =
+      req.method === 'kannuki_switchNetwork'
+        ? first?.network === 'mainnet' || first?.network === 'testnet'
+          ? first.network
+          : undefined
+        : EVM_CHAINS[String(first?.chainId ?? '').toLowerCase() as keyof typeof EVM_CHAINS]
+    const needsBackup = target === 'mainnet' && !wallet.backupSavedAt
+    return (
+      <Shell site={req}>
+        <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
+          <ArrowLeftRight className="size-6" /> Switch network?
+        </h1>
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface p-4">
+          {/* biome-ignore lint/performance/noImgElement: QoreChain's own mark */}
+          <img src="/tokens/qor.png" alt="" width={40} height={40} className="size-10 rounded-full" />
+          <span>
+            <span className="block text-xs text-muted-foreground">
+              From {network === 'mainnet' ? 'Mainnet' : 'Testnet'} to
+            </span>
+            <span className="block text-[17px] font-semibold">
+              QoreChain {target === 'mainnet' ? 'Mainnet' : 'Testnet'}
+            </span>
+          </span>
+        </div>
+        <p className="mt-4 text-[15px] text-muted-foreground">
+          {target === 'mainnet'
+            ? 'Mainnet uses real QOR. Send, receive and stake work there; contract calls, swaps, the vault and the daily allowance stay on testnet for now.'
+            : 'Testnet uses free test QOR. Everything works there.'}
+        </p>
+        <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-8 pb-5">
+          {needsBackup && <Notice tone="warning">Mainnet holds real QOR: save your backup first.</Notice>}
+          {needsBackup ? (
+            <PrimaryButton
+              onClick={() => {
+                void reply({ error: ERR.rejected })
+                openInTab('/app?sheet=backup&next=mainnet')
+              }}
+            >
+              Save my backup
+            </PrimaryButton>
+          ) : (
+            <PrimaryButton
+              disabled={!target}
+              onClick={async () => {
+                if (!target) return
+                await setNetwork(target)
+                await mirrorNetwork(target)
+                await tell('chainChanged', evmChainHex(target))
+                await reply({ result: req.method === 'kannuki_switchNetwork' ? { network: target } : null })
+              }}
+            >
+              Switch
+            </PrimaryButton>
+          )}
+          <SecondaryButton onClick={() => reply({ error: ERR.rejected })}>Stay here</SecondaryButton>
+        </div>
+      </Shell>
+    )
+  }
+
   return (
     <Shell site={req}>
       <h1 className="font-display text-[26px] leading-tight">Kannuki can’t do this</h1>
       <p className="mt-2 text-muted-foreground">The site asked for something this version doesn’t support.</p>
       <div className="mt-auto pt-8">
         <SecondaryButton onClick={() => reply({ error: ERR.unsupported })}>Close</SecondaryButton>
+      </div>
+    </Shell>
+  )
+}
+
+/** Any QoreChain transaction a site asks for: what each message does, the fee, and the bytes' own read-back. */
+function TransactionRequestView({
+  site,
+  blocked,
+  onDecline,
+  onDone,
+}: {
+  site: PendingRequest
+  blocked: string | null
+  onDecline: () => void
+  onDone: (result: TransactionResult) => void
+}) {
+  const { account, net, network, withActive } = useWallet()
+  const withLock = useWithLock()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const p = (site.params ?? {}) as Partial<TransactionRequest>
+  const read = useMemo(() => readTransaction(p.messages, p.gasLimit), [p.messages, p.gasLimit])
+  const lines = useMemo(() => {
+    if (!read.ok) return []
+    try {
+      return describeMsgs(read.msgs)
+    } catch {
+      return read.msgs.map((m) => `A ${m.typeUrl.split('.').pop()} message`)
+    }
+  }, [read])
+  const memo = p.memo ? String(p.memo).slice(0, 120) : undefined
+  const fee = read.ok ? BigInt(feeFor(read.gas).amount[0]?.amount ?? '0') : 0n
+  const bad = read.ok ? blocked : read.reason
+  return (
+    <Shell site={site}>
+      <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
+        <ListChecks className="size-6" /> Transaction request
+      </h1>
+      {read.ok && read.msgs.length > 1 && (
+        <p className="mt-2 w-fit rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted-foreground">
+          {read.msgs.length} steps in one transaction
+        </p>
+      )}
+      {read.ok && (
+        <>
+          <ol className="mt-4 space-y-2">
+            {lines.map((line, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the messages' own order
+              <li key={i} className="flex items-start gap-3 rounded-2xl bg-surface p-3.5">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-foreground text-xs font-bold text-background">
+                  {i + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold">{line}</span>
+                  <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                    {read.msgs[i]?.typeUrl.split('.').pop()}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <dl className="mt-3 divide-y rounded-2xl bg-surface text-sm">
+            <Row k="From" v={`${account?.name} · ${shortAddress(account?.qor1 ?? '')}`} />
+            <Row k="Network fee" v={`${formatAmount(fee, QOR.decimals)} QOR`} />
+            <Row
+              k="Network"
+              v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'}
+            />
+            {memo ? <Row k="Note" v={memo} /> : null}
+          </dl>
+          <ReviewDetails gas={read.gas} msgs={read.msgs} />
+        </>
+      )}
+      <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
+        <KeyRound className="mt-0.5 size-4 shrink-0" /> Signed with both keys. QoreChain checks both.
+      </p>
+      <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-5 pb-5">
+        {error && <Notice tone="error">{error}</Notice>}
+        {bad && <Notice tone="warning">{bad}</Notice>}
+        <PrimaryButton
+          busy={busy}
+          disabled={!read.ok || Boolean(bad)}
+          onClick={async () => {
+            if (!read.ok) return
+            setBusy(true)
+            setError(null)
+            try {
+              const out = await withActive((acct) =>
+                signAndSend(net, acct, read.msgs, { gas: read.gas, memo }),
+              )
+              onDone(
+                out.status === 'included'
+                  ? { status: 'included', hash: out.hash, height: out.height, gasUsed: out.gasUsed }
+                  : out.status === 'unknown'
+                    ? { status: 'unknown', hash: out.hash }
+                    : out.status === 'failed'
+                      ? { status: 'failed', hash: out.hash, reason: refusalCopy(out) }
+                      : { status: 'refused', reason: refusalCopy(out) },
+              )
+            } catch (e) {
+              setError(
+                e instanceof PasskeyError && e.kind === 'cancelled'
+                  ? 'Face ID was closed. Nothing was sent.'
+                  : 'Nothing was sent. Try again.',
+              )
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          {withLock('Approve')}
+        </PrimaryButton>
+        <SecondaryButton disabled={busy} onClick={onDecline}>
+          Decline
+        </SecondaryButton>
+      </div>
+    </Shell>
+  )
+}
+
+const refusalCopy = (out: Extract<TxOutcome, { status: 'refused' | 'failed' }>) =>
+  CONDITIONS[out.refusal.condition as keyof typeof CONDITIONS]?.copy ??
+  `QoreChain refused it (${out.refusal.codespace} ${out.refusal.code}).`
+
+/**
+ * An EVM app's contract call. Kannuki sends it on QoreChain's native lane (MsgCrossVMCall), signed by both keys, so
+ * the contract sees the account's own 0x address and no EVM window is ever opened.
+ */
+function ContractCall({
+  site,
+  to,
+  data,
+  blocked,
+  onDecline,
+  onDone,
+}: {
+  site: PendingRequest
+  to: Hex
+  data: Hex
+  blocked: string | null
+  onDecline: () => void
+  onDone: (body: { result: unknown } | { error: { code: number; message: string } }) => void
+}) {
+  const { account, net, network, withActive } = useWallet()
+  const withLock = useWithLock()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const summary = useMemo(() => describeCall(to, data), [to, data])
+  const token = FEST_TOKENS.find((t) => t.address.toLowerCase() === to.toLowerCase())
+  // The EVM's own estimate needs no signature; when it fails the call would fail, and the fee would be lost.
+  const gas = useQuery({
+    queryKey: ['connect-call-gas', net.id, account?.evm, to, data],
+    queryFn: () => crossVmGas(net, account?.evm ?? '', to, data),
+    enabled: Boolean(account) && net.testnetOnlyFeatures,
+    staleTime: 20_000,
+  })
+  const fee = gas.data ? BigInt(feeFor(gas.data).amount[0]?.amount ?? '0') : null
+  const bad = !net.testnetOnlyFeatures
+    ? 'Contract calls are on testnet only for now: QoreChain has them switched off on mainnet.'
+    : (blocked ??
+      (gas.data === null ? 'This call would fail right now, so sending it would only cost the fee.' : null))
+  return (
+    <Shell site={site}>
+      <h1 className="flex items-center gap-2 font-display text-[26px] leading-tight">
+        <FileCode2 className="size-6" /> Contract call
+      </h1>
+      <p className="mt-3 text-[22px] leading-tight font-semibold tracking-tight">{summary.line}</p>
+      {summary.warning && <p className="mt-2 text-sm font-medium text-warning">{summary.warning}</p>}
+      <dl className="mt-4 divide-y rounded-2xl bg-surface text-sm">
+        <Row
+          k="Contract"
+          v={token ? `${token.symbol} · ${shortAddress(to)}` : shortAddress(to, 10, 8)}
+          mono={!token}
+        />
+        <Row k="Function" v={summary.fn} mono />
+        <Row k="From" v={shortAddress(account?.evm ?? '', 8, 6)} mono />
+        <Row
+          k="Network fee"
+          v={
+            fee === null
+              ? gas.isLoading
+                ? 'Working it out…'
+                : '—'
+              : `${formatAmount(fee, QOR.decimals)} QOR`
+          }
+        />
+        <Row k="Network" v={network === 'mainnet' ? 'QoreChain mainnet (real QOR)' : 'QoreChain testnet'} />
+      </dl>
+      <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
+        Sent on QoreChain’s native lane and signed with both keys. No EVM window is opened.
+      </p>
+      <div className="sticky bottom-0 -mb-5 mt-auto space-y-3 bg-background pt-5 pb-5">
+        {error && <Notice tone="error">{error}</Notice>}
+        {bad && <Notice tone="warning">{bad}</Notice>}
+        <PrimaryButton
+          busy={busy}
+          disabled={Boolean(bad) || !gas.data}
+          onClick={async () => {
+            if (!gas.data || !account) return
+            setBusy(true)
+            setError(null)
+            try {
+              const out = await withActive((acct) =>
+                signAndSend(net, acct, [evmCall(acct.cosmos, to, hexToBytes(data))], {
+                  gas: gas.data as number,
+                }),
+              )
+              if (out.status === 'refused')
+                return onDone({ error: { code: -32003, message: refusalCopy(out) } })
+              const hash = `0x${out.hash.toLowerCase()}`
+              await saveCall({
+                hash,
+                nativeHash: out.hash,
+                network,
+                from: account.evm,
+                to,
+                status: out.status,
+                height: out.status === 'unknown' ? undefined : out.height,
+                gasUsed: out.status === 'included' ? out.gasUsed : undefined,
+              })
+              onDone({ result: hash })
+            } catch (e) {
+              setError(
+                e instanceof PasskeyError && e.kind === 'cancelled'
+                  ? 'Face ID was closed. Nothing was sent.'
+                  : 'Nothing was sent. Try again.',
+              )
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          {withLock('Approve')}
+        </PrimaryButton>
+        <SecondaryButton disabled={busy} onClick={onDecline}>
+          Decline
+        </SecondaryButton>
       </div>
     </Shell>
   )

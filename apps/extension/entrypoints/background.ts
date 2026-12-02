@@ -1,21 +1,82 @@
 import { defineBackground } from 'wxt/utils/define-background'
-import { type ConnectMethod, ERR } from '@/lib/connect/protocol'
-import { connectedSites, savePending, setConnected } from '../src/connect-store'
+import { NETWORKS } from '@/lib/chain/network'
+import {
+  type AskMethod,
+  ERR,
+  EVM_ASK,
+  EVM_CHAINS,
+  EVM_READS,
+  evmChainHex,
+  KANNUKI_METHODS,
+} from '@/lib/connect/protocol'
+import {
+  connectedSites,
+  liveNetwork,
+  NETWORK_KEY,
+  type SentCall,
+  savePending,
+  sentCall,
+  setConnected,
+} from '../src/connect-store'
 
 /**
  * The service worker. It opens the setup tab on install, and it is the doorman for sites: it knows which site is
- * asking (from Chrome), answers what needs no approval, and opens the approval window for everything else. Keys and
- * signing live in the extension's pages, never here (a service worker is stopped after 30 seconds idle).
+ * asking (from Chrome), answers what needs no approval (who is connected, which network, read-only chain calls), and
+ * opens the approval window for everything else. Keys and signing live in the extension's pages, never here (a
+ * service worker is stopped after 30 seconds idle).
  */
-const METHODS: ConnectMethod[] = [
-  'kannuki_connect',
-  'kannuki_accounts',
-  'kannuki_disconnect',
-  'kannuki_signMessage',
-  'kannuki_send',
-]
-
 type Answer = { pending: true } | { result: unknown } | { error: { code: number; message: string } }
+type NetworkName = 'testnet' | 'mainnet'
+
+const notify = (tabId: number, event: string, data: unknown, origin?: string) =>
+  chrome.tabs.sendMessage(tabId, { kind: 'kannuki-event', event, data, origin }).catch(() => {})
+
+async function rpc(network: NetworkName, method: string, params: unknown): Promise<Answer> {
+  for (const url of NETWORKS[network].evm) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: Array.isArray(params) ? params : [] }),
+      })
+      const body = (await res.json()) as { result?: unknown; error?: { code?: number; message?: string } }
+      if (body.error)
+        return {
+          error: { code: body.error.code ?? -32000, message: body.error.message ?? 'QoreChain said no.' },
+        }
+      return { result: body.result ?? null }
+    } catch {
+      // try the next endpoint
+    }
+  }
+  return { error: { code: -32603, message: 'QoreChain did not answer.' } }
+}
+
+const hex = (n: number) => `0x${n.toString(16)}`
+
+/** The receipt an EVM app waits for, for a call Kannuki sent on the native lane (which has no EVM receipt). */
+async function receiptFor(c: SentCall): Promise<unknown> {
+  if (c.status === 'unknown' || c.height === undefined) return null
+  const block = await rpc(c.network, 'eth_getBlockByNumber', [hex(c.height), false])
+  const blockHash =
+    ('result' in block && (block.result as { hash?: string } | null)?.hash) || `0x${'0'.repeat(64)}`
+  return {
+    transactionHash: c.hash,
+    transactionIndex: '0x0',
+    blockHash,
+    blockNumber: hex(c.height),
+    from: c.from,
+    to: c.to,
+    cumulativeGasUsed: hex(c.gasUsed ?? 0),
+    gasUsed: hex(c.gasUsed ?? 0),
+    effectiveGasPrice: '0x0',
+    contractAddress: null,
+    logs: [],
+    logsBloom: `0x${'0'.repeat(512)}`,
+    status: c.status === 'included' ? '0x1' : '0x0',
+    type: '0x0',
+  }
+}
 
 async function handle(
   msg: { id: number; method: string; params: unknown },
@@ -24,16 +85,67 @@ async function handle(
   const origin = sender.origin ?? (sender.url ? new URL(sender.url).origin : '')
   const tabId = sender.tab?.id
   if (!origin || tabId === undefined) return { error: ERR.unsupported }
-  if (!METHODS.includes(msg.method as ConnectMethod)) return { error: ERR.unsupported }
-  const method = msg.method as ConnectMethod
-  const sites = await connectedSites()
+  const method = msg.method
+  const params = msg.params
+  const first = (Array.isArray(params) ? params[0] : params) as Record<string, unknown> | null | undefined
+  const [sites, network] = await Promise.all([connectedSites(), liveNetwork()])
+  // What the site was told when it connected, on the network the wallet is on now.
+  const site = sites[origin] ? { ...sites[origin], network } : null
 
-  if (method === 'kannuki_accounts') return { result: sites[origin] ?? null }
-  if (method === 'kannuki_disconnect') {
+  // Answers that need nobody.
+  if (method === 'kannuki_accounts') return { result: site }
+  if (method === 'kannuki_disconnect' || method === 'wallet_revokePermissions') {
     await setConnected(origin, null)
-    return { result: true }
+    void notify(tabId, 'accountsChanged', [])
+    return { result: method === 'kannuki_disconnect' ? true : null }
   }
-  if (method !== 'kannuki_connect' && !sites[origin]) return { error: ERR.unauthorized }
+  if (method === 'eth_chainId') return { result: evmChainHex(network) }
+  if (method === 'net_version') return { result: String(NETWORKS[network].evmChainId) }
+  if (method === 'eth_accounts') return { result: site ? [site.evm] : [] }
+  if (method === 'wallet_getPermissions')
+    return { result: site ? [{ parentCapability: 'eth_accounts' }] : [] }
+  if ((EVM_READS as readonly string[]).includes(method)) {
+    if (method === 'eth_getTransactionReceipt' || method === 'eth_getTransactionByHash') {
+      const ours = await sentCall(String(Array.isArray(params) ? params[0] : ''))
+      if (ours) {
+        if (method === 'eth_getTransactionReceipt') return { result: await receiptFor(ours) }
+        return {
+          result: {
+            hash: ours.hash,
+            from: ours.from,
+            to: ours.to,
+            blockNumber: ours.height === undefined ? null : hex(ours.height),
+            input: '0x',
+            value: '0x0',
+            nonce: '0x0',
+            gas: hex(ours.gasUsed ?? 0),
+            gasPrice: '0x0',
+            transactionIndex: ours.height === undefined ? null : '0x0',
+            type: '0x0',
+          },
+        }
+      }
+    }
+    return rpc(network, method, params)
+  }
+
+  const asks =
+    (KANNUKI_METHODS as readonly string[]).includes(method) || (EVM_ASK as readonly string[]).includes(method)
+  if (!asks) return { error: ERR.unsupported }
+
+  // Asks that are already settled.
+  if (method === 'eth_requestAccounts' && site) return { result: [site.evm] }
+  if (method === 'wallet_switchEthereumChain' || method === 'wallet_addEthereumChain') {
+    const target = EVM_CHAINS[String(first?.chainId ?? '').toLowerCase() as keyof typeof EVM_CHAINS]
+    if (!target) return { error: ERR.unknownChain }
+    if (target === network) return { result: null }
+  }
+  if (method === 'kannuki_switchNetwork') {
+    if (first?.network !== 'testnet' && first?.network !== 'mainnet') return { error: ERR.badParams }
+    if (first.network === network) return { result: { network } }
+  }
+  const connecting = method === 'kannuki_connect' || method === 'eth_requestAccounts'
+  if (!connecting && !site) return { error: ERR.unauthorized }
 
   // Everything else is the person's call, in the extension's own window.
   const id = crypto.randomUUID()
@@ -43,8 +155,8 @@ async function handle(
     tabId,
     origin,
     favicon: sender.tab?.favIconUrl,
-    method,
-    params: msg.params,
+    method: method as AskMethod,
+    params,
     at: Date.now(),
   })
   await chrome.windows.create({
@@ -64,5 +176,26 @@ export default defineBackground(() => {
     if (msg?.kind !== 'kannuki-request') return
     handle(msg, sender).then(sendResponse, () => sendResponse({ error: ERR.unsupported }))
     return true
+  })
+  // A site disconnected from the wallet's own list: its open pages are told their account is gone.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const change = changes['kannuki:connected']
+    if (area !== 'local' || !change) return
+    const now = (change.newValue ?? {}) as Record<string, unknown>
+    const gone = Object.keys((change.oldValue ?? {}) as Record<string, unknown>).filter((o) => !(o in now))
+    if (!gone.length) return
+    chrome.tabs.query({}).then((tabs) => {
+      for (const t of tabs)
+        for (const origin of gone) if (t.id !== undefined) void notify(t.id, 'accountsChanged', [], origin)
+    })
+  })
+  // The wallet moved to the other network: tell every page, as an EVM wallet does.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const change = changes[NETWORK_KEY]
+    if (area !== 'local' || !change || change.newValue === change.oldValue) return
+    const chainId = evmChainHex(change.newValue === 'mainnet' ? 'mainnet' : 'testnet')
+    chrome.tabs.query({}).then((tabs) => {
+      for (const t of tabs) if (t.id !== undefined) void notify(t.id, 'chainChanged', chainId)
+    })
   })
 })

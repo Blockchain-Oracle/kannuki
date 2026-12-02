@@ -10,6 +10,7 @@ import {
   type Lock,
   Lock as LockIcon,
   Network,
+  PlugZap,
   Puzzle,
   Settings,
   ShieldAlert,
@@ -86,6 +87,7 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
         <Item Icon={Network} label={t('menu.network')} onClick={go('network')} />
         <Item Icon={Smartphone} label={t('menu.install')} onClick={go('install')} />
         {!inExtension() && <Item Icon={Puzzle} label={t('menu.extension')} href="/docs/extension" />}
+        {inExtension() && <Item Icon={PlugZap} label={t('menu.sites')} onClick={go('sites')} />}
         <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {t('menu.learn')}
         </p>

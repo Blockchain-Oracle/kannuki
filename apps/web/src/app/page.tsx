@@ -153,7 +153,7 @@ export default function Landing() {
             <div className="relative">
               <h3 className={H3}>In Chrome’s toolbar</h3>
               <p className="mt-2 text-[17px] text-muted-foreground">
-                A popup, the side panel or a full tab. Sites can ask it to connect and sign.
+                A popup, the side panel or a full tab. Apps find it in their wallet list and ask it to sign.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <GetExtension solid />
@@ -161,7 +161,7 @@ export default function Landing() {
                   href={'/connect' as Route}
                   className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-link"
                 >
-                  See a site use it <ArrowRight className="size-4" />
+                  See an app use it <ArrowRight className="size-4" />
                 </Link>
               </div>
             </div>
@@ -306,7 +306,7 @@ export default function Landing() {
             Extension
           </Link>
           <Link href={'/connect' as Route} className="hover:text-foreground">
-            For sites
+            For apps
           </Link>
           <Link href="/rob-me" className="hover:text-foreground">
             Try to rob it

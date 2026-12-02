@@ -13,6 +13,7 @@ import {
   History,
   House,
   LifeBuoy,
+  PlugZap,
   Settings,
   ShieldCheck,
   ShieldX,
@@ -61,6 +62,7 @@ export function Sidebar({
     { sheet: 'settings', label: t('menu.settings'), Icon: Settings },
     { sheet: 'how', label: t('menu.how'), Icon: HelpCircle },
     { sheet: 'support', label: t('menu.support'), Icon: LifeBuoy },
+    ...(extension ? [{ sheet: 'sites' as SheetName, label: t('menu.sites'), Icon: PlugZap }] : []),
   ]
   return (
     <aside className="flex w-[232px] shrink-0 flex-col rounded-[28px] bg-sidebar p-4 text-sidebar-foreground">

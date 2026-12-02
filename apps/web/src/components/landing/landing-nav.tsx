@@ -8,6 +8,7 @@ const LINKS: { label: string; href: string; external?: boolean }[] = [
   { label: 'Demo', href: '/demo' },
   { label: 'Docs', href: '/docs' },
   { label: 'Try to rob it', href: '/rob-me' },
+  { label: 'For apps', href: '/connect' },
   { label: 'GitHub', href: 'https://github.com/Blockchain-Oracle/kannuki', external: true },
 ]
 
