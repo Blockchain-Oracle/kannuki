@@ -314,7 +314,7 @@ export function ConnectDemo() {
         title: 'Signed with both keys',
         lines: [
           { ok: checks.classical, text: 'Key one’s signature checks out (secp256k1).' },
-          { ok: checks.postQuantum, text: 'The second key’s signature checks out (ML-DSA-87).' },
+          { ok: checks.postQuantum, text: 'Key two’s signature checks out (ML-DSA-87).' },
           { ok: null, text: 'Asking QoreChain which second key it has for this account…' },
         ],
       })
@@ -327,11 +327,11 @@ export function ConnectDemo() {
         title: 'Signed with both keys',
         lines: [
           { ok: checks.classical, text: 'Key one’s signature checks out (secp256k1).' },
-          { ok: checks.postQuantum, text: 'The second key’s signature checks out (ML-DSA-87).' },
+          { ok: checks.postQuantum, text: 'Key two’s signature checks out (ML-DSA-87).' },
           {
             ok: onChain,
             text: onChain
-              ? 'The second key is the one QoreChain has registered for this account.'
+              ? 'Key two is the one QoreChain has registered for this account.'
               : 'QoreChain has no such second key for this account yet (it registers with the first funds).',
           },
         ],
